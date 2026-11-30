@@ -1,0 +1,331 @@
+
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+
+export default function NewProductPage() {
+  const router = useRouter();
+
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [category, setCategory] = useState("");
+  const [stock, setStock] = useState("1");
+  const [image, setImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function handleImageChange(file: File | null) {
+    setImage(file);
+    setPreview("");
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("Tafadhali chagua picha pekee.");
+      setImage(null);
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Picha isizidi MB 5.");
+      setImage(null);
+      return;
+    }
+
+    setError("");
+    setPreview(URL.createObjectURL(file));
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+
+    const numericPrice = Number(price);
+    const numericStock = Number(stock);
+
+    if (!name.trim() || !description.trim() || !category.trim()) {
+      setError("Jaza taarifa zote zinazohitajika.");
+      return;
+    }
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setError("Weka bei sahihi ya bidhaa.");
+      return;
+    }
+
+    if (!Number.isInteger(numericStock) || numericStock < 1) {
+      setError("Weka idadi sahihi ya bidhaa.");
+      return;
+    }
+
+    if (!image) {
+      setError("Tafadhali chagua picha ya bidhaa.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError || !authData.user) {
+        setError("Tafadhali ingia kwenye akaunti yako kwanza.");
+        setLoading(false);
+        return;
+      }
+
+      const user = authData.user;
+      const extension = image.name.split(".").pop() || "jpg";
+      const imagePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("product-images")
+        .upload(imagePath, image, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: image.type,
+        });
+
+      if (uploadError) {
+        throw new Error(`Picha haikupakiwa: ${uploadError.message}`);
+      }
+
+      const { data: imageData } = supabase.storage
+        .from("product-images")
+        .getPublicUrl(imagePath);
+
+      const { error: insertError } = await supabase
+        .from("products")
+        .insert({
+          seller_id: user.id,
+          name: name.trim(),
+          description: description.trim(),
+          price: numericPrice,
+          category: category.trim(),
+          stock: numericStock,
+          image_url: imageData.publicUrl,
+          is_active: false,
+          status: "pending",
+        });
+
+      if (insertError) {
+        await supabase.storage
+          .from("product-images")
+          .remove([imagePath]);
+
+        throw new Error(`Bidhaa haikuhifadhiwa: ${insertError.message}`);
+      }
+
+      setMessage("Bidhaa yako imetumwa kwa ajili ya ukaguzi!");
+      setName("");
+      setDescription("");
+      setPrice("");
+      setCategory("");
+      setStock("1");
+      setImage(null);
+      setPreview("");
+
+      setTimeout(() => {
+        router.push("/seller");
+      }, 1800);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Kuna tatizo limetokea. Jaribu tena."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-8">
+      <div className="mx-auto max-w-3xl">
+        <Link
+          href="/seller"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"
+        >
+          ← Rudi kwenye Dashboard
+        </Link>
+
+        <div className="mb-8">
+          <p className="mb-2 text-sm font-bold uppercase tracking-widest text-[#e79508]">
+            Seller Centre
+          </p>
+          <h1 className="text-3xl font-black sm:text-4xl">
+            Post New Product
+          </h1>
+          <p className="mt-2 text-sm text-[#777168]">
+            Jaza taarifa za bidhaa yako ili iweze kuwasilishwa sokoni.
+          </p>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-6 rounded-3xl border border-[#e9e1d4] bg-white p-5 shadow-sm sm:p-8"
+        >
+          <div>
+            <label className="mb-2 block text-sm font-bold">
+              Jina la bidhaa *
+            </label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+              maxLength={100}
+              placeholder="Mfano: Samsung Galaxy S24"
+              className="w-full rounded-xl border border-[#e9e1d4] px-4 py-3 outline-none focus:border-[#e79508]"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold">
+              Maelezo ya bidhaa *
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              maxLength={2000}
+              rows={5}
+              placeholder="Elezea hali na sifa za bidhaa yako..."
+              className="w-full resize-y rounded-xl border border-[#e9e1d4] px-4 py-3 outline-none focus:border-[#e79508]"
+            />
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-bold">
+                Bei (TSh) *
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+                placeholder="Mfano: 150000"
+                className="w-full rounded-xl border border-[#e9e1d4] px-4 py-3 outline-none focus:border-[#e79508]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-bold">
+                Idadi ya bidhaa *
+              </label>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                required
+                className="w-full rounded-xl border border-[#e9e1d4] px-4 py-3 outline-none focus:border-[#e79508]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold">
+              Category *
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              required
+              className="w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 outline-none focus:border-[#e79508]"
+            >
+              <option value="">Chagua category</option>
+              <option value="Electronics">Electronics</option>
+              <option value="Phones & Tablets">Phones & Tablets</option>
+              <option value="Fashion">Fashion</option>
+              <option value="Shoes">Shoes</option>
+              <option value="Bags & Accessories">Bags & Accessories</option>
+              <option value="Home & Furniture">Home & Furniture</option>
+              <option value="Beauty & Health">Beauty & Health</option>
+              <option value="Sports & Fitness">Sports & Fitness</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold">
+              Picha ya bidhaa *
+            </label>
+
+            <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#e9e1d4] bg-[#fffaf4] p-4 text-center hover:border-[#e79508]">
+              {preview ? (
+                <img
+                  src={preview}
+                  alt="Product preview"
+                  className="max-h-64 w-full rounded-xl object-contain"
+                />
+              ) : (
+                <>
+                  <span className="mb-3 text-4xl">📷</span>
+                  <span className="font-bold">
+                    Bonyeza hapa kuchagua picha
+                  </span>
+                  <span className="mt-2 text-xs text-[#8a8175]">
+                    JPG, PNG au WebP · Maximum 5MB
+                  </span>
+                </>
+              )}
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) =>
+                  handleImageChange(e.target.files?.[0] || null)
+                }
+              />
+            </label>
+
+            {image && (
+              <p className="mt-2 text-xs text-[#777168]">
+                Picha iliyochaguliwa: {image.name}
+              </p>
+            )}
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 p-4 text-sm font-medium text-red-700">
+              {error}
+            </div>
+          )}
+
+          {message && (
+            <div className="rounded-xl bg-green-50 p-4 text-sm font-medium text-green-700">
+              {message}
+            </div>
+          )}
+
+          <div className="rounded-xl bg-[#fff7e9] p-4 text-sm leading-6 text-[#755b30]">
+            <strong>Ukaguzi wa bidhaa:</strong> Baada ya kutuma, bidhaa yako
+            itaingia kwenye Pending Review. Itaonekana kwa wanunuzi baada ya
+            kuidhinishwa na SELBU MARKET.
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-[#e79508] px-6 py-4 font-black text-white shadow-md transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Inatuma bidhaa..." : "Submit for Review →"}
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+}

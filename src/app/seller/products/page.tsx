@@ -1,0 +1,287 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+
+type Product = {
+  id: number;
+  created_at: string;
+  name: string | null;
+  description: string | null;
+  price: number | string | null;
+  category: string | null;
+  image_url: string | null;
+  stock: number | null;
+  is_active: boolean | null;
+  status: string;
+  moderation_status: string;
+  moderation_reason: string | null;
+  moderation_checked_at: string | null;
+  moderation_provider: string | null;
+};
+
+export default function SellerProductsPage() {
+  const router = useRouter();
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadProducts() {
+      setLoading(true);
+      setError("");
+
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError || !authData.user) {
+        router.replace("/login");
+        return;
+      }
+
+      const { data, error: productsError } = await supabase
+        .from("products")
+        .select(
+          "id, created_at, name, description, price, category, image_url, stock, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider"
+        )
+        .eq("seller_id", authData.user.id)
+        .order("created_at", { ascending: false });
+
+      if (productsError) {
+        setError(productsError.message);
+        setProducts([]);
+      } else {
+        setProducts((data ?? []) as Product[]);
+      }
+
+      setLoading(false);
+    }
+
+    loadProducts();
+  }, [router]);
+
+  function statusLabel(status: string) {
+    const value = status.toLowerCase();
+
+    if (value === "approved") return "Approved";
+    if (value === "pending") return "Pending Review";
+    if (value === "rejected") return "Rejected";
+
+    return status || "Unknown";
+  }
+
+  function statusColor(status: string) {
+    const value = status.toLowerCase();
+
+    if (value === "approved") {
+      return "bg-green-100 text-green-700";
+    }
+
+    if (value === "rejected") {
+      return "bg-red-100 text-red-700";
+    }
+
+    return "bg-yellow-100 text-yellow-800";
+  }
+
+  const pendingCount = products.filter(
+    (product) =>
+      product.status.toLowerCase() === "pending" ||
+      product.moderation_status.toLowerCase() === "pending"
+  ).length;
+
+  const approvedCount = products.filter(
+    (product) =>
+      product.status.toLowerCase() === "approved" ||
+      product.moderation_status.toLowerCase() === "approved"
+  ).length;
+
+  const rejectedCount = products.filter(
+    (product) =>
+      product.status.toLowerCase() === "rejected" ||
+      product.moderation_status.toLowerCase() === "rejected"
+  ).length;
+
+  return (
+    <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <Link
+          href="/seller"
+          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"
+        >
+          ← Rudi kwenye Dashboard
+        </Link>
+
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="mb-2 text-sm font-bold uppercase tracking-widest text-[#e79508]">
+              Seller Centre
+            </p>
+            <h1 className="text-3xl font-black sm:text-4xl">
+              My Products
+            </h1>
+            <p className="mt-2 text-sm text-[#777168]">
+              Simamia bidhaa zako zote kwenye SELBU MARKET.
+            </p>
+          </div>
+
+          <Link
+            href="/seller/products/new"
+            className="inline-flex items-center justify-center rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white shadow-sm transition hover:bg-[#cf8100]"
+          >
+            + Add New Product
+          </Link>
+        </div>
+
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
+            <p className="text-sm text-[#8a8175]">Total Products</p>
+            <p className="mt-2 text-3xl font-black">{products.length}</p>
+          </div>
+
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
+            <p className="text-sm text-[#8a8175]">Pending Review</p>
+            <p className="mt-2 text-3xl font-black text-yellow-600">
+              {pendingCount}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
+            <p className="text-sm text-[#8a8175]">Approved</p>
+            <p className="mt-2 text-3xl font-black text-green-600">
+              {approvedCount}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
+            <p className="text-sm text-[#8a8175]">Rejected</p>
+            <p className="mt-2 text-3xl font-black text-red-600">
+              {rejectedCount}
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-12 text-center">
+            <p className="font-semibold text-[#777168]">
+              Inapakia bidhaa zako...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+            Imeshindikana kupakia bidhaa: {error}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="rounded-2xl border border-[#e9e1d4] bg-white p-12 text-center">
+            <div className="mb-4 text-5xl">📦</div>
+            <h2 className="text-xl font-black">Bado huna bidhaa</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#777168]">
+              Bidhaa utakazoongeza zitaonekana hapa ili uweze kuzisimamia.
+            </p>
+            <Link
+              href="/seller/products/new"
+              className="mt-6 inline-flex rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white hover:bg-[#cf8100]"
+            >
+              Ongeza Bidhaa Yako
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white">
+            <div className="border-b border-[#e9e1d4] p-5">
+              <h2 className="font-black">Your Product List</h2>
+              <p className="mt-1 text-xs text-[#8a8175]">
+                Bidhaa zako zimepangwa kuanzia iliyoongezwa hivi karibuni.
+              </p>
+            </div>
+
+            <div className="divide-y divide-[#eee7dc]">
+              {products.map((product) => (
+                <div
+                  key={product.id}
+                  className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start"
+                >
+                  <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#fffaf4]">
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.name || "Product"}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-3xl">
+                        📦
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-col justify-between gap-2 sm:flex-row">
+                      <div>
+                        <h3 className="font-black">
+                          {product.name || "Unnamed Product"}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#8a8175]">
+                          {product.category || "No category"} · Product ID:{" "}
+                          {product.id}
+                        </p>
+                      </div>
+
+                      <span
+                        className={`h-fit w-fit rounded-full px-3 py-1 text-xs font-bold ${statusColor(product.status)}`}
+                      >
+                        {statusLabel(product.status)}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                      <p>
+                        Bei:{" "}
+                        <strong>
+                          TSh{" "}
+                          {Number(product.price || 0).toLocaleString("en-TZ")}
+                        </strong>
+                      </p>
+                      <p>
+                        Stock: <strong>{product.stock ?? 0}</strong>
+                      </p>
+                      <p>
+                        Visibility:{" "}
+                        <strong>
+                          {product.is_active ? "Active" : "Inactive"}
+                        </strong>
+                      </p>
+                    </div>
+
+                    {product.moderation_status && (
+                      <p className="mt-2 text-xs text-[#777168]">
+                        Moderation: {product.moderation_status}
+                        {product.moderation_provider
+                          ? ` · Provider: ${product.moderation_provider}`
+                          : ""}
+                      </p>
+                    )}
+
+                    {product.moderation_reason && (
+                      <p className="mt-2 rounded-lg bg-red-50 p-3 text-xs text-red-700">
+                        Sababu ya moderation: {product.moderation_reason}
+                      </p>
+                    )}
+
+                    <p className="mt-2 text-xs text-[#9a9185]">
+                      Imeongezwa:{" "}
+                      {new Date(product.created_at).toLocaleDateString("en-TZ")}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

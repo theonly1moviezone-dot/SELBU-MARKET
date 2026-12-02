@@ -617,7 +617,13 @@ const KNOWLEDGE = {
   "admin": []
 } as const;
 
-function format(items: readonly any[]) {
+type KnowledgeEntry = {
+  file: string;
+  labels: readonly string[];
+  links: readonly string[];
+};
+
+function format(items: readonly KnowledgeEntry[]) {
   return items.map((item) => {
     const parts = [
       "Page/component: " + item.file,

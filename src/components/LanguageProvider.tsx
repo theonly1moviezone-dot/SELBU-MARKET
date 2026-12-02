@@ -25,13 +25,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const savedLanguage = localStorage.getItem("celeb-market-language");
+    let active = true;
 
-    if (savedLanguage === "sw" || savedLanguage === "en") {
-      setLanguageState(savedLanguage);
-    }
+    void Promise.resolve().then(() => {
+      const savedLanguage = localStorage.getItem("celeb-market-language");
 
-    setReady(true);
+      if (!active) return;
+
+      if (savedLanguage === "sw" || savedLanguage === "en") {
+        setLanguageState(savedLanguage);
+      }
+
+      setReady(true);
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   function setLanguage(nextLanguage: Language) {

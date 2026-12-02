@@ -534,7 +534,7 @@ export default function AccountClient() {
                 { href: "/account/overview", label: "Muhtasari", icon: LayoutDashboard },
                 { href: "#orders", label: "Oda Zangu", icon: ShoppingBag },
                 { href: "/account/payments", label: "Malipo", icon: CreditCard },
-                { href: "#addresses", label: "Anwani", icon: MapPin },
+                { href: "/account/addresses", label: "Anwani Zangu", icon: MapPin },
                 { href: "/account/wishlist", label: "Wishlist", icon: Heart },
                 { href: "#notifications", label: "Notifications", icon: Bell },
                 { href: "#help", label: "Msaada", icon: CircleHelp },
@@ -893,34 +893,6 @@ export default function AccountClient() {
                 ))}
               </div>
             )}
-          </div>
-        </section>
-
-        {/* ADDRESS BOOK */}
-        <section id="addresses" className="mb-9 scroll-mt-24 overflow-hidden rounded-2xl border border-[#eee5d8] bg-white">
-          <div className="flex items-center gap-3 border-b border-[#eee5d8] p-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f0] text-green-700">
-              <MapPin size={23} />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e79508]">DELIVERY DETAILS</p>
-              <h2 className="mt-1 text-lg font-black">Anwani Zangu</h2>
-              <p className="text-xs text-[#777168]">Anwani za kupokea bidhaa ulizonunua.</p>
-            </div>
-          </div>
-
-          <div className="p-5">
-            <div className="rounded-xl border border-dashed border-[#ddd5c9] bg-[#faf8f4] p-5">
-              <MapPin size={25} className="text-[#a69b8b]" />
-              <h3 className="mt-3 font-bold">Address Book haijaunganishwa bado</h3>
-              <p className="mt-2 text-sm leading-6 text-[#777168]">
-                Kwa sasa, taarifa za delivery zinawekwa wakati wa checkout.
-                Sehemu ya kuhifadhi na kusimamia anwani nyingi itawezeshwa baada ya kuunganishwa na database.
-              </p>
-              <Link href="/cart" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#e5d9c7] bg-white px-4 py-2.5 text-sm font-bold hover:border-[#e79508]">
-                Fungua kikapu <ArrowRight size={15} />
-              </Link>
-            </div>
           </div>
         </section>
 

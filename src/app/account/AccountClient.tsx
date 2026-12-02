@@ -129,7 +129,9 @@ export default function AccountClient() {
   }, [user, loading]);
 
   useEffect(() => {
-    if (!loading && user) loadDashboard();
+    if (!loading && user) {
+      void Promise.resolve().then(() => loadDashboard());
+    }
   }, [loading, user, loadDashboard]);
 
   async function handleLogout() {

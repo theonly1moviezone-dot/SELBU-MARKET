@@ -531,7 +531,7 @@ export default function AccountClient() {
 
             <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
               {[
-                { href: "#overview", label: "Muhtasari", icon: LayoutDashboard },
+                { href: "/account/overview", label: "Muhtasari", icon: LayoutDashboard },
                 { href: "#orders", label: "Oda Zangu", icon: ShoppingBag },
                 { href: "#payments", label: "Malipo", icon: CreditCard },
                 { href: "#addresses", label: "Anwani", icon: MapPin },

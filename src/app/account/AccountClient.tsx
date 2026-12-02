@@ -408,7 +408,7 @@ export default function AccountClient() {
                 ACCOUNT CENTER
               </div>
 
-              <h1 className="text-2xl font-black sm:text-3xl">
+              <h1 className="text-2xl font-black text-white sm:text-3xl">
                 Karibu, {firstName}
               </h1>
 
@@ -460,7 +460,7 @@ export default function AccountClient() {
                 ACCOUNT SUMMARY
               </p>
 
-              <h2 className="mt-1 text-xl font-black">
+              <h2 className="mt-1 text-xl font-black text-[#292622]">
                 Muhtasari wa shughuli
               </h2>
 
@@ -568,10 +568,10 @@ export default function AccountClient() {
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 sm:p-6">
+        <section className="relative isolate mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 text-[#292622] shadow-sm sm:p-6">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e79508]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#bd7900]">
                 SELLER CENTER
               </p>
 
@@ -581,7 +581,7 @@ export default function AccountClient() {
                   : "Unataka Kuuza SELBU MARKET?"}
               </h2>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#777168]">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625f58]">
                 {sellerDescription}
               </p>
 
@@ -606,7 +606,7 @@ export default function AccountClient() {
 
             <Link
               href={sellerHref}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#454039]"
+              className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-[#454039] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
             >
               {sellerLabel}
               <ArrowRight size={17} />

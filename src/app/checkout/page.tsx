@@ -28,27 +28,31 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("selbu_delivery_details");
-      if (!raw) return;
-      const saved = JSON.parse(raw) as {
-        phone?: string; region?: string; district?: string; ward?: string;
-        street?: string; directions?: string; recipient?: string;
-      };
-      if (saved.phone) setPhone(saved.phone);
-      const parts = [
-        saved.recipient,
-        saved.region,
-        saved.district,
-        saved.ward,
-        saved.street,
-        saved.directions,
-      ].filter(Boolean);
-      if (parts.length) setAddress(parts.join(", "));
-    } catch {
-      // Checkout remains usable if locally saved delivery details are unavailable.
+    if (!user) return;
+    let active = true;
+    async function loadDefaultAddress() {
+      const { data, error } = await supabase
+        .from("customer_addresses")
+        .select("full_name, phone, alternative_phone, country, region, district, ward, street, house_number, delivery_instructions")
+        .eq("user_id", user!.id)
+        .eq("is_default", true)
+        .maybeSingle();
+      if (!active) return;
+      if (error) {
+        console.error("CHECKOUT DEFAULT ADDRESS ERROR:", error);
+        return;
+      }
+      if (!data) return;
+      setPhone(data.phone || "");
+      setAddress([
+        data.full_name, data.alternative_phone, data.country, data.region,
+        data.district, data.ward, data.street, data.house_number,
+        data.delivery_instructions,
+      ].filter(Boolean).join(", "));
     }
-  }, []);
+    void loadDefaultAddress();
+    return () => { active = false; };
+  }, [user]);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 

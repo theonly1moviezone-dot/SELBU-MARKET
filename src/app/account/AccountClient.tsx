@@ -460,7 +460,7 @@ export default function AccountClient() {
                 ACCOUNT SUMMARY
               </p>
 
-              <h2 className="mt-1 text-xl font-black text-[#292622]">
+              <h2 className="mt-1 text-xl font-black">
                 Muhtasari wa shughuli
               </h2>
 
@@ -575,7 +575,7 @@ export default function AccountClient() {
                 SELLER CENTER
               </p>
 
-              <h2 className="mt-1 text-xl font-black">
+              <h2 className="mt-1 text-xl font-black text-[#292622]">
                 {application?.status === "approved"
                   ? "Dhibiti Biashara Yako"
                   : "Unataka Kuuza SELBU MARKET?"}

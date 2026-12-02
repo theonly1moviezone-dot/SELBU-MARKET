@@ -26,6 +26,29 @@ export default function CheckoutPage() {
 
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("selbu_delivery_details");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        phone?: string; region?: string; district?: string; ward?: string;
+        street?: string; directions?: string; recipient?: string;
+      };
+      if (saved.phone) setPhone(saved.phone);
+      const parts = [
+        saved.recipient,
+        saved.region,
+        saved.district,
+        saved.ward,
+        saved.street,
+        saved.directions,
+      ].filter(Boolean);
+      if (parts.length) setAddress(parts.join(", "));
+    } catch {
+      // Checkout remains usable if locally saved delivery details are unavailable.
+    }
+  }, []);
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 

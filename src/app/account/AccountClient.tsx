@@ -725,10 +725,19 @@ export default function AccountClient() {
 
                   <Link
                     href="/"
-                    className="relative z-20 isolate mt-5 inline-flex items-center gap-2 rounded-xl !bg-[#f5b942] px-5 py-3 text-sm font-extrabold !text-[#211b10] opacity-100 shadow-md ring-1 ring-[#d98b00] transition hover:!bg-[#ffca60]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-2 border-[#f5b942] px-5 py-3 text-sm font-extrabold shadow-lg transition hover:border-[#ffd477]"
+                    style={{
+                      position: "relative",
+                      zIndex: 9999,
+                      isolation: "isolate",
+                      backgroundColor: "#292622",
+                      color: "#ffffff",
+                      opacity: 1,
+                      textDecoration: "none",
+                    }}
                   >
-                    <span className="relative z-30 !text-[#211b10]">Tembelea duka</span>
-                    <ArrowRight size={16} className="relative z-30 !text-[#211b10]" />
+                    <span style={{ color: "#ffffff", position: "relative", zIndex: 10000 }}>Tembelea duka</span>
+                    <ArrowRight size={16} style={{ color: "#f5b942", position: "relative", zIndex: 10000 }} />
                   </Link>
                 </div>
               ) : (
@@ -918,9 +927,21 @@ export default function AccountClient() {
                 Historia ya miamala, njia za malipo na risiti zitaonekana hapa baada ya payment system ya SELBU MARKET kuunganishwa.
                 Kwa sasa, unaweza kuangalia jumla na hali ya oda zako kupitia sehemu ya Oda Zangu.
               </p>
-              <Link href="/orders" className="relative z-20 isolate mt-4 inline-flex items-center gap-2 rounded-xl !bg-[#f5b942] px-4 py-2.5 text-sm font-extrabold !text-[#211b10] opacity-100 shadow-md ring-1 ring-[#d98b00] transition hover:!bg-[#ffca60]">
-                <span className="relative z-30 !text-[#211b10]">Angalia oda zangu</span>
-                <ArrowRight size={15} className="relative z-30 !text-[#211b10]" />
+              <Link
+                href="/orders"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-[#f5b942] px-4 py-2.5 text-sm font-extrabold shadow-lg transition hover:border-[#ffd477]"
+                style={{
+                  position: "relative",
+                  zIndex: 9999,
+                  isolation: "isolate",
+                  backgroundColor: "#292622",
+                  color: "#ffffff",
+                  opacity: 1,
+                  textDecoration: "none",
+                }}
+              >
+                <span style={{ color: "#ffffff", position: "relative", zIndex: 10000 }}>Angalia oda zangu</span>
+                <ArrowRight size={15} style={{ color: "#f5b942", position: "relative", zIndex: 10000 }} />
               </Link>
             </div>
           </div>

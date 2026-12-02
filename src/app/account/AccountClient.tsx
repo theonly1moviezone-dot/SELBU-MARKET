@@ -991,6 +991,17 @@ export default function AccountClient() {
           </div>
         </section>
 
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          >
+            <LogOut size={17} />
+            {loggingOut ? "Inatoka..." : "Toka kwenye akaunti"}
+          </button>
+        </div>
 
           </div>
         </div>

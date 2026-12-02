@@ -725,19 +725,10 @@ export default function AccountClient() {
 
                   <Link
                     href="/"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-2 border-[#f5b942] px-5 py-3 text-sm font-extrabold shadow-lg transition hover:border-[#ffd477]"
-                    style={{
-                      position: "relative",
-                      zIndex: 9999,
-                      isolation: "isolate",
-                      backgroundColor: "#292622",
-                      color: "#ffffff",
-                      opacity: 1,
-                      textDecoration: "none",
-                    }}
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-2 border-[#e7a72d] bg-[#f5b942] px-5 py-3 text-sm font-extrabold !text-[#292622] shadow-md transition hover:bg-[#ffd477] hover:!text-[#292622]"
                   >
-                    <span style={{ color: "#ffffff", position: "relative", zIndex: 10000 }}>Tembelea duka</span>
-                    <ArrowRight size={16} style={{ color: "#f5b942", position: "relative", zIndex: 10000 }} />
+                    <span className="!text-[#292622]">Tembelea duka</span>
+                    <ArrowRight size={16} className="!text-[#292622]" />
                   </Link>
                 </div>
               ) : (
@@ -929,19 +920,10 @@ export default function AccountClient() {
               </p>
               <Link
                 href="/orders"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-[#f5b942] px-4 py-2.5 text-sm font-extrabold shadow-lg transition hover:border-[#ffd477]"
-                style={{
-                  position: "relative",
-                  zIndex: 9999,
-                  isolation: "isolate",
-                  backgroundColor: "#292622",
-                  color: "#ffffff",
-                  opacity: 1,
-                  textDecoration: "none",
-                }}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-[#e7a72d] bg-[#f5b942] px-4 py-2.5 text-sm font-extrabold !text-[#292622] shadow-md transition hover:bg-[#ffd477] hover:!text-[#292622]"
               >
-                <span style={{ color: "#ffffff", position: "relative", zIndex: 10000 }}>Angalia oda zangu</span>
-                <ArrowRight size={15} style={{ color: "#f5b942", position: "relative", zIndex: 10000 }} />
+                <span className="!text-[#292622]">Angalia oda zangu</span>
+                <ArrowRight size={15} className="!text-[#292622]" />
               </Link>
             </div>
           </div>

@@ -159,16 +159,13 @@ export default function AccountClient() {
   const sellerLabel = application?.status === "approved" ? "Seller Dashboard" : application?.status === "pending" ? "Ombi la Muuzaji (Linasubiri)" : "Omba kuwa Muuzaji";
 
   const links = [
-    { href: "/account/overview", label: "Muhtasari", detail: "Takwimu na muonekano wa akaunti", icon: LayoutDashboard },
-    { href: "/orders", label: "Oda Zangu", detail: "Oda, hali na ufuatiliaji wa delivery", icon: ShoppingBag },
-    { href: "/account/payments", label: "Malipo", detail: "Taarifa za malipo na risiti", icon: CreditCard },
-    { href: "/account/addresses", label: "Anwani Zangu", detail: "Anwani za kupokea oda", icon: MapPin },
-    { href: "/account/wishlist", label: "Wishlist", detail: "Bidhaa ulizohifadhi", icon: Heart },
-    { href: "/account/notifications", label: "Notifications", detail: "Taarifa za akaunti na oda", icon: Bell, count: stats.unreadNotifications },
-    { href: "/account/support", label: "Msaada", detail: "Pata msaada kuhusu matumizi ya SELBU", icon: CircleHelp },
-    { href: "/account/profile", label: "Wasifu Wangu", detail: "Taarifa zako binafsi", icon: UserRound },
-    { href: "/account/security", label: "Usalama", detail: "Badili nenosiri na linda akaunti", icon: ShieldCheck },
-    { href: sellerHref, label: sellerLabel, detail: "Usimamizi wa duka na mauzo", icon: Store },
+    { href: "/account/overview", label: "My Overview", detail: "Muhtasari wa akaunti na shughuli zako", icon: LayoutDashboard },
+    { href: "/orders", label: "My Orders", detail: "Oda zako, hali na maelezo ya uwasilishaji", icon: ShoppingBag },
+    { href: "/account/payments", label: "Payment Center", detail: "Malipo, miamala na risiti", icon: CreditCard },
+    { href: "/account/addresses", label: "Delivery Details", detail: "Anwani za kupokea oda zako", icon: MapPin },
+    { href: "/account/profile", label: "My Profile", detail: "Taarifa zako binafsi", icon: UserRound },
+    { href: "/account/security", label: "Account Security", detail: "Nenosiri na usalama wa akaunti", icon: ShieldCheck },
+    { href: "/account/support", label: "Customer Care", detail: "Msaada, AI Assistant na mawasiliano", icon: CircleHelp },
   ];
 
   return (

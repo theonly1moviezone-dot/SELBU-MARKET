@@ -896,41 +896,6 @@ export default function AccountClient() {
           </div>
         </section>
 
-        {/* PAYMENT CENTER */}
-        <section id="payments" className="mb-9 scroll-mt-24 overflow-hidden rounded-2xl border border-[#eee5d8] bg-white">
-          <div className="flex items-center gap-3 border-b border-[#eee5d8] p-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf4ff] text-blue-600">
-              <CreditCard size={23} />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e79508]">PAYMENT CENTER</p>
-              <h2 className="mt-1 text-lg font-black">Malipo Yangu</h2>
-              <p className="text-xs text-[#777168]">Taarifa kuhusu malipo ya oda zako.</p>
-            </div>
-          </div>
-
-          <div className="p-5">
-            <div className="relative isolate z-0 rounded-xl border border-dashed border-[#e8d7b8] bg-[#fffaf0] p-5 text-[#292622] shadow-none">
-              <div className="flex items-center gap-2">
-                <Clock3 size={19} className="text-[#bd7900]" />
-                <h3 className="relative z-10 font-bold text-[#55452a]">Payment history haijaunganishwa bado</h3>
-              </div>
-              <p className="relative z-10 mt-2 text-sm leading-6 text-[#625d55]">
-                Historia ya miamala, njia za malipo na risiti zitaonekana hapa baada ya payment system ya SELBU MARKET kuunganishwa.
-                Kwa sasa, unaweza kuangalia jumla na hali ya oda zako kupitia sehemu ya Oda Zangu.
-              </p>
-              <Link
-                href="/orders"
-                className="mt-4 inline-flex items-center gap-2 px-0 py-2 text-sm font-extrabold !text-[#292622] no-underline"
-                style={{ background: "transparent", backgroundColor: "transparent", color: "#292622", border: "0", boxShadow: "none", textDecoration: "none" }}
-              >
-                <span style={{ color: "#292622", background: "transparent" }}>Angalia oda zangu</span>
-                <ArrowRight size={15} style={{ color: "#292622", background: "transparent" }} />
-              </Link>
-            </div>
-          </div>
-        </section>
-
         {/* ADDRESS BOOK */}
         <section id="addresses" className="mb-9 scroll-mt-24 overflow-hidden rounded-2xl border border-[#eee5d8] bg-white">
           <div className="flex items-center gap-3 border-b border-[#eee5d8] p-5">

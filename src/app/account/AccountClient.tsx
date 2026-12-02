@@ -537,9 +537,9 @@ export default function AccountClient() {
                 { href: "/account/addresses", label: "Anwani Zangu", icon: MapPin },
                 { href: "/account/wishlist", label: "Wishlist", icon: Heart },
                 { href: "#notifications", label: "Notifications", icon: Bell },
-                { href: "#help", label: "Msaada", icon: CircleHelp },
-                { href: "#profile", label: "Wasifu Wangu", icon: UserRound },
-                { href: "#security", label: "Usalama", icon: ShieldCheck },
+                { href: "/account/support", label: "Msaada", icon: CircleHelp },
+                { href: "/account/profile", label: "Wasifu Wangu", icon: UserRound },
+                { href: "/account/security", label: "Usalama", icon: ShieldCheck },
                 { href: "#seller", label: "Seller Center", icon: Store },
               ].map((item) => {
                 const Icon = item.icon;
@@ -896,82 +896,6 @@ export default function AccountClient() {
           </div>
         </section>
 
-        {/* HELP AND SUPPORT */}
-        <section id="help" className="mb-9 scroll-mt-24 overflow-hidden rounded-2xl border border-[#eee5d8] bg-white">
-          <div className="flex items-center gap-3 border-b border-[#eee5d8] p-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f2efff] text-purple-600">
-              <CircleHelp size={23} />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e79508]">CUSTOMER CARE</p>
-              <h2 className="mt-1 text-lg font-black">Help & Support</h2>
-              <p className="text-xs text-[#777168]">Mwongozo wa kutumia SELBU MARKET.</p>
-            </div>
-          </div>
-
-          <div className="grid gap-3 p-5 sm:grid-cols-2">
-            <Link href="/orders" className="group rounded-xl border border-[#eee5d8] p-4 transition hover:border-[#e79508] hover:bg-[#fffaf0]">
-              <ShoppingBag size={22} className="text-[#d98b00]" />
-              <h3 className="mt-3 font-bold">Kufuatilia oda</h3>
-              <p className="mt-1 text-sm text-[#777168]">Angalia hali na maelezo ya oda zako.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#bd7900]">Angalia oda <ArrowRight size={13} /></span>
-            </Link>
-
-            <Link href="/cart" className="group rounded-xl border border-[#eee5d8] p-4 transition hover:border-[#e79508] hover:bg-[#fffaf0]">
-              <ShoppingCart size={22} className="text-[#d98b00]" />
-              <h3 className="mt-3 font-bold">Kikapu na checkout</h3>
-              <p className="mt-1 text-sm text-[#777168]">Pitia bidhaa ulizochagua kabla ya kununua.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#bd7900]">Fungua kikapu <ArrowRight size={13} /></span>
-            </Link>
-
-            <Link href="/account/wishlist" className="group rounded-xl border border-[#eee5d8] p-4 transition hover:border-[#e79508] hover:bg-[#fffaf0]">
-              <Heart size={22} className="text-rose-500" />
-              <h3 className="mt-3 font-bold">Wishlist</h3>
-              <p className="mt-1 text-sm text-[#777168]">Pata bidhaa ulizohifadhi.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#bd7900]">Fungua wishlist <ArrowRight size={13} /></span>
-            </Link>
-
-            <Link href="/" className="group rounded-xl border border-[#eee5d8] p-4 transition hover:border-[#e79508] hover:bg-[#fffaf0]">
-              <Store size={22} className="text-[#d98b00]" />
-              <h3 className="mt-3 font-bold">Kurudi dukani</h3>
-              <p className="mt-1 text-sm text-[#777168]">Endelea kugundua bidhaa zinazopatikana.</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#bd7900]">Tembelea duka <ArrowRight size={13} /></span>
-            </Link>
-          </div>
-        </section>
-
-        {/* ACCOUNT SECURITY */}
-        <section id="security" className="mb-9 scroll-mt-24 rounded-2xl border border-[#eee5d8] bg-white p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eef8f0] text-green-700">
-              <ShieldCheck size={23} />
-            </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#e79508]">ACCOUNT PROTECTION</p>
-              <h2 className="mt-1 text-lg font-black">Usalama wa Akaunti</h2>
-            </div>
-          </div>
-
-          <div className="mt-5 flex flex-col gap-3 rounded-xl bg-[#faf8f4] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs text-[#918a80]">Barua pepe ya akaunti</p>
-              <p className="mt-1 break-all text-sm font-bold">{user.email}</p>
-            </div>
-            <span className="inline-flex w-fit items-center gap-1 rounded-full bg-green-50 px-3 py-1.5 text-xs font-bold text-green-700">
-              <CheckCircle2 size={14} /> Umeingia
-            </span>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-lg text-sm leading-6 text-[#777168]">
-              Badilisha nenosiri lako ikiwa unahisi akaunti yako haiko salama au unataka kuweka nenosiri jipya.
-            </p>
-            <Link href="/forgot-password" className="inline-flex items-center gap-2 rounded-xl border border-[#eee5d8] px-4 py-2.5 text-sm font-bold transition hover:border-[#e79508] hover:bg-[#fffaf0]">
-              Badilisha nenosiri <ArrowRight size={15} />
-            </Link>
-          </div>
-        </section>
-
         {/* SELLER CENTER - PRESERVED */}
         <section id="seller" className="mb-9 scroll-mt-24">
           <div className="mb-5">
@@ -1067,36 +991,6 @@ export default function AccountClient() {
           </div>
         </section>
 
-        {/* ACCOUNT DETAILS */}
-        <section id="profile" className="scroll-mt-24 rounded-2xl border border-[#eee5d8] bg-white p-5 sm:p-6">
-          <h2 className="text-lg font-black">Akaunti Yangu</h2>
-          <p className="mt-1 text-sm text-[#777168]">
-            Taarifa za akaunti yako ya SELBU MARKET.
-          </p>
-
-          <div className="mt-4 flex flex-col gap-2 border-t border-[#eee5d8] pt-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-[#777168]">Hali ya Seller Mode</span>
-            <span className="font-bold">
-              {isApprovedSeller
-                ? "Imeidhinishwa"
-                : application?.status === "pending"
-                  ? "Inasubiri"
-                  : application?.status === "rejected"
-                    ? "Haikukubaliwa"
-                    : "Mnunuzi"}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <LogOut size={17} />
-            {loggingOut ? "Inatoka..." : "Toka kwenye akaunti"}
-          </button>
-        </section>
 
           </div>
         </div>

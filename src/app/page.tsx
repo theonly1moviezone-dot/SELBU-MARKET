@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
@@ -246,7 +247,7 @@ export default function Home() {
       <header className="relative z-30 border-b border-[#e9d9c5] bg-[#f8ecdf]/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-[1500px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-10 xl:px-14">
           {/* LOGO */}
-          <a
+          <Link
             href="/"
             className="flex min-w-0 shrink-0 items-center gap-2"
             aria-label="SELBU MARKET Home"
@@ -265,7 +266,7 @@ export default function Home() {
                 Soko lako la mtandaoni.
               </p>
             </div>
-          </a>
+          </Link>
 
           {/* DESKTOP NAVIGATION */}
           <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#292622] xl:flex 2xl:gap-7 2xl:text-[14px]">
@@ -829,7 +830,7 @@ export default function Home() {
                 </a>
                 <a href="/cart" className="hover:text-[#e8b879]">
                   {sw ? "Kikapu changu" : "My cart"}
-                </a>
+                </Link>
               </div>
             </div>
 
@@ -839,13 +840,13 @@ export default function Home() {
               </h4>
 
               <div className="flex flex-col gap-3 text-[11px] text-white">
-                <a href="/account" className="hover:text-[#e8b879]">
+                <Link href="/account" className="hover:text-[#e8b879]">
                   {sw ? "Akaunti yangu" : "My account"}
-                </a>
-                <a href="/orders" className="hover:text-[#e8b879]">
+                </Link>
+                <Link href="/orders" className="hover:text-[#e8b879]">
                   {sw ? "Oda zangu" : "My orders"}
-                </a>
-                <a href="/help" className="hover:text-[#e8b879]">
+                </Link>
+                <Link href="/help" className="hover:text-[#e8b879]">
                   {sw ? "Msaada" : "Help"}
                 </a>
               </div>

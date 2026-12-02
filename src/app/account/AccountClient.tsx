@@ -725,7 +725,7 @@ export default function AccountClient() {
 
                   <Link
                     href="/"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-2 border-[#e7a72d] bg-[#f5b942] px-5 py-3 text-sm font-extrabold !text-[#292622] shadow-md transition hover:bg-[#ffd477] hover:!text-[#292622]"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-0 bg-transparent px-5 py-3 text-sm font-extrabold !text-[#292622] shadow-none transition hover:bg-transparent hover:!text-[#292622]"
                   >
                     <span className="!text-[#292622]">Tembelea duka</span>
                     <ArrowRight size={16} className="!text-[#292622]" />
@@ -920,7 +920,7 @@ export default function AccountClient() {
               </p>
               <Link
                 href="/orders"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl border-2 border-[#e7a72d] bg-[#f5b942] px-4 py-2.5 text-sm font-extrabold !text-[#292622] shadow-md transition hover:bg-[#ffd477] hover:!text-[#292622]"
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border-0 bg-transparent px-4 py-2.5 text-sm font-extrabold !text-[#292622] shadow-none transition hover:bg-transparent hover:!text-[#292622]"
               >
                 <span className="!text-[#292622]">Angalia oda zangu</span>
                 <ArrowRight size={15} className="!text-[#292622]" />

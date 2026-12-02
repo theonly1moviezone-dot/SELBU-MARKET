@@ -1,0 +1,17 @@
+[
+  {
+    "name": "DEPENDENCIES",
+    "status": "PASSED",
+    "output": "selbu-market@0.1.0 /workspaces/selbu-market\n├── @supabase/ssr@0.12.7\n├── @supabase/supabase-js@2.119.2\n├── @tailwindcss/turbopack@4.3.3\n├── @types/node@20.19.43\n├── @types/react-dom@19.3.0\n├── @types/react@19.3.3\n├── eslint-config-next@16.4.6\n├── eslint@9.39.5\n├── lucide-react@1.83.0\n├── next@16.4.6\n├── openai@7.66.0\n├── react-dom@19.3.0\n├── react@19.3.0\n├── supabase@3.4.0\n├── tailwindcss@4.3.3\n└── typescript@5.9.3\n\n"
+  },
+  {
+    "name": "TYPESCRIPT",
+    "status": "PASSED",
+    "output": ""
+  },
+  {
+    "name": "NEXT BUILD",
+    "status": "PASSED",
+    "output": "\n> selbu-market@0.1.0 build\n> next build\n\n▲ Next.js 16.4.6 (Turbopack)\n- Environments: .env.local\n✓ Running next.config.ts took 53ms\n- Cache Components enabled\n- Partial Prefetching enabled\n\n  Creating an optimized production build ...\n✓ Compiled successfully in 11.3s\n  Running TypeScript ...\n  Finished TypeScript in 7.2s ...\n  Collecting page data using 1 worker ...\n  Generating static pages using 1 worker (0/20) ...\n  Generating static pages using 1 worker (5/20) \r\n  Generating static pages using 1 worker (10/20) \r\n  Generating static pages using 1 worker (15/20) \r\n✓ Generating static pages using 1 worker (20/20) in 604ms\n  Finalizing page optimization ...\n\nRoute (app)\n┌ ○ /\n├ ○ /_not-found\n├ ○ /account\n├ ƒ /api/ai/chat\n├ ƒ /auth/callback\n├ ○ /cart\n├ ○ /checkout\n├ ○ /forgot-password\n├ ○ /login\n├ ○ /orders\n├   /orders/[id]\n│ └ ◐ /orders/[id]\n├ ○ /register\n├ ○ /reset-password\n├ ○ /sell\n├ ○ /seller\n├ ○ /seller/orders\n├ ○ /seller/products\n└ ○ /seller/products/new\n\n\n○  (Static)             prerendered as static content\n◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content\nƒ  (Dynamic)            server-rendered on demand\n\n"
+  }
+]

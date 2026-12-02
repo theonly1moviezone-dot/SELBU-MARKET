@@ -1,0 +1,62 @@
+======================================
+       SELBU MARKET DIAGNOSTICS
+======================================
+Date: Tue Dec  1 14:40:32 UTC 2026
+
+1. SYSTEM INFORMATION
+Node: v24.22.2
+NPM: 11.19.1
+
+2. REQUIRED FILES
+[OK] package.json
+[OK] next.config.ts
+[OK] .env.local
+[OK] src/app/layout.tsx
+[OK] src/app/page.tsx
+[OK] src/lib/supabase.ts
+[OK] src/lib/supabase-server.ts
+[OK] src/app/api/ai/chat/route.ts
+[OK] src/components/ai/SELBUChat.tsx
+
+3. ENVIRONMENT VARIABLES
+[OK] NEXT_PUBLIC_SUPABASE_URL is configured
+[OK] NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is configured
+[OK] OPENAI_API_KEY is configured
+[OK] OPENAI_MODEL is configured
+
+4. REQUIRED DEPENDENCIES
+selbu-market@0.1.0 /workspaces/selbu-market
+├── @supabase/ssr@0.12.7
+├── @supabase/supabase-js@2.119.2
+├── lucide-react@1.83.0
+├── next@16.4.6
+├── openai@7.66.0
+├── react-dom@19.3.0
+├── react@19.3.0
+└── typescript@5.9.3
+
+
+5. TYPESCRIPT CHECK
+[OK] TypeScript passed
+
+6. NEXT.JS PRODUCTION BUILD
+
+> selbu-market@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 300ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+[ERROR] Next.js build failed: exit 143
+
+7. PORT 3000 CHECK
+[OK] Port 3000 is available
+
+======================================
+DIAGNOSTICS COMPLETED
+Report saved to: selbu-diagnostic-report.txt
+======================================

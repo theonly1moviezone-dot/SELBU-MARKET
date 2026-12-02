@@ -830,7 +830,7 @@ export default function Home() {
                 </a>
                 <a href="/cart" className="hover:text-[#e8b879]">
                   {sw ? "Kikapu changu" : "My cart"}
-                </Link>
+                </a>
               </div>
             </div>
 
@@ -848,7 +848,7 @@ export default function Home() {
                 </Link>
                 <Link href="/help" className="hover:text-[#e8b879]">
                   {sw ? "Msaada" : "Help"}
-                </a>
+                </Link>
               </div>
             </div>
 

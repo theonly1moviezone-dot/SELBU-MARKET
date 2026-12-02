@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
@@ -420,9 +421,12 @@ export default function WishlistPage() {
                       href={`/product/${product.id}`}
                       className="relative block aspect-square overflow-hidden bg-[#f5eee5]"
                     >
-                      <img
+                      <Image
                         src={product.image_url || fallbackImage}
                         alt={product.name}
+                        width={600}
+                        height={600}
+                        unoptimized
                         className="h-full w-full object-cover transition duration-500 hover:scale-105"
                       />
 
@@ -520,7 +524,9 @@ export default function WishlistPage() {
                   >
                     <span className="text-sm font-medium text-[#665b50]">
                       {product?.name ||
-                        (sw ? "Bidhaa haipatikani tena" : "Product no longer available")}
+                        (sw
+                          ? "Bidhaa haipatikani tena"
+                          : "Product no longer available")}
                     </span>
 
                     <button

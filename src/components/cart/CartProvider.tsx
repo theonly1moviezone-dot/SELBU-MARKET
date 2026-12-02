@@ -5,6 +5,7 @@ import {
   createContext,
   useContext,
   useMemo,
+  useCallback,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -108,56 +109,65 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [snapshot]);
 
-  function addItem(product: CartProduct) {
-    const current = items;
-    const existing = current.find((item) => item.id === product.id);
+  const addItem = useCallback(
+    (product: CartProduct) => {
+      const current = items;
+      const existing = current.find((item) => item.id === product.id);
 
-    if (existing) {
-      const nextQuantity = existing.quantity + 1;
+      if (existing) {
+        const nextQuantity = existing.quantity + 1;
 
-      if (product.stock != null && nextQuantity > product.stock) return;
+        if (product.stock != null && nextQuantity > product.stock) return;
+
+        saveCart(
+          current.map((item) =>
+            item.id === product.id
+              ? { ...item, quantity: nextQuantity }
+              : item
+          )
+        );
+
+        return;
+      }
+
+      if (product.stock != null && product.stock < 1) return;
+
+      saveCart([...current, { ...product, quantity: 1 }]);
+    },
+    [items]
+  );
+
+  const removeItem = useCallback(
+    (productId: number) => {
+      saveCart(items.filter((item) => item.id !== productId));
+    },
+    [items]
+  );
+
+  const updateQuantity = useCallback(
+    (productId: number, quantity: number) => {
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        saveCart(items.filter((item) => item.id !== productId));
+        return;
+      }
 
       saveCart(
-        current.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: nextQuantity }
-            : item
-        )
+        items.map((item) => {
+          if (item.id !== productId) return item;
+
+          const safeQuantity =
+            item.stock != null ? Math.min(quantity, item.stock) : quantity;
+
+          return { ...item, quantity: safeQuantity };
+        })
       );
+    },
+    [items]
+  );
 
-      return;
-    }
-
-    if (product.stock != null && product.stock < 1) return;
-
-    saveCart([...current, { ...product, quantity: 1 }]);
-  }
-
-  function removeItem(productId: number) {
-    saveCart(items.filter((item) => item.id !== productId));
-  }
-
-  function updateQuantity(productId: number, quantity: number) {
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      removeItem(productId);
-      return;
-    }
-
-    saveCart(
-      items.map((item) => {
-        if (item.id !== productId) return item;
-
-        const safeQuantity =
-          item.stock != null ? Math.min(quantity, item.stock) : quantity;
-
-        return { ...item, quantity: safeQuantity };
-      })
-    );
-  }
-
-  function clearCart() {
+  const clearCart = useCallback(() => {
     saveCart([]);
-  }
+  }, []);
 
   const value = useMemo<CartContextType>(
     () => ({
@@ -181,7 +191,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       updateQuantity,
       clearCart,
     }),
-    [items]
+    [items, addItem, removeItem, updateQuantity, clearCart]
   );
 
   return (

@@ -121,9 +121,11 @@ export default function SellerProductsPage() {
             <p className="mb-2 text-sm font-bold uppercase tracking-widest text-[#e79508]">
               Seller Centre
             </p>
+
             <h1 className="text-3xl font-black sm:text-4xl">
               My Products
             </h1>
+
             <p className="mt-2 text-sm text-[#777168]">
               Simamia bidhaa zako zote kwenye SELBU MARKET.
             </p>
@@ -140,7 +142,9 @@ export default function SellerProductsPage() {
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
             <p className="text-sm text-[#8a8175]">Total Products</p>
-            <p className="mt-2 text-3xl font-black">{products.length}</p>
+            <p className="mt-2 text-3xl font-black">
+              {products.length}
+            </p>
           </div>
 
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
@@ -178,10 +182,15 @@ export default function SellerProductsPage() {
         ) : products.length === 0 ? (
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-12 text-center">
             <div className="mb-4 text-5xl">📦</div>
-            <h2 className="text-xl font-black">Bado huna bidhaa</h2>
+
+            <h2 className="text-xl font-black">
+              Bado huna bidhaa
+            </h2>
+
             <p className="mx-auto mt-2 max-w-md text-sm text-[#777168]">
               Bidhaa utakazoongeza zitaonekana hapa ili uweze kuzisimamia.
             </p>
+
             <Link
               href="/seller/products/new"
               className="mt-6 inline-flex rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white hover:bg-[#cf8100]"
@@ -193,6 +202,7 @@ export default function SellerProductsPage() {
           <div className="overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white">
             <div className="border-b border-[#e9e1d4] p-5">
               <h2 className="font-black">Your Product List</h2>
+
               <p className="mt-1 text-xs text-[#8a8175]">
                 Bidhaa zako zimepangwa kuanzia iliyoongezwa hivi karibuni.
               </p>
@@ -206,11 +216,14 @@ export default function SellerProductsPage() {
                 >
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#fffaf4]">
                     {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt={product.name || "Product"}
-                        className="h-full w-full object-cover"
-                      />
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={product.image_url}
+                          alt={product.name || "Product"}
+                          className="h-full w-full object-cover"
+                        />
+                      </>
                     ) : (
                       <div className="flex h-full items-center justify-center text-3xl">
                         📦
@@ -224,6 +237,7 @@ export default function SellerProductsPage() {
                         <h3 className="font-black">
                           {product.name || "Unnamed Product"}
                         </h3>
+
                         <p className="mt-1 text-xs text-[#8a8175]">
                           {product.category || "No category"} · Product ID:{" "}
                           {product.id}
@@ -245,9 +259,11 @@ export default function SellerProductsPage() {
                           {Number(product.price || 0).toLocaleString("en-TZ")}
                         </strong>
                       </p>
+
                       <p>
                         Stock: <strong>{product.stock ?? 0}</strong>
                       </p>
+
                       <p>
                         Visibility:{" "}
                         <strong>

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 
 const money = (amount: number) =>
@@ -33,7 +34,6 @@ export default function NewProductPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // Commission preview
   const numericPrice = Number(price) || 0;
   const commissionRate =
     numericPrice > 0 ? getCommissionRate(numericPrice) : 0;
@@ -131,11 +131,7 @@ export default function NewProductPage() {
           seller_id: user.id,
           name: name.trim(),
           description: description.trim(),
-
-          // Hifadhi bei ya seller pekee.
-          // Commission itaongezwa kwenye hesabu za marketplace.
           price: numericPrice,
-
           category: category.trim(),
           stock: numericStock,
           image_url: imageData.publicUrl,
@@ -248,9 +244,7 @@ export default function NewProductPage() {
               {numericPrice > 0 && Number.isFinite(numericPrice) && (
                 <div className="mt-3 rounded-xl border border-[#f0dfc1] bg-[#fff7e9] p-4">
                   <div className="flex justify-between gap-3 text-sm">
-                    <span className="text-[#777168]">
-                      Bei yako
-                    </span>
+                    <span className="text-[#777168]">Bei yako</span>
                     <strong>{money(numericPrice)}</strong>
                   </div>
 
@@ -324,9 +318,12 @@ export default function NewProductPage() {
 
             <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#e9e1d4] bg-[#fffaf4] p-4 text-center hover:border-[#e79508]">
               {preview ? (
-                <img
+                <Image
                   src={preview}
                   alt="Product preview"
+                  width={1200}
+                  height={800}
+                  unoptimized
                   className="max-h-64 w-full rounded-xl object-contain"
                 />
               ) : (

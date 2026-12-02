@@ -19,8 +19,6 @@ import {
   ChevronDown,
   ChevronRight,
   ArrowUpRight,
-  ArrowDownRight,
-  Eye,
   Clock,
   CheckCircle2,
   CircleDollarSign,
@@ -170,6 +168,7 @@ function SalesChart({ period }: { period: string }) {
   };
 
   const values = chartValues[period] || chartValues["30D"];
+
   const points = values
     .map((value, index) => {
       const x = 40 + (index * 700) / (values.length - 1);
@@ -179,7 +178,6 @@ function SalesChart({ period }: { period: string }) {
     .join(" ");
 
   const first = points.split(" ")[0];
-  const last = points.split(" ").at(-1);
 
   return (
     <div className="mt-6">

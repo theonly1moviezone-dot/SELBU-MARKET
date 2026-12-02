@@ -4,6 +4,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
+import { useAuth } from "@/components/shared/AuthProvider";
+import { useCart } from "@/components/cart/CartProvider";
+import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const categories = [
@@ -58,6 +61,8 @@ type Product = {
   image_url: string | null;
   stock: number | null;
   is_active: boolean;
+  status: string;
+  moderation_status: string;
   created_at?: string;
 };
 
@@ -128,12 +133,15 @@ function ProfileIcon() {
 
 export default function Home() {
   const { language } = useLanguage();
+  const { user, loading: authLoading } = useAuth();
+  const { itemCount } = useCart();
   const sw = language === "sw";
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -142,29 +150,42 @@ export default function Home() {
       setLoadingProducts(true);
       setProductsError(null);
 
-      const { data, error } = await supabase
-        .from("products")
-        .select(
-          "id, name, description, price, category, image_url, stock, is_active, created_at"
-        )
-        .eq("is_active", true)
-        .order("created_at", { ascending: false });
+      try {
+        const { data, error } = await supabase
+          .from("products")
+          .select(
+            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
+          )
+          .eq("is_active", true)
+          .eq("status", "active")
+          .eq("moderation_status", "approved")
+          .gt("stock", 0)
+          .order("created_at", { ascending: false });
 
-      if (!isMounted) return;
+        if (!isMounted) return;
 
-      if (error) {
-        console.error("Supabase products error:", error.message);
+        if (error) {
+          throw error;
+        }
+
+        setProducts((data ?? []) as Product[]);
+      } catch (error) {
+        if (!isMounted) return;
+
+        console.error("Supabase products error:", error);
+
         setProductsError(
           sw
             ? "Imeshindikana kupakia bidhaa. Tafadhali jaribu tena baadaye."
             : "We couldn't load products. Please try again later."
         );
-        setProducts([]);
-      } else {
-        setProducts((data ?? []) as Product[]);
-      }
 
-      setLoadingProducts(false);
+        setProducts([]);
+      } finally {
+        if (isMounted) {
+          setLoadingProducts(false);
+        }
+      }
     }
 
     loadProducts();
@@ -182,12 +203,20 @@ export default function Home() {
       .includes(term)
   );
 
+  // Bei inayoonekana kwa mteja: bei ya muuzaji + commission.
+  // Bei halisi ya muuzaji haibadilishwi kwenye database au kikapu.
   const formatPrice = (price: number | null) => {
-    if (price === null || !Number.isFinite(Number(price))) {
+    if (
+      price === null ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
       return sw ? "Bei haijawekwa" : "Price not set";
     }
 
-    return `TSh ${Number(price).toLocaleString("en-US", {
+    const customerPrice = getCustomerPrice(Number(price));
+
+    return `TSh ${customerPrice.toLocaleString("en-US", {
       maximumFractionDigits: 0,
     })}`;
   };
@@ -195,8 +224,8 @@ export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#fffaf4] text-[#25221f]">
       {/* ANNOUNCEMENT BAR */}
-      <div className="flex min-h-[47px] items-center justify-center gap-5 bg-[#292622] px-3 text-center text-[10px] tracking-[0.08em] text-white sm:gap-10 sm:text-[14px]">
-        <span className="text-xl text-[#e79508]">✦</span>
+      <div className="flex min-h-[47px] items-center justify-center gap-3 bg-[#292622] px-3 text-center text-[10px] tracking-[0.08em] text-white sm:gap-10 sm:text-[14px]">
+        <span className="shrink-0 text-xl text-[#e79508]">✦</span>
         <p>
           {sw ? (
             <>
@@ -210,24 +239,29 @@ export default function Home() {
             </>
           )}
         </p>
-        <span className="text-xl text-[#e79508]">✦</span>
+        <span className="shrink-0 text-xl text-[#e79508]">✦</span>
       </div>
 
-      {/* HEADER */}
+      {/* RESPONSIVE HEADER */}
       <header className="relative z-30 border-b border-[#e9d9c5] bg-[#f8ecdf]/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-3 py-3 sm:px-6 sm:py-4 lg:flex-nowrap lg:px-10 xl:px-14">
+        <div className="mx-auto flex w-full max-w-[1500px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-10 xl:px-14">
           {/* LOGO */}
-          <a href="/" className="flex min-w-0 shrink-0 items-center gap-2">
-            <div className="flex h-11 w-10 items-center justify-center rounded-b-xl rounded-t-md bg-[#e79508] text-3xl text-[#292622] shadow-md sm:h-14 sm:w-12 sm:text-4xl lg:h-16 lg:w-14">
+          <a
+            href="/"
+            className="flex min-w-0 shrink-0 items-center gap-2"
+            aria-label="SELBU MARKET Home"
+          >
+            <div className="flex h-9 w-8 shrink-0 items-center justify-center rounded-b-xl rounded-t-md bg-[#e79508] text-2xl text-[#292622] shadow-md sm:h-14 sm:w-12 sm:text-4xl lg:h-16 lg:w-14">
               <span>♟</span>
             </div>
 
             <div className="min-w-0">
-              <div className="whitespace-nowrap text-[19px] font-black leading-none tracking-[-0.07em] sm:text-[27px] lg:text-[34px]">
+              <div className="whitespace-nowrap text-[16px] font-black leading-none tracking-[-0.07em] sm:text-[27px] lg:text-[34px]">
                 <span className="text-[#e79508]">SELBU</span>
                 <span className="ml-1 text-[#171614]">MARKET</span>
               </div>
-              <p className="mt-1 text-center text-[9px] font-semibold text-[#292622] sm:text-[12px] lg:text-[15px]">
+
+              <p className="mt-1 hidden text-center text-[9px] font-semibold text-[#292622] sm:block sm:text-[12px] lg:text-[15px]">
                 Soko lako la mtandaoni.
               </p>
             </div>
@@ -235,61 +269,179 @@ export default function Home() {
 
           {/* DESKTOP NAVIGATION */}
           <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#292622] xl:flex 2xl:gap-7 2xl:text-[14px]">
-            <a href="#products" className="hover:text-[#e79508]">
+            <a href="#products" className="transition hover:text-[#e79508]">
               {sw ? "Nunua Bidhaa" : "Buy Products"}
             </a>
-            <a href="#categories" className="hover:text-[#e79508]">
+
+            <a href="#categories" className="transition hover:text-[#e79508]">
               {sw ? "Makundi" : "Categories"}
             </a>
-            <a href="#offers" className="hover:text-[#e79508]">
+
+            <a href="#offers" className="transition hover:text-[#e79508]">
               {sw ? "Ofa" : "Offers"}
             </a>
-            <a href="/sell" className="hover:text-[#e79508]">
+
+            <a href="/sell" className="transition hover:text-[#e79508]">
               {sw ? "Uza Bidhaa" : "Sell Products"}
             </a>
           </nav>
 
           {/* HEADER ACTIONS */}
-          <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:gap-3 lg:w-auto lg:gap-4">
-            <LanguageSwitcher />
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-3">
+            <div className="hidden xl:block">
+              <LanguageSwitcher />
+            </div>
 
+            {/* CART */}
             <a
               href="/cart"
               aria-label={sw ? "Kikapu" : "Shopping cart"}
-              className="flex h-10 items-center gap-2 rounded-full border border-[#e5d7c6] bg-white/80 px-3 text-[12px] font-semibold sm:h-11 sm:px-4"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e5d7c6] bg-white/80 text-[12px] font-semibold transition hover:bg-[#f1dfca] sm:h-11 sm:w-auto sm:gap-2 sm:px-4"
             >
               <CartIcon />
+
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#e79508] px-1 text-[10px] text-white sm:static sm:h-5 sm:min-w-5 sm:px-0">
+                {itemCount}
+              </span>
+
               <span className="hidden sm:inline">
                 {sw ? "Kikapu" : "Cart"}
               </span>
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#e79508] text-[10px] text-white">
-                0
-              </span>
             </a>
 
+            {/* DESKTOP ACCOUNT */}
             <a
-              href="/account"
-              className="hidden text-[13px] font-medium text-[#292622] transition hover:text-[#e79508] sm:block"
+              href={authLoading || user ? "/account" : "/login"}
+              className="hidden text-[13px] font-medium text-[#292622] transition hover:text-[#e79508] xl:block"
             >
               {sw ? "Akaunti" : "Account"}
             </a>
 
+            {/* PROFILE */}
             <a
-              href="/account"
+              href={authLoading || user ? "/account" : "/login"}
               aria-label={sw ? "Wasifu wangu" : "My profile"}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e5d7c6] bg-white text-[#292622] transition hover:bg-[#f1dfca] sm:h-11 sm:w-11 lg:h-12 lg:w-12"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e5d7c6] bg-white text-[#292622] transition hover:bg-[#f1dfca] sm:h-11 sm:w-11 lg:h-12 lg:w-12"
             >
               <ProfileIcon />
             </a>
+
+            {/* MOBILE MENU BUTTON */}
+            <button
+              type="button"
+              onClick={() =>
+                setIsMobileMenuOpen((previous) => !previous)
+              }
+              aria-label={
+                isMobileMenuOpen
+                  ? sw
+                    ? "Funga menyu"
+                    : "Close menu"
+                  : sw
+                    ? "Fungua menyu"
+                    : "Open menu"
+              }
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="selbu-mobile-navigation"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#e5d7c6] bg-white text-[#292622] transition hover:bg-[#f1dfca] xl:hidden sm:h-11 sm:w-11"
+            >
+              {isMobileMenuOpen ? (
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {/* MOBILE AND TABLET NAVIGATION */}
+        {isMobileMenuOpen && (
+          <div
+            id="selbu-mobile-navigation"
+            className="border-t border-[#e9d9c5] bg-[#fffaf4] px-4 py-4 shadow-lg xl:hidden"
+          >
+            <nav className="mx-auto grid max-w-[1500px] grid-cols-2 gap-2 sm:grid-cols-4">
+              <a
+                href="#products"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Nunua Bidhaa" : "Buy Products"}
+              </a>
+
+              <a
+                href="#categories"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Makundi" : "Categories"}
+              </a>
+
+              <a
+                href="#offers"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Ofa" : "Offers"}
+              </a>
+
+              <a
+                href="/sell"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Uza Bidhaa" : "Sell Products"}
+              </a>
+
+              <a
+                href={authLoading || user ? "/account" : "/login"}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Akaunti Yangu" : "My Account"}
+              </a>
+            </nav>
+
+            {/* MOBILE LANGUAGE SWITCHER */}
+            <div className="mx-auto mt-3 flex max-w-[1500px] items-center justify-between border-t border-[#e9d9c5] pt-3">
+              <span className="text-xs font-semibold text-[#625f58]">
+                {sw ? "Chagua lugha" : "Choose language"}
+              </span>
+
+              <LanguageSwitcher />
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* HERO */}
+      {/* RESPONSIVE HERO */}
       <section
         id="home"
-        className="relative isolate min-h-[480px] overflow-hidden bg-[#f2dfca] sm:min-h-[510px] lg:min-h-[430px] xl:min-h-[455px]"
+        className="relative isolate w-full overflow-hidden bg-[#f2dfca]"
       >
+        {/* BACKGROUND IMAGE */}
         <div
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
@@ -299,43 +451,51 @@ export default function Home() {
           }}
         />
 
+        {/* BACKGROUND OVERLAY */}
         <div
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.99) 0%, rgba(248,232,216,0.94) 31%, rgba(248,232,216,0.68) 47%, rgba(248,232,216,0.12) 69%, rgba(248,232,216,0) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,0.97) 0%, rgba(248,232,216,0.93) 55%, rgba(248,232,216,0.78) 100%)",
           }}
         />
 
-        <div className="mx-auto flex min-h-[480px] max-w-[1500px] items-center px-6 py-12 sm:px-10 lg:min-h-[430px] lg:px-14 xl:min-h-[455px]">
-          <div className="max-w-[590px]">
-            <h1 className="font-serif text-[55px] font-black leading-[0.94] tracking-[-0.065em] text-[#100f0e] sm:text-[76px] lg:text-[78px] xl:text-[88px]">
+        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
+          <div className="w-full max-w-[650px]">
+            <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
+              {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
+            </p>
+
+            <h1 className="max-w-full break-words font-serif text-[clamp(2.25rem,10vw,5.5rem)] font-black leading-[1.04] tracking-[-0.055em] text-[#100f0e] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
               {sw ? (
                 <>
-                  Nunua na Uza
-                  <br />
-                  <span className="italic text-[#e79508]">kwa Urahisi.</span>
+                  <span className="block">Nunua na Uza</span>
+                  <span className="block italic text-[#c17b00]">
+                    kwa Urahisi.
+                  </span>
                 </>
               ) : (
                 <>
-                  Buy and Sell
-                  <br />
-                  with <span className="italic text-[#e79508]">Ease.</span>
+                  <span className="block">Buy and Sell</span>
+                  <span className="block italic text-[#c17b00]">
+                    with Ease.
+                  </span>
                 </>
               )}
             </h1>
 
-            <p className="mt-5 max-w-[480px] text-[17px] leading-[1.5] text-[#292622] sm:text-[20px]">
+            <p className="mt-5 max-w-[460px] text-[14px] leading-7 text-[#292622] sm:text-[18px] sm:leading-8">
               {sw
                 ? "Pata bidhaa unazohitaji, linganisha bei na nunua kwa urahisi."
                 : "Find the products you need, compare prices and shop with ease."}
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            {/* HERO BUTTONS */}
+            <div className="mt-7 flex w-full flex-col gap-3 min-[380px]:flex-row min-[380px]:flex-wrap">
               <a
                 href="#products"
                 style={whiteButtonText}
-                className="inline-flex min-h-[52px] items-center gap-4 rounded-full bg-[#211e1a] px-8 text-[13px] font-bold !text-white transition hover:bg-[#e79508]"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#211e1a] px-6 text-[12px] font-bold !text-white transition hover:bg-[#e79508] min-[380px]:w-auto"
               >
                 <span style={whiteButtonText}>
                   {sw ? "NUNUA SASA" : "BUY NOW"}
@@ -345,7 +505,7 @@ export default function Home() {
 
               <a
                 href="/sell"
-                className="inline-flex min-h-[52px] items-center gap-4 rounded-full border-[1.5px] border-[#292622] px-7 text-[13px] font-bold text-[#211e1a] transition hover:bg-[#f1dfca]"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-[#292622] bg-white/30 px-6 text-[12px] font-bold text-[#211e1a] transition hover:bg-[#f1dfca] min-[380px]:w-auto"
               >
                 {sw ? "UZA BIDHAA" : "SELL PRODUCT"}
                 <ArrowIcon />
@@ -355,41 +515,43 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SEARCH BAR */}
-      <section className="relative z-10 mx-auto -mt-7 max-w-[900px] px-5 sm:-mt-8">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            document.getElementById("products")?.scrollIntoView({
-              behavior: "smooth",
-            });
-          }}
-          className="flex min-h-[70px] items-center gap-3 rounded-full border-[5px] border-[#f7e8d8] bg-white px-5 shadow-lg sm:px-7"
-        >
-          <span className="text-[#171614]">
-            <SearchIcon />
-          </span>
-
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={
-              sw ? "Tafuta bidhaa unayotaka..." : "Search for a product..."
-            }
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-[#25221f] outline-none placeholder:text-[#99918a]"
-          />
-
-          <button
-            type="submit"
-            style={whiteButtonText}
-            className="min-h-[48px] rounded-full bg-[#e79508] px-5 text-[12px] font-bold !text-white transition hover:bg-[#c77e00] sm:px-8"
+      {/* RESPONSIVE SEARCH BAR */}
+      <section className="relative z-10 w-full bg-[#fffaf4] px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto w-full max-w-[900px]">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              document.getElementById("products")?.scrollIntoView({
+                behavior: "smooth",
+              });
+            }}
+            className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 rounded-2xl border border-[#ead8c3] bg-white p-3 shadow-[0_8px_30px_rgba(70,48,25,0.09)] sm:flex sm:min-h-[76px] sm:gap-3 sm:rounded-full sm:px-6 sm:py-3"
           >
-            <span style={whiteButtonText}>
-              {sw ? "TAFUTA SASA" : "SEARCH NOW"}
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fff4e5] text-[#171614] sm:h-auto sm:w-auto sm:bg-transparent">
+              <SearchIcon />
             </span>
-          </button>
-        </form>
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={
+                sw ? "Tafuta bidhaa unayotaka..." : "Search for a product..."
+              }
+              className="h-11 min-w-0 w-full bg-transparent text-[13px] text-[#25221f] outline-none placeholder:text-[#99918a] sm:flex-1 sm:text-[14px]"
+            />
+
+            <button
+              type="submit"
+              style={whiteButtonText}
+              className="col-span-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#e79508] px-5 text-[12px] font-bold !text-white transition hover:bg-[#c77e00] sm:col-auto sm:w-auto sm:shrink-0 sm:rounded-full sm:px-8"
+            >
+              <span style={whiteButtonText}>
+                {sw ? "TAFUTA SASA" : "SEARCH NOW"}
+              </span>
+            </button>
+          </form>
+        </div>
       </section>
 
       {/* CATEGORIES */}
@@ -714,7 +876,7 @@ export default function Home() {
               {sw ? "Haki zote zimehifadhiwa." : "All rights reserved."}
             </p>
 
-            <div className="flex gap-6">
+            <div className="flex flex-wrap gap-6">
               <a href="/privacy" className="hover:text-[#e8b879]">
                 {sw ? "Sera ya faragha" : "Privacy policy"}
               </a>

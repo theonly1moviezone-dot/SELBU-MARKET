@@ -6,6 +6,19 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
+const money = (amount: number) =>
+  new Intl.NumberFormat("en-TZ", {
+    style: "currency",
+    currency: "TZS",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+function getCommissionRate(price: number) {
+  if (price <= 50000) return 12;
+  if (price <= 200000) return 15;
+  return 20;
+}
+
 export default function NewProductPage() {
   const router = useRouter();
 
@@ -19,6 +32,17 @@ export default function NewProductPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  // Commission preview
+  const numericPrice = Number(price) || 0;
+  const commissionRate =
+    numericPrice > 0 ? getCommissionRate(numericPrice) : 0;
+
+  const commissionAmount = Math.round(
+    (numericPrice * commissionRate) / 100
+  );
+
+  const finalPrice = numericPrice + commissionAmount;
 
   function handleImageChange(file: File | null) {
     setImage(file);
@@ -78,7 +102,6 @@ export default function NewProductPage() {
 
       if (authError || !authData.user) {
         setError("Tafadhali ingia kwenye akaunti yako kwanza.");
-        setLoading(false);
         return;
       }
 
@@ -108,7 +131,11 @@ export default function NewProductPage() {
           seller_id: user.id,
           name: name.trim(),
           description: description.trim(),
+
+          // Hifadhi bei ya seller pekee.
+          // Commission itaongezwa kwenye hesabu za marketplace.
           price: numericPrice,
+
           category: category.trim(),
           stock: numericStock,
           image_url: imageData.publicUrl,
@@ -205,7 +232,7 @@ export default function NewProductPage() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm font-bold">
-                Bei (TSh) *
+                Bei yako (TSh) *
               </label>
               <input
                 type="number"
@@ -217,6 +244,38 @@ export default function NewProductPage() {
                 placeholder="Mfano: 150000"
                 className="w-full rounded-xl border border-[#e9e1d4] px-4 py-3 outline-none focus:border-[#e79508]"
               />
+
+              {numericPrice > 0 && Number.isFinite(numericPrice) && (
+                <div className="mt-3 rounded-xl border border-[#f0dfc1] bg-[#fff7e9] p-4">
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-[#777168]">
+                      Bei yako
+                    </span>
+                    <strong>{money(numericPrice)}</strong>
+                  </div>
+
+                  <div className="mt-2 flex justify-between gap-3 text-sm">
+                    <span className="text-[#777168]">
+                      Commission ({commissionRate}%)
+                    </span>
+                    <strong>{money(commissionAmount)}</strong>
+                  </div>
+
+                  <div className="mt-3 border-t border-[#ead9bb] pt-3">
+                    <p className="text-xs font-semibold text-[#755b30]">
+                      BEI ITAKAYOONEKANA SOKONI
+                    </p>
+                    <p className="mt-1 text-xl font-black text-[#292622]">
+                      {money(finalPrice)}
+                    </p>
+                  </div>
+
+                  <p className="mt-2 text-xs leading-5 text-[#8a8175]">
+                    Hii ni bei ya mwisho ambayo mnunuzi ataiona.
+                    Wewe utapokea bei yako uliyoingiza.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div>

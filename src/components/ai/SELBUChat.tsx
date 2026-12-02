@@ -1,0 +1,340 @@
+
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  Bot,
+  X,
+  Send,
+  MessageCircle,
+  Loader2,
+  ShoppingBag,
+  RotateCcw,
+} from "lucide-react";
+import { useCart } from "@/components/cart/CartProvider";
+
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
+
+const WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content:
+    "Habari! Karibu SELBU MARKET. Mimi ni SELBU AI, msaidizi wako wa ununuzi na uuzaji. Naweza kukusaidia kupata bidhaa, kuelewa bei, matumizi ya duka au huduma za akaunti yako. Unahitaji msaada gani leo?",
+};
+
+export default function SELBUChat() {
+  const { items: cartItems } = useCart();
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    WELCOME_MESSAGE,
+  ]);
+  const [input, setInput] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
+  const [retryMessage, setRetryMessage] = useState("");
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [messages, isSending, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) {
+      const timer = window.setTimeout(() => {
+        inputRef.current?.focus();
+      }, 150);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [isOpen]);
+
+  async function handleSend(
+    event?: FormEvent<HTMLFormElement>,
+    messageOverride?: string
+  ) {
+    event?.preventDefault();
+
+    const message = (messageOverride ?? input).trim();
+
+    if (!message || isSending) return;
+
+    const userMessage: ChatMessage = {
+      id: crypto.randomUUID(),
+      role: "user",
+      content: message,
+    };
+
+    setMessages((previous) => [...previous, userMessage]);
+    setInput("");
+    setError("");
+    setRetryMessage("");
+    setIsSending(true);
+
+    try {
+      const response = await fetch("/api/ai/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+          cartItems: cartItems.map((item) => ({
+            product_id: item.id,
+            quantity: item.quantity,
+          })),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error ||
+            "Imeshindikana kupata jibu. Tafadhali jaribu tena."
+        );
+      }
+
+      if (!data.reply || typeof data.reply !== "string") {
+        throw new Error("SELBU AI haikupata jibu kwa sasa.");
+      }
+
+      const assistantMessage: ChatMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: data.reply,
+      };
+
+      setMessages((previous) => [
+        ...previous,
+        assistantMessage,
+      ]);
+      setRetryMessage("");
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Kuna tatizo la mtandao. Jaribu tena.";
+
+      setError(errorMessage);
+      setRetryMessage(message);
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  function handleReset() {
+    if (isSending) return;
+
+    setMessages([WELCOME_MESSAGE]);
+    setInput("");
+    setError("");
+    setRetryMessage("");
+  }
+
+  return (
+    <>
+      {/* FLOATING CHAT BUTTON */}
+      {!isOpen && (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label="Fungua SELBU AI"
+          className="fixed bottom-5 right-5 z-[100] flex items-center gap-3 rounded-full bg-[#292622] py-3 pl-3 pr-5 text-white shadow-2xl transition duration-300 hover:-translate-y-1 hover:bg-[#3b352d] focus:outline-none focus:ring-4 focus:ring-[#e79508]/30"
+        >
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#e79508] text-white">
+            <MessageCircle size={25} />
+          </span>
+
+          <span className="text-left">
+            <span className="block text-sm font-black">
+              SELBU AI
+            </span>
+            <span className="block text-xs text-[#e8dfd1]">
+              Unahitaji msaada?
+            </span>
+          </span>
+
+          <span className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-[#292622] bg-green-400" />
+        </button>
+      )}
+
+      {/* CHAT WINDOW */}
+      {isOpen && (
+        <section
+          role="dialog"
+          aria-label="SELBU AI Chat"
+          aria-modal="false"
+          className="fixed bottom-4 right-4 z-[110] flex h-[min(650px,calc(100dvh-32px))] w-[min(400px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-[#eee5d8] bg-[#fffaf4] shadow-2xl"
+        >
+          {/* HEADER */}
+          <header className="flex items-center justify-between bg-[#292622] px-5 py-4 text-white">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e79508]">
+                <Bot size={27} />
+              </div>
+
+              <div>
+                <h2 className="text-base font-black">
+                  SELBU AI
+                </h2>
+
+                <p className="flex items-center gap-1.5 text-xs text-[#d5cec3]">
+                  <span className="h-2 w-2 rounded-full bg-green-400" />
+                  Msaidizi wa SELBU MARKET
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={isSending}
+                aria-label="Anza mazungumzo mapya"
+                title="Anza mazungumzo mapya"
+                className="rounded-lg p-2 text-[#d5cec3] transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+              >
+                <RotateCcw size={18} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                aria-label="Funga SELBU AI"
+                className="rounded-lg p-2 text-[#d5cec3] transition hover:bg-white/10 hover:text-white"
+              >
+                <X size={21} />
+              </button>
+            </div>
+          </header>
+
+          {/* CHAT INTRO */}
+          <div className="border-b border-[#eee5d8] bg-white px-4 py-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#777168]">
+              <ShoppingBag size={15} className="text-[#e79508]" />
+              Msaada wa kununua na kuuza kwa urahisi
+            </div>
+          </div>
+
+          {/* MESSAGES */}
+          <div
+            className="flex-1 space-y-4 overflow-y-auto px-4 py-5"
+            aria-live="polite"
+          >
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${
+                  message.role === "user"
+                    ? "justify-end"
+                    : "justify-start"
+                }`}
+              >
+                {message.role === "assistant" && (
+                  <div className="mr-2 mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#292622] text-[#f5b942]">
+                    <Bot size={18} />
+                  </div>
+                )}
+
+                <div
+                  className={`max-w-[82%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6 ${
+                    message.role === "user"
+                      ? "rounded-br-md bg-[#e79508] text-white"
+                      : "rounded-bl-md border border-[#eee5d8] bg-white text-[#39342d]"
+                  }`}
+                >
+                  {message.content}
+                </div>
+              </div>
+            ))}
+
+            {isSending && (
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#292622] text-[#f5b942]">
+                  <Bot size={18} />
+                </div>
+
+                <div className="flex items-center gap-2 rounded-2xl border border-[#eee5d8] bg-white px-4 py-3 text-sm text-[#777168]">
+                  <Loader2
+                    size={16}
+                    className="animate-spin text-[#e79508]"
+                  />
+                  SELBU AI inafikiria...
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {error}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSend(undefined, retryMessage)
+                  }
+                  disabled={isSending || !retryMessage}
+                  className="ml-2 font-bold underline"
+                >
+                  Jaribu tena
+                </button>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* MESSAGE INPUT */}
+          <form
+            onSubmit={handleSend}
+            className="border-t border-[#eee5d8] bg-white p-4"
+          >
+            <div className="flex items-center gap-2 rounded-2xl border border-[#e9dfd1] bg-[#fffaf4] p-2 transition focus-within:border-[#e79508] focus-within:ring-2 focus-within:ring-[#e79508]/10">
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder="Andika ujumbe wako..."
+                maxLength={2000}
+                disabled={isSending}
+                aria-label="Andika ujumbe wako"
+                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-[#292622] outline-none placeholder:text-[#a39b8e] disabled:opacity-60"
+              />
+
+              <button
+                type="submit"
+                disabled={!input.trim() || isSending}
+                aria-label="Tuma ujumbe"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e79508] text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send size={18} />
+              </button>
+            </div>
+
+            <div className="mt-2 flex items-center justify-between px-1">
+              <p className="text-[10px] text-[#999184]">
+                Inaendeshwa na SELBU AI
+              </p>
+              <p className="text-[10px] text-[#999184]">
+                {input.length}/2000
+              </p>
+            </div>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}

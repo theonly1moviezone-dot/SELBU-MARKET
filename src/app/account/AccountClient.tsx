@@ -533,7 +533,7 @@ export default function AccountClient() {
               {[
                 { href: "/account/overview", label: "Muhtasari", icon: LayoutDashboard },
                 { href: "#orders", label: "Oda Zangu", icon: ShoppingBag },
-                { href: "#payments", label: "Malipo", icon: CreditCard },
+                { href: "/account/payments", label: "Malipo", icon: CreditCard },
                 { href: "#addresses", label: "Anwani", icon: MapPin },
                 { href: "/account/wishlist", label: "Wishlist", icon: Heart },
                 { href: "#notifications", label: "Notifications", icon: Bell },

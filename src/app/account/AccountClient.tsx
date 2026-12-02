@@ -710,7 +710,7 @@ export default function AccountClient() {
                   Inapakia oda...
                 </div>
               ) : dashboard.orders.length === 0 ? (
-                <div className="py-8 text-center">
+                <div className="relative isolate z-0 bg-white py-8 text-center">
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fff3dc] text-[#e79508]">
                     <Package size={28} />
                   </div>
@@ -725,7 +725,7 @@ export default function AccountClient() {
 
                   <Link
                     href="/"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-sm font-bold text-white hover:bg-[#454039]"
+                    className="relative z-10 mt-5 inline-flex items-center gap-2 rounded-xl bg-[#e79508] px-5 py-3 text-sm font-bold text-white shadow-none transition hover:bg-[#cf8100]"
                   >
                     Tembelea duka
                     <ArrowRight size={16} />
@@ -909,16 +909,16 @@ export default function AccountClient() {
           </div>
 
           <div className="p-5">
-            <div className="rounded-xl border border-dashed border-[#e8d7b8] bg-[#fffaf0] p-5">
+            <div className="relative isolate z-0 rounded-xl border border-dashed border-[#e8d7b8] bg-[#fffaf0] p-5 text-[#292622] shadow-none">
               <div className="flex items-center gap-2">
                 <Clock3 size={19} className="text-[#bd7900]" />
-                <h3 className="font-bold text-[#55452a]">Payment history haijaunganishwa bado</h3>
+                <h3 className="relative z-10 font-bold text-[#55452a]">Payment history haijaunganishwa bado</h3>
               </div>
-              <p className="mt-2 text-sm leading-6 text-[#777168]">
+              <p className="relative z-10 mt-2 text-sm leading-6 text-[#625d55]">
                 Historia ya miamala, njia za malipo na risiti zitaonekana hapa baada ya payment system ya SELBU MARKET kuunganishwa.
                 Kwa sasa, unaweza kuangalia jumla na hali ya oda zako kupitia sehemu ya Oda Zangu.
               </p>
-              <Link href="/orders" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#292622] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#454039]">
+              <Link href="/orders" className="relative z-10 mt-4 inline-flex items-center gap-2 rounded-xl bg-[#e79508] px-4 py-2.5 text-sm font-bold text-white shadow-none transition hover:bg-[#cf8100]">
                 Angalia oda zangu <ArrowRight size={15} />
               </Link>
             </div>

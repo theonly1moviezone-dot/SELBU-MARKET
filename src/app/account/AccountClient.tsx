@@ -725,10 +725,11 @@ export default function AccountClient() {
 
                   <Link
                     href="/"
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl border-0 bg-transparent px-5 py-3 text-sm font-extrabold !text-[#292622] shadow-none transition hover:bg-transparent hover:!text-[#292622]"
+                    className="mt-5 inline-flex items-center gap-2 px-0 py-2 text-sm font-extrabold !text-[#292622] no-underline"
+                    style={{ background: "transparent", backgroundColor: "transparent", color: "#292622", border: "0", boxShadow: "none", textDecoration: "none" }}
                   >
-                    <span className="!text-[#292622]">Tembelea duka</span>
-                    <ArrowRight size={16} className="!text-[#292622]" />
+                    <span style={{ color: "#292622", background: "transparent" }}>Tembelea duka</span>
+                    <ArrowRight size={16} style={{ color: "#292622", background: "transparent" }} />
                   </Link>
                 </div>
               ) : (
@@ -920,10 +921,11 @@ export default function AccountClient() {
               </p>
               <Link
                 href="/orders"
-                className="mt-4 inline-flex items-center gap-2 rounded-xl border-0 bg-transparent px-4 py-2.5 text-sm font-extrabold !text-[#292622] shadow-none transition hover:bg-transparent hover:!text-[#292622]"
+                className="mt-4 inline-flex items-center gap-2 px-0 py-2 text-sm font-extrabold !text-[#292622] no-underline"
+                style={{ background: "transparent", backgroundColor: "transparent", color: "#292622", border: "0", boxShadow: "none", textDecoration: "none" }}
               >
-                <span className="!text-[#292622]">Angalia oda zangu</span>
-                <ArrowRight size={15} className="!text-[#292622]" />
+                <span style={{ color: "#292622", background: "transparent" }}>Angalia oda zangu</span>
+                <ArrowRight size={15} style={{ color: "#292622", background: "transparent" }} />
               </Link>
             </div>
           </div>

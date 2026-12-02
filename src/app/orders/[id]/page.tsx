@@ -157,7 +157,6 @@ export default function OrderDetailsPage() {
     if (authLoading) return;
 
     if (!user) {
-      setLoading(false);
       return;
     }
 
@@ -222,7 +221,7 @@ export default function OrderDetailsPage() {
     }
   };
 
-  if (authLoading || loading) {
+  if (authLoading || (loading && user)) {
     return (
       <main className="min-h-screen grid place-items-center bg-[#fffaf4]">
         <p className="text-[#625d55]">

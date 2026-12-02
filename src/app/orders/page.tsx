@@ -75,6 +75,7 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
     if (authLoading) return;
@@ -149,6 +150,25 @@ export default function OrdersPage() {
     );
   }
 
+  const filteredOrders = orders.filter((order) => {
+    if (filter === "all") return true;
+    if (filter === "pending") return order.status === "pending";
+    if (filter === "processing") return ["paid", "processing"].includes(order.status);
+    if (filter === "shipped") return order.status === "shipped";
+    if (filter === "delivered") return order.status === "delivered";
+    if (filter === "cancelled") return ["cancelled", "refunded"].includes(order.status);
+    return true;
+  });
+
+  const filters = [
+    { id: "all", label: "Oda Zote" },
+    { id: "pending", label: "Zinasubiri" },
+    { id: "processing", label: "Zinaandaliwa" },
+    { id: "shipped", label: "Zimesafirishwa" },
+    { id: "delivered", label: "Zimewasilishwa" },
+    { id: "cancelled", label: "Zimeghairiwa" },
+  ];
+
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
@@ -214,13 +234,20 @@ export default function OrdersPage() {
           </section>
         ) : (
           <section className="mt-6 space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {filters.map((item) => (
+                <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${filter === item.id ? "border-[#292622] bg-[#292622] text-white" : "border-[#eee5d8] bg-white text-[#777168] hover:border-[#e79508]"}`}>
+                  {item.label} {item.id === "all" ? `(${orders.length})` : `(${orders.filter((order) => item.id === "pending" ? order.status === "pending" : item.id === "processing" ? ["paid", "processing"].includes(order.status) : item.id === "shipped" ? order.status === "shipped" : item.id === "delivered" ? order.status === "delivered" : ["cancelled", "refunded"].includes(order.status)).length})`}
+                </button>
+              ))}
+            </div>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-black">
-                Oda zako ({orders.length})
+                Oda zako ({filteredOrders.length})
               </h2>
             </div>
 
-            {orders.map((order) => (
+            {filteredOrders.length === 0 ? <div className="rounded-2xl border border-[#eee5d8] bg-white p-8 text-center text-sm text-[#777168]">Hakuna oda katika kundi hili.</div> : filteredOrders.map((order) => (
               <article
                 key={order.id}
                 className="rounded-2xl border border-[#eee5d8] bg-white p-5 shadow-sm transition hover:border-[#e79508] sm:p-6"

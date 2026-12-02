@@ -82,7 +82,6 @@ export default function OrdersPage() {
 
     if (!user) {
       router.replace("/login");
-      setLoading(false);
       return;
     }
 
@@ -118,7 +117,7 @@ export default function OrdersPage() {
     };
   }, [user, authLoading, router]);
 
-  if (authLoading || loading) {
+  if (authLoading || (loading && user)) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#fffaf4]">
         <div className="text-center">

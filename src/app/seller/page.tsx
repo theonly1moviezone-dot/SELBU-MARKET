@@ -179,7 +179,7 @@ export default function SellerDashboard() {
     return () => { active = false; };
   }, [router]);
   const paidItems = orderItems.filter(item => isSellerSaleItem(item));
-  const deliveredEarnings = orderItems.filter(item => item.status === "delivered").reduce((sum,item)=>sum+Number(item.seller_amount??0),0);
+  const deliveredEarnings = orderItems.filter(item => item.status === "delivered" && isSellerSaleItem(item)).reduce((sum,item)=>sum+Number(item.seller_amount??0),0);
   const orderCount = new Set(paidItems.map(item=>item.order_id)).size;
   const completedCount = orderItems.filter(item=>item.status==="delivered").length;
   const averageOrder = orderCount>0 ? paidItems.reduce((sum,item)=>sum+Number(item.seller_amount??0),0)/orderCount : 0;

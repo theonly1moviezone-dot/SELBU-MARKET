@@ -435,7 +435,6 @@ RETURNS TABLE (
   category text,
   image_url text,
   stock integer,
-  seller_id uuid,
   seller_name text,
   membership_expires_at timestamptz
 )
@@ -477,7 +476,7 @@ AS $function$
   )
   SELECT
     e.id, e.name, e.price, e.category, e.image_url, e.stock,
-    e.seller_id, e.business_name, e.expires_at
+    e.business_name, e.expires_at
   FROM eligible e
   WHERE e.seller_product_position = 1
   ORDER BY e.seller_rotation_position
@@ -487,21 +486,27 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_premium_showcase_products(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_premium_showcase_products(integer) TO anon, authenticated;
 
-CREATE OR REPLACE FUNCTION public.get_active_premium_seller_ids(p_seller_ids uuid[])
-RETURNS SETOF uuid
+-- Return only product IDs and the public badge state; never expose seller auth UUIDs.
+CREATE OR REPLACE FUNCTION public.get_premium_product_badge_status(p_product_ids bigint[])
+RETURNS TABLE (product_id bigint, is_premium boolean)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
-  SELECT DISTINCT ps.seller_id
-  FROM public.premium_subscriptions ps
-  JOIN public.seller_applications sa
-    ON sa.user_id = ps.seller_id AND sa.status = 'approved'
-  WHERE ps.seller_id = ANY(COALESCE(p_seller_ids, ARRAY[]::uuid[]))
-    AND ps.status = 'active'
-    AND ps.expires_at > now();
+  SELECT
+    p.id,
+    COALESCE(
+      sa.status = 'approved'
+      AND ps.status = 'active'
+      AND ps.expires_at > now(),
+      false
+    ) AS is_premium
+  FROM public.products p
+  LEFT JOIN public.seller_applications sa ON sa.user_id = p.seller_id
+  LEFT JOIN public.premium_subscriptions ps ON ps.seller_id = p.seller_id
+  WHERE p.id = ANY(COALESCE(p_product_ids, ARRAY[]::bigint[]));
 $function$;
 
-REVOKE ALL ON FUNCTION public.get_active_premium_seller_ids(uuid[]) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_active_premium_seller_ids(uuid[]) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_premium_product_badge_status(bigint[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_premium_product_badge_status(bigint[]) TO anon, authenticated;

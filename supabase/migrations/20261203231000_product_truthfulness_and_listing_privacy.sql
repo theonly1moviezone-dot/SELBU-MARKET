@@ -213,6 +213,13 @@ AS $function$
   );
 $function$;
 
+DROP POLICY IF EXISTS "Marketplace admins read product declarations"
+  ON public.seller_product_truthfulness_declarations;
+CREATE POLICY "Marketplace admins read product declarations"
+  ON public.seller_product_truthfulness_declarations
+  FOR SELECT TO authenticated
+  USING (public.selbu_is_marketplace_admin());
+
 REVOKE ALL ON FUNCTION public.selbu_is_marketplace_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.selbu_is_marketplace_admin() TO anon, authenticated;
 

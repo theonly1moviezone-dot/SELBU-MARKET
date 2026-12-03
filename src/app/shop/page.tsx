@@ -98,8 +98,12 @@ function ShopContent() {
   }, [category, appliedSearch, minPrice, maxPrice, sort, offset]);
 
   useEffect(() => {
-    void loadProducts(true);
-    // Reset loading from the query callback; no synchronous effect state updates.
+    const timer = window.setTimeout(() => {
+      void loadProducts(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+    // Defer query execution until after the effect has completed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, appliedSearch, minPrice, maxPrice, sort]);
 

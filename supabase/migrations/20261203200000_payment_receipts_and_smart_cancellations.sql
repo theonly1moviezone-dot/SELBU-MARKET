@@ -403,6 +403,14 @@ BEGIN
     v_request_id, auth.uid(), NULL, v_status, v_decision_reason
   );
 
+  INSERT INTO public.notifications (user_id, order_id, title, message, type)
+  SELECT DISTINCT oi.seller_id, v_order.id,
+    'Buyer ametuma cancellation request',
+    'Ombi ' || v_reference || ' linahitaji kuangaliwa. Fungua Seller Center > Orders.',
+    'order_update'
+  FROM public.order_items oi
+  WHERE oi.order_id = v_order.id;
+
   RETURN jsonb_build_object(
     'success', true, 'request_id', v_request_id,
     'request_reference', v_reference, 'request_status', v_status,
@@ -438,7 +446,7 @@ BEGIN
     RAISE EXCEPTION 'Jibu liwe na herufi 10 hadi 1,000.';
   END IF;
 
-  SELECT cr.id, cr.order_id, cr.request_status
+  SELECT cr.id, cr.order_id, cr.request_status, cr.buyer_id
   INTO v_request
   FROM public.order_cancellation_requests cr
   WHERE cr.id = p_request_id
@@ -467,6 +475,14 @@ BEGIN
   VALUES (
     p_request_id, auth.uid(), v_request.request_status,
     v_request.request_status, 'Seller response: ' || trim(p_response)
+  );
+
+  INSERT INTO public.notifications (user_id, order_id, title, message, type)
+  VALUES (
+    v_request.buyer_id, v_request.order_id,
+    'Seller amejibu cancellation request',
+    'Seller ameongeza maelezo kwenye ombi lako. Fungua Order Details kuona jibu.',
+    'order_update'
   );
 
   RETURN jsonb_build_object('success', true, 'request_id', p_request_id);

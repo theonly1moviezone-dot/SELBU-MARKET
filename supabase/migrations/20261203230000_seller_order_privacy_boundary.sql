@@ -2,30 +2,37 @@
 -- Buyers retain access to their own order rows. Sellers receive only a narrow,
 -- purpose-limited summary through a SECURITY DEFINER RPC.
 
-DO $$
-DECLARE
-  p record;
-BEGIN
-  -- Remove all existing row policies from orders so an older seller-side
-  -- participant policy cannot continue exposing delivery_address/phone.
-  FOR p IN
-    SELECT policyname
-    FROM pg_policies
-    WHERE schemaname = 'public'
-      AND tablename = 'orders'
-  LOOP
-    EXECUTE format('DROP POLICY IF EXISTS %I ON public.orders', p.policyname);
-  END LOOP;
-END;
-$$;
+-- Remove only the seller participant policy. Preserve the existing buyer
+-- policy and any unrelated policies (for example, future admin read policies).
+DROP POLICY IF EXISTS "Sellers view own orders" ON public.orders;
 
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Buyers read only their own orders"
-  ON public.orders
-  FOR SELECT
-  TO authenticated
-  USING (buyer_id = (SELECT auth.uid()));
+-- The buyer policy already exists in the inspected production schema. Create
+-- the narrow equivalent only when deploying to a schema where it is absent.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'orders'
+      AND policyname = 'Buyers view their own orders'
+  ) AND NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'orders'
+      AND policyname = 'Buyers read only their own orders'
+  ) THEN
+    CREATE POLICY "Buyers read only their own orders"
+      ON public.orders
+      FOR SELECT
+      TO authenticated
+      USING (buyer_id = (SELECT auth.uid()));
+  END IF;
+END;
+$;
 
 -- No authenticated client writes are granted by this migration.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
@@ -101,7 +108,7 @@ CREATE TABLE IF NOT EXISTS public.seller_delivery_data_access_logs (
   order_item_id uuid NOT NULL REFERENCES public.order_items(id) ON DELETE RESTRICT,
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
   seller_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
-  buyer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  buyer_id uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   accessed_at timestamptz NOT NULL DEFAULT now()
 );
 

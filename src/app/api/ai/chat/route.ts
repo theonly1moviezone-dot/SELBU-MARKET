@@ -192,6 +192,15 @@ function isPremiumQuestion(message: string) {
 function isRefundQuestion(message: string) {
   return /\b(refund|refunds|marejesho|rudisha|kurudisha|cancellation|cancel|futa oda|dispute)\b/i.test(message);
 }
+
+function isWalletQuestion(message: string) {
+  return /\b(wallet|selbu wallet|salio|balance|mkoba|withdraw|toa pesa)\b/i.test(message);
+}
+
+function isSupportRequestQuestion(message: string) {
+  return /\b(support request|ombi la msaada|maombi ya msaada|ticket|reference number|namba ya kumbukumbu|ombi langu)\b/i.test(message);
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -495,6 +504,35 @@ export async function POST(request: Request) {
         }
       }
 
+      // Wallet balance and transactions are restricted to the authenticated owner.
+      if (isWalletQuestion(message)) {
+        const [walletResult, walletTransactionsResult] = await Promise.all([
+          supabase.from("selbu_wallet_accounts").select("balance, currency, updated_at").eq("user_id", userId).maybeSingle(),
+          supabase.from("selbu_wallet_transactions").select("amount, currency, balance_after, description, transaction_type, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(5),
+        ]);
+        if (walletResult.error || walletTransactionsResult.error) {
+          console.error("SELBU WALLET STATUS ERROR:", walletResult.error?.message || walletTransactionsResult.error?.message);
+          contextSections.push("SELBU WALLET: Salio au historia ya wallet haikuweza kuthibitishwa kwa sasa.");
+        } else {
+          contextSections.push("AUTHENTICATED USER OWN WALLET (refund credits only; no withdrawal integration):\\n" + JSON.stringify({ account: walletResult.data, recentTransactions: walletTransactionsResult.data ?? [] }, null, 2));
+        }
+      }
+
+      // Support requests: expose only the current user’s own request metadata, not contact details or descriptions.
+      if (isSupportRequestQuestion(message)) {
+        const { data: supportRequests, error: supportRequestsError } = await supabase
+          .from("customer_support_requests")
+          .select("reference_number, category, order_number, subject, status, created_at, updated_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(5);
+        if (supportRequestsError) {
+          console.error("SELBU SUPPORT REQUEST STATUS ERROR:", supportRequestsError.message);
+          contextSections.push("SUPPORT REQUESTS: Hali ya maombi haikuweza kuthibitishwa kwa sasa.");
+        } else {
+          contextSections.push("AUTHENTICATED USER OWN SUPPORT REQUESTS:\\n" + JSON.stringify(supportRequests ?? [], null, 2));
+        }
+      }
       // 5. Premium status: only for a database-approved seller and own seller_id.
       if (isPremiumQuestion(message)) {
         if (!isApprovedSeller) {

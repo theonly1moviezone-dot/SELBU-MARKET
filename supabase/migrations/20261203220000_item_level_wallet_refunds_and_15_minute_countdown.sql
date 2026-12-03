@@ -518,7 +518,6 @@ BEGIN
     SELECT *
     FROM public.order_item_refund_requests
     WHERE request_status = 'countdown_active'
-      AND refund_method = 'selbu_wallet'
       AND auto_process_at <= now()
     ORDER BY auto_process_at, created_at
     FOR UPDATE SKIP LOCKED
@@ -541,6 +540,33 @@ BEGIN
         v_request.id, NULL, 'countdown_active', 'return_review_required',
         'Refund imesimamishwa kwa sababu rekodi ya malipo yaliyothibitishwa haipatikani.'
       );
+      CONTINUE;
+    END IF;
+
+    IF v_request.refund_method = 'mobile_money' THEN
+      UPDATE public.order_item_refund_requests
+      SET request_status = 'mobile_money_pending_provider',
+          auto_process_at = NULL,
+          updated_at = now()
+      WHERE id = v_request.id;
+
+      INSERT INTO public.order_item_refund_request_history (
+        request_id, actor_id, old_status, new_status, note
+      )
+      VALUES (
+        v_request.id, NULL, 'countdown_active', 'mobile_money_pending_provider',
+        'Countdown ya dakika 15 imeisha. Ombi linasubiri provider wa Mobile Money; hakuna fedha zilizotumwa.'
+      );
+
+      INSERT INTO public.notifications (user_id, order_id, order_item_id, title, message, type)
+      VALUES (
+        v_request.buyer_id, v_request.order_id, v_request.order_item_id,
+        'Refund inasubiri Mobile Money provider',
+        'Muda wa dakika 15 umeisha. Ombi lako linasubiri kuunganishwa/kuthibitishwa na provider wa Mobile Money. Hakuna fedha zilizotumwa bado.',
+        'order_update'
+      );
+
+      v_processed := v_processed + 1;
       CONTINUE;
     END IF;
 
@@ -741,6 +767,175 @@ BEGIN
   );
 END;
 $schedule$;
+
+
+-- Harden provider-refund idempotency and include internal wallet credits in
+-- the same payment-level refund cap, preventing cross-channel double refunds.
+CREATE OR REPLACE FUNCTION public.record_verified_marketplace_refund(
+  p_payment_transaction_id uuid,
+  p_provider_name text,
+  p_provider_refund_reference text,
+  p_amount numeric,
+  p_verified_at timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_payment record;
+  v_existing record;
+  v_refund_id uuid;
+  v_total_refunded numeric(14,2);
+BEGIN
+  IF NULLIF(trim(p_provider_name), '') IS NULL
+     OR NULLIF(trim(p_provider_refund_reference), '') IS NULL
+     OR p_amount IS NULL OR p_amount <= 0 OR p_verified_at IS NULL THEN
+    RAISE EXCEPTION 'Verified refund details are incomplete.';
+  END IF;
+
+  SELECT id, order_id, buyer_id, provider_name, amount, currency
+  INTO v_payment
+  FROM public.marketplace_payment_transactions
+  WHERE id = p_payment_transaction_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Original payment not found.';
+  END IF;
+
+  SELECT id, payment_transaction_id, amount
+  INTO v_existing
+  FROM public.marketplace_refund_transactions
+  WHERE provider_refund_reference = trim(p_provider_refund_reference);
+
+  IF FOUND THEN
+    IF v_existing.payment_transaction_id <> v_payment.id
+       OR round(v_existing.amount, 2) <> round(p_amount, 2) THEN
+      RAISE EXCEPTION 'Provider refund reference already belongs to a different refund.';
+    END IF;
+    RETURN jsonb_build_object(
+      'success', true, 'duplicate', true, 'refund_id', v_existing.id
+    );
+  END IF;
+
+  SELECT
+    COALESCE((SELECT sum(rt.amount)
+      FROM public.marketplace_refund_transactions rt
+      WHERE rt.payment_transaction_id = v_payment.id), 0)
+    +
+    COALESCE((SELECT sum(wt.amount)
+      FROM public.selbu_wallet_transactions wt
+      WHERE wt.payment_transaction_id = v_payment.id), 0)
+  INTO v_total_refunded;
+
+  IF v_total_refunded + p_amount > v_payment.amount THEN
+    RAISE EXCEPTION 'Refund exceeds the remaining verified amount paid after wallet and provider refunds.';
+  END IF;
+
+  INSERT INTO public.marketplace_refund_transactions (
+    payment_transaction_id, order_id, buyer_id, provider_name,
+    provider_refund_reference, amount, currency, verified_at
+  )
+  VALUES (
+    v_payment.id, v_payment.order_id, v_payment.buyer_id, trim(p_provider_name),
+    trim(p_provider_refund_reference), p_amount, v_payment.currency, p_verified_at
+  )
+  RETURNING id INTO v_refund_id;
+
+  SELECT
+    COALESCE((SELECT sum(rt.amount)
+      FROM public.marketplace_refund_transactions rt
+      WHERE rt.payment_transaction_id = v_payment.id), 0)
+    +
+    COALESCE((SELECT sum(wt.amount)
+      FROM public.selbu_wallet_transactions wt
+      WHERE wt.payment_transaction_id = v_payment.id), 0)
+  INTO v_total_refunded;
+
+  IF v_total_refunded = v_payment.amount THEN
+    UPDATE public.orders
+    SET status = 'refunded', updated_at = now()
+    WHERE id = v_payment.order_id
+      AND status IN ('paid', 'processing', 'shipped', 'delivered', 'cancelled');
+
+    IF FOUND THEN
+      UPDATE public.products p
+      SET stock = p.stock + oi.quantity
+      FROM public.order_items oi
+      WHERE oi.order_id = v_payment.order_id
+        AND oi.product_id = p.id
+        AND oi.status IN ('pending', 'processing');
+
+      WITH items_to_update AS (
+        SELECT id, status AS old_status
+        FROM public.order_items
+        WHERE order_id = v_payment.order_id
+          AND status IN ('pending', 'processing', 'shipped', 'delivered')
+      ),
+      updated_items AS (
+        UPDATE public.order_items oi
+        SET status = 'refunded'
+        FROM items_to_update pending
+        WHERE oi.id = pending.id
+        RETURNING oi.id, pending.old_status
+      )
+      INSERT INTO public.order_status_history (
+        order_item_id, old_status, new_status, changed_by, note
+      )
+      SELECT id, old_status, 'refunded', NULL,
+        'Refund kamili imethibitishwa. Provider reference: ' || trim(p_provider_refund_reference)
+      FROM updated_items;
+    END IF;
+
+    WITH requests_to_update AS (
+      SELECT id, request_status AS old_status
+      FROM public.order_cancellation_requests
+      WHERE order_id = v_payment.order_id
+        AND request_status IN (
+          'auto_approved_refund_pending', 'under_review',
+          'approved_refund_pending', 'refund_processing', 'return_refund_required'
+        )
+    ),
+    updated_requests AS (
+      UPDATE public.order_cancellation_requests cr
+      SET request_status = 'refunded', updated_at = now()
+      FROM requests_to_update pending
+      WHERE cr.id = pending.id
+      RETURNING cr.id, pending.old_status
+    )
+    INSERT INTO public.order_cancellation_request_history (
+      request_id, actor_id, old_status, new_status, note
+    )
+    SELECT id, NULL, old_status, 'refunded',
+      'Refund imethibitishwa na provider. Reference: ' || trim(p_provider_refund_reference)
+    FROM updated_requests;
+
+    INSERT INTO public.notifications (user_id, order_id, title, message, type)
+    VALUES (
+      v_payment.buyer_id, v_payment.order_id,
+      'Refund imethibitishwa',
+      'Refund kamili ya oda imethibitishwa. Jumla iliyorejeshwa kupitia njia zote: TSh ' || v_total_refunded::text || '.',
+      'order_update'
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'duplicate', false,
+    'refund_id', v_refund_id,
+    'total_refunded', v_total_refunded,
+    'original_payment_amount', v_payment.amount,
+    'fully_refunded', v_total_refunded = v_payment.amount
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,numeric,timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,numeric,timestamptz)
+  TO service_role;
 
 COMMENT ON TABLE public.order_item_refund_requests IS
   'Item-level buyer refund requests with database-backed 15-minute countdown. Wallet credits require a verified original payment.';

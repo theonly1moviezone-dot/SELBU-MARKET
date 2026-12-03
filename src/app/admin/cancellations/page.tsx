@@ -76,7 +76,7 @@ export default function AdminCancellationsPage() {
     }
     void initialize();
     return () => { active = false; };
-  }, [router, loadRows]);
+  }, [router]);
 
   useEffect(() => {
     if (!authorized) return;
@@ -112,7 +112,7 @@ export default function AdminCancellationsPage() {
       setMessage(decision === "approve_refund"
         ? "Ombi limeidhinishwa kwa hatua ya refund processing. Refund haijatekelezwa."
         : "Ombi limekataliwa kwa maelezo yaliyorekodiwa. Buyer anaweza ku-appeal.");
-      await loadRows();
+      setRows(await loadRows());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kuhifadhi uamuzi.");
     } finally {

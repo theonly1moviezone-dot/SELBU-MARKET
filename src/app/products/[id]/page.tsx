@@ -8,6 +8,7 @@ import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/components/cart/CartProvider";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
+import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
 type Product = {
   id: number;
@@ -30,6 +31,7 @@ export default function ProductDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
+  const [premiumSeller, setPremiumSeller] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -50,7 +52,11 @@ export default function ProductDetailsPage() {
         .maybeSingle();
       if (!active) return;
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
-      else setProduct(data as Product);
+      else {
+        setProduct(data as Product);
+        const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] });
+        if (active && !premiumResult.error) setPremiumSeller(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).some((row) => row.product_id === data.id && row.is_premium));
+      }
       setLoading(false);
     }
     void load();
@@ -78,7 +84,7 @@ export default function ProductDetailsPage() {
             {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
           </div>
           <div className="flex flex-col">
-            <p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>
+            <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>{premiumSeller && <PremiumSellerBadge />}</div>
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>
             <p className="mt-5 text-2xl font-black text-[#a66a00]">{money(Number(product.price))}</p>
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>

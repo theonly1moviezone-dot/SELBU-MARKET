@@ -34,6 +34,7 @@ import {
   Store,
   ShieldCheck,
   Activity,
+  Crown,
 } from "lucide-react";
 
 const menuItems = [
@@ -44,6 +45,7 @@ const menuItems = [
   { name: "Sales & Earnings", icon: ChartNoAxesCombined, href: "/seller/sales" },
   { name: "Delivery Tracking", icon: Truck, href: "/seller/delivery" },
   { name: "Business Analytics", icon: Activity, href: "/seller/analytics" },
+  { name: "Premium Membership", icon: Crown, href: "/seller/premium" },
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
 ];
 
@@ -188,7 +190,7 @@ export default function SellerDashboard() {
   function submitDashboardSearch(event: React.KeyboardEvent<HTMLInputElement>) {
     if(event.key!=="Enter"||!searchTerm.trim()) return;
     const query=searchTerm.trim().toLowerCase();
-    const aliases: Record<string,string>={product:"/seller/products",bidhaa:"/seller/products",order:"/seller/orders",oda:"/seller/orders",sales:"/seller/sales",earnings:"/seller/sales",mapato:"/seller/sales",delivery:"/seller/delivery",usafirishaji:"/seller/delivery",analytics:"/seller/analytics",takwimu:"/seller/analytics",payout:"/seller/payouts",malipo:"/seller/payouts",settings:"/seller/settings",profile:"/seller/settings",wasifu:"/seller/settings"};
+    const aliases: Record<string,string>={product:"/seller/products",bidhaa:"/seller/products",order:"/seller/orders",oda:"/seller/orders",sales:"/seller/sales",earnings:"/seller/sales",mapato:"/seller/sales",delivery:"/seller/delivery",usafirishaji:"/seller/delivery",analytics:"/seller/analytics",takwimu:"/seller/analytics",payout:"/seller/payouts",premium:"/seller/premium",malipo:"/seller/payouts",settings:"/seller/settings",profile:"/seller/settings",wasifu:"/seller/settings"};
     const match=Object.entries(aliases).find(([key])=>query.includes(key));
     const menuMatch=menuItems.find(item=>item.name.toLowerCase().includes(query));
     const destination=match?.[1]??menuMatch?.href;

@@ -8,6 +8,7 @@ import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react
 import { supabase } from "@/lib/supabase";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
+import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
 type Product = {
   id: number;
@@ -41,6 +42,7 @@ function ShopContent() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
   const [products, setProducts] = useState<Product[]>([]);
+  const [premiumProductIds, setPremiumProductIds] = useState<Set<number>>(new Set());
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -86,6 +88,14 @@ function ShopContent() {
       if (queryError) throw queryError;
 
       const rows = (data ?? []) as Product[];
+      const productIds = rows.map((product) => product.id);
+      if (productIds.length > 0) {
+        const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
+        if (!premiumResult.error) {
+          const eligibleIds = ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id);
+          setPremiumProductIds((current) => new Set([...current, ...eligibleIds]));
+        }
+      }
       setProducts((current) => reset ? rows : [...current, ...rows.filter((item) => !current.some((existing) => existing.id === item.id))]);
       setOffset(start + rows.length);
       setHasMore(count !== null && start + rows.length < count);
@@ -184,6 +194,7 @@ function ShopContent() {
               {products.map((product) => (
                 <Link key={product.id} href={`/products/${product.id}`} className="group overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white transition hover:-translate-y-1 hover:shadow-lg">
                   <div className="relative aspect-[4/5] overflow-hidden bg-[#f3ece3]">
+                    {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
                     {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" className="object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
                   </div>
                   <div className="p-3 sm:p-4">

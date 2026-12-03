@@ -10,6 +10,8 @@ import { useCart } from "@/components/cart/CartProvider";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import PremiumShowcase from "@/components/seller/PremiumShowcase";
+import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
@@ -112,6 +114,7 @@ export default function Home() {
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
+  const [premiumProductIds, setPremiumProductIds] = useState<Set<number>>(new Set());
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -142,7 +145,13 @@ export default function Home() {
           throw error;
         }
 
-        setProducts((data ?? []) as Product[]);
+        const rows = (data ?? []) as Product[];
+        setProducts(rows);
+        const productIds = rows.map((product) => product.id);
+        if (productIds.length > 0) {
+          const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
+          if (!premiumResult.error && isMounted) setPremiumProductIds(new Set(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id)));
+        }
       } catch (error) {
         if (!isMounted) return;
 
@@ -653,6 +662,7 @@ export default function Home() {
                       />
                     </div>
 
+                    {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
                     <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
                       {sw ? "BIDHAA" : "PRODUCT"}
                     </span>
@@ -731,6 +741,9 @@ export default function Home() {
           />
         </div>
       </section>
+
+      {/* PREMIUM SHOWCASE — below the existing offers promotion */}
+      <PremiumShowcase />
 
       {/* SELLER SECTION */}
       <section className="bg-[#f5e7d7] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">

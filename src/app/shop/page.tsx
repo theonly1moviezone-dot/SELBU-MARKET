@@ -8,6 +8,7 @@ import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react
 import { supabase } from "@/lib/supabase";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
+import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
 type Product = {
   id: number;
@@ -18,6 +19,7 @@ type Product = {
   image_url: string | null;
   stock: number;
   created_at: string;
+  seller_id: string | null;
 };
 
 const PAGE_SIZE = 24;
@@ -41,6 +43,7 @@ function ShopContent() {
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
   const [products, setProducts] = useState<Product[]>([]);
+  const [premiumSellerIds, setPremiumSellerIds] = useState<Set<string>>(new Set());
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -59,7 +62,7 @@ function ShopContent() {
       const start = reset ? 0 : offset;
       let query = supabase
         .from("products")
-        .select("id, name, description, price, category, image_url, stock, created_at", { count: "exact" })
+        .select("id, name, description, price, category, image_url, stock, created_at, seller_id", { count: "exact" })
         .eq("is_active", true)
         .eq("status", "active")
         .eq("moderation_status", "approved")
@@ -86,6 +89,11 @@ function ShopContent() {
       if (queryError) throw queryError;
 
       const rows = (data ?? []) as Product[];
+      const sellerIds = rows.map((product) => product.seller_id).filter((id): id is string => Boolean(id));
+      if (sellerIds.length > 0) {
+        const premiumResult = await supabase.rpc("get_active_premium_seller_ids", { p_seller_ids: sellerIds });
+        if (!premiumResult.error) setPremiumSellerIds((current) => new Set([...current, ...((premiumResult.data ?? []) as string[])]));
+      }
       setProducts((current) => reset ? rows : [...current, ...rows.filter((item) => !current.some((existing) => existing.id === item.id))]);
       setOffset(start + rows.length);
       setHasMore(count !== null && start + rows.length < count);
@@ -184,6 +192,7 @@ function ShopContent() {
               {products.map((product) => (
                 <Link key={product.id} href={`/products/${product.id}`} className="group overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white transition hover:-translate-y-1 hover:shadow-lg">
                   <div className="relative aspect-[4/5] overflow-hidden bg-[#f3ece3]">
+                    {product.seller_id && premiumSellerIds.has(product.seller_id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
                     {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" className="object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
                   </div>
                   <div className="p-3 sm:p-4">

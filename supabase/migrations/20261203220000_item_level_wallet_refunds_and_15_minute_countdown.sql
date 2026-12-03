@@ -280,16 +280,45 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
 BEGIN
+  -- If buyer confirms receipt during the countdown, stop the automatic refund
+  -- and route the request into return review instead.
+  IF NEW.status = 'delivered' AND OLD.status = 'shipped' THEN
+    UPDATE public.order_item_refund_requests
+    SET request_status = 'return_review_required',
+        auto_process_at = NULL,
+        updated_at = now()
+    WHERE order_item_id = NEW.id
+      AND request_status IN ('countdown_active', 'mobile_money_pending_provider');
+
+    IF FOUND THEN
+      INSERT INTO public.order_item_refund_request_history (
+        request_id, actor_id, old_status, new_status, note
+      )
+      SELECT id, NULL, 'countdown_active', 'return_review_required',
+        'Buyer amethibitisha kupokea bidhaa wakati refund countdown ilikuwa inaendelea. Automatic refund imesimamishwa; return review inahitajika.'
+      FROM public.order_item_refund_requests
+      WHERE order_item_id = NEW.id
+        AND request_status = 'return_review_required'
+        AND updated_at >= now() - interval '2 seconds';
+    END IF;
+
+    RETURN NEW;
+  END IF;
+
   IF NEW.status IN ('processing', 'shipped')
      AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (
        SELECT 1
        FROM public.order_item_refund_requests rr
        WHERE rr.order_item_id = NEW.id
-         AND rr.request_status IN ('countdown_active', 'return_review_required', 'mobile_money_pending_provider')
+         AND rr.request_status IN (
+           'countdown_active', 'return_review_required',
+           'mobile_money_pending_provider'
+         )
      ) THEN
     RAISE EXCEPTION 'Bidhaa hii ina ombi la refund linalosubiri. Usibadilishe hatua ya fulfillment kwa sasa.';
   END IF;
+
   RETURN NEW;
 END;
 $function$;
@@ -522,6 +551,30 @@ BEGIN
     ORDER BY auto_process_at, created_at
     FOR UPDATE SKIP LOCKED
   LOOP
+    -- Lock the item before the payment row, matching buyer submission lock order
+    -- and avoiding item/payment deadlocks under concurrent refund requests.
+    SELECT status
+    INTO v_old_item_status
+    FROM public.order_items
+    WHERE id = v_request.order_item_id
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_old_item_status = 'delivered' THEN
+      UPDATE public.order_item_refund_requests
+      SET request_status = 'return_review_required',
+          auto_process_at = NULL,
+          updated_at = now()
+      WHERE id = v_request.id;
+
+      INSERT INTO public.order_item_refund_request_history (
+        request_id, actor_id, old_status, new_status, note
+      ) VALUES (
+        v_request.id, NULL, 'countdown_active', 'return_review_required',
+        'Bidhaa imethibitishwa kupokelewa kabla ya refund countdown kuchakatwa. Automatic refund imesimamishwa.'
+      );
+      CONTINUE;
+    END IF;
+
     SELECT id, order_id, buyer_id, amount, currency
     INTO v_payment
     FROM public.marketplace_payment_transactions
@@ -622,11 +675,6 @@ BEGIN
       v_new_balance, 'Refund ya bidhaa ' || v_request.order_item_id::text ||
         ' — ombi ' || v_request.request_reference
     );
-
-    SELECT status INTO v_old_item_status
-    FROM public.order_items
-    WHERE id = v_request.order_item_id
-    FOR UPDATE;
 
     -- Inventory is restored only if the item never entered dispatch.
     IF v_old_item_status IN ('pending', 'processing') THEN

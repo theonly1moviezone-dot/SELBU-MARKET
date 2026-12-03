@@ -805,7 +805,7 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
       knowledgeLastVerified: SELBU_KNOWLEDGE_LAST_VERIFIED,
     });
   } catch (error: unknown) {
-    console.error("SELBU AI API ERROR:", error);
+    console.error("SELBU AI API ERROR:", error instanceof OpenAI.APIError ? "Groq provider request failed." : error instanceof Error ? error.name : "Unknown server error");
 
     if (error instanceof OpenAI.APIError) {
       console.error("Groq API status:", error.status);

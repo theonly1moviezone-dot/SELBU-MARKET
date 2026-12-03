@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 
@@ -168,7 +169,7 @@ export default function EditSellerProductPage() {
             </label>
             <div>
               <p className="text-sm font-bold">Picha ya sasa</p>
-              {currentImage ? <img src={currentImage} alt="Picha ya bidhaa" className="mt-2 h-36 w-36 rounded-xl object-cover" /> : <p className="mt-2 text-sm text-[#8a8175]">Hakuna picha</p>}
+              {currentImage ? <Image src={currentImage} alt="Picha ya bidhaa" width={144} height={144} unoptimized className="mt-2 h-36 w-36 rounded-xl object-cover" /> : <p className="mt-2 text-sm text-[#8a8175]">Hakuna picha</p>}
               <label className="mt-4 block text-sm font-bold">Badilisha picha (hiari)
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setNewImage(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm font-normal" />
               </label>

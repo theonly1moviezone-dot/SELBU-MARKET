@@ -216,6 +216,12 @@ $function$;
 REVOKE ALL ON FUNCTION public.selbu_is_marketplace_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.selbu_is_marketplace_admin() TO anon, authenticated;
 
+DROP POLICY IF EXISTS "Marketplace admins read all products" ON public.products;
+CREATE POLICY "Marketplace admins read all products"
+  ON public.products
+  FOR SELECT TO authenticated
+  USING (public.selbu_is_marketplace_admin());
+
 DROP POLICY IF EXISTS "SELBU restrict product visibility to approved listings"
   ON public.products;
 CREATE POLICY "SELBU restrict product visibility to approved listings"

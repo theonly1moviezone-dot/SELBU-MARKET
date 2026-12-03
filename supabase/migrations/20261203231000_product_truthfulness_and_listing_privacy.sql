@@ -74,7 +74,6 @@ BEGIN
       OR NEW.description IS DISTINCT FROM OLD.description
       OR NEW.price IS DISTINCT FROM OLD.price
       OR NEW.category IS DISTINCT FROM OLD.category
-      OR NEW.stock IS DISTINCT FROM OLD.stock
       OR NEW.image_url IS DISTINCT FROM OLD.image_url;
   END IF;
 
@@ -164,7 +163,6 @@ BEGIN
       OR NEW.description IS DISTINCT FROM OLD.description
       OR NEW.price IS DISTINCT FROM OLD.price
       OR NEW.category IS DISTINCT FROM OLD.category
-      OR NEW.stock IS DISTINCT FROM OLD.stock
       OR NEW.image_url IS DISTINCT FROM OLD.image_url;
   END IF;
 

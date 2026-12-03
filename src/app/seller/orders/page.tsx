@@ -79,7 +79,7 @@ export default function SellerOrdersPage() {
       if (updateError) throw updateError;
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw authError ?? new Error("Session imeisha. Ingia tena.");
-      const refreshed = await fetchSellerOrderItems(authData.user.id);
+      const refreshed = await fetchSellerOrderItems();
       setItems(refreshed);
       setActionMessage(newStatus === "processing" ? "Umeidhinisha oda iliyolipiwa. Bidhaa yako imeingia hatua ya maandalizi." : "Oda imewekwa kuwa imesafirishwa.");
     } catch (cause) {

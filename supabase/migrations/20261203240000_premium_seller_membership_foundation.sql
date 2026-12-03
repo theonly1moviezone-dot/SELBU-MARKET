@@ -505,7 +505,12 @@ AS $function$
   FROM public.products p
   LEFT JOIN public.seller_applications sa ON sa.user_id = p.seller_id
   LEFT JOIN public.premium_subscriptions ps ON ps.seller_id = p.seller_id
-  WHERE p.id = ANY(COALESCE(p_product_ids, ARRAY[]::bigint[]));
+  WHERE p.id = ANY(COALESCE(p_product_ids, ARRAY[]::bigint[]))
+    AND p.is_active = true
+    AND p.status = 'active'
+    AND p.moderation_status = 'approved'
+    AND p.stock > 0
+    AND p.archived_at IS NULL;
 $function$;
 
 REVOKE ALL ON FUNCTION public.get_premium_product_badge_status(bigint[]) FROM PUBLIC;

@@ -38,6 +38,7 @@ type Order = {
   delivery_address: string | null;
   delivery_phone: string | null;
   created_at: string;
+  payment_expires_at: string | null;
 };
 
 const paymentLabels: Record<string, string> = {
@@ -89,6 +90,13 @@ export default function OrderDetailsPage() {
   );
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [clockNow, setClockNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (order?.status !== "pending" || !order.payment_expires_at) return;
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [order?.status, order?.payment_expires_at]);
 
   const loadOrder = useCallback(async (showLoading = true) => {
     if (!user) return;
@@ -102,7 +110,7 @@ export default function OrderDetailsPage() {
     const { data: orderData, error: orderError } = await supabase
       .from("orders")
       .select(
-        "id, order_number, status, total_amount, delivery_address, delivery_phone, created_at"
+        "id, order_number, status, total_amount, delivery_address, delivery_phone, created_at, payment_expires_at"
       )
       .eq("id", orderId)
       .eq("buyer_id", user.id)
@@ -325,6 +333,37 @@ export default function OrderDetailsPage() {
               Malipo: {paymentLabels[order.status] ?? order.status}
             </span>
           </div>
+
+          {order.status === "pending" && order.payment_expires_at && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <p className="text-sm font-semibold text-amber-900">
+                Muda wa mwisho wa kulipia oda
+              </p>
+              {(() => {
+                const remainingMs = new Date(order.payment_expires_at).getTime() - clockNow;
+                if (remainingMs <= 0) {
+                  return (
+                    <p className="mt-1 text-sm text-amber-800">
+                      Muda wa malipo umefika. Mfumo unakagua na kusasisha hali ya oda.
+                    </p>
+                  );
+                }
+                const totalSeconds = Math.floor(remainingMs / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                return (
+                  <>
+                    <p className="mt-1 text-2xl font-black tabular-nums text-amber-950">
+                      {minutes}:{String(seconds).padStart(2, "0")}
+                    </p>
+                    <p className="mt-1 text-xs text-amber-800">
+                      Muda huu ni wa kuonyesha tu. Database ndiyo inayoamua muda wa mwisho na hali halisi ya oda.
+                    </p>
+                  </>
+                );
+              })()}
+            </div>
+          )}
 
           <div className="mt-6 grid gap-5 border-t border-[#eee8df] pt-5 sm:grid-cols-2">
             <div>

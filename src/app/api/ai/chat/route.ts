@@ -508,6 +508,21 @@ export async function POST(request: Request) {
           } else {
             contextSections.push("AUTHENTICATED SELLER PREMIUM MEMBERSHIP:\n" + JSON.stringify(premiumSubscription, null, 2));
           }
+
+          if (isPaymentQuestion(message)) {
+            const { data: premiumPayments, error: premiumPaymentsError } = await supabase
+              .from("premium_subscription_payments")
+              .select("provider_name, payment_method, amount, currency, payment_status, verified_at, created_at")
+              .eq("seller_id", userId)
+              .order("created_at", { ascending: false })
+              .limit(5);
+            if (premiumPaymentsError) {
+              console.error("SELBU PREMIUM PAYMENT HISTORY ERROR:", premiumPaymentsError.message);
+              contextSections.push("PREMIUM PAYMENT HISTORY: Rekodi za malipo ya Premium hazikuweza kuthibitishwa.");
+            } else {
+              contextSections.push("AUTHENTICATED SELLER PREMIUM PAYMENT HISTORY:\n" + JSON.stringify(premiumPayments ?? [], null, 2));
+            }
+          }
         }
       }
 

@@ -251,6 +251,15 @@ export default function SellerProductsPage() {
                       </span>
                     </div>
 
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`/seller/products/${product.id}/edit`}
+                        className="rounded-lg border border-[#e9d1aa] px-3 py-2 text-xs font-bold text-[#875500] hover:bg-[#fff7e9]"
+                      >
+                        Hariri bidhaa
+                      </Link>
+                    </div>
+
                     <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
                       <p>
                         Bei:{" "}

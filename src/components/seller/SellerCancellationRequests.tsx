@@ -74,7 +74,7 @@ export default function SellerCancellationRequests() {
         p_response: response,
       });
       if (rpcError) throw rpcError;
-      await load();
+      setRows(await load());
       setResponses(current => ({ ...current, [id]: "" }));
       setMessage("Jibu lako limehifadhiwa kwenye historia ya ombi.");
     } catch (cause) {

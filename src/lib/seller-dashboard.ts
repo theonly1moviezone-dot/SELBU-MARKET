@@ -31,9 +31,9 @@ type SellerOrderRpcRow = {
   delivered_at: string | null;
   tracking_number: string | null;
   delivery_provider: string | null;
-  order_number: string | null;
-  order_status: string | null;
-  order_created_at: string | null;
+  order_number: string;
+  order_status: string;
+  order_created_at: string;
 };
 
 export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {

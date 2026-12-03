@@ -6,9 +6,21 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 
+type PayoutEligibility = {
+  id: string;
+  order_id: string;
+  order_item_id: string;
+  gross_amount: number | string;
+  commission_amount: number | string;
+  net_amount: number | string;
+  eligibility_status: string;
+  created_at: string;
+};
+
 export default function SellerPayoutsPage() {
   const router = useRouter();
   const [items, setItems] = useState<SellerOrderItem[]>([]);
+  const [eligibility, setEligibility] = useState<PayoutEligibility[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -19,10 +31,24 @@ export default function SellerPayoutsPage() {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         if (!user) { router.replace("/login"); return; }
-        const rows = await fetchSellerOrderItems(user.id);
-        if (active) setItems(rows);
+
+        const [orderItems, payoutResult] = await Promise.all([
+          fetchSellerOrderItems(user.id),
+          supabase
+            .from("seller_payout_eligibility")
+            .select("id, order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, created_at")
+            .eq("seller_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(100),
+        ]);
+
+        if (payoutResult.error) throw payoutResult.error;
+        if (active) {
+          setItems(orderItems);
+          setEligibility((payoutResult.data ?? []) as PayoutEligibility[]);
+        }
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupata taarifa za mapato.");
+        if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupata taarifa za payout.");
       } finally {
         if (active) setLoading(false);
       }
@@ -32,6 +58,8 @@ export default function SellerPayoutsPage() {
   }, [router]);
 
   const deliveredValue = items.filter(item => item.status === "delivered" && isSellerSaleItem(item)).reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
+  const awaitingReview = eligibility.filter(row => row.eligibility_status === "awaiting_financial_review");
+  const awaitingReviewTotal = awaitingReview.reduce((sum, row) => sum + Number(row.net_amount ?? 0), 0);
 
   return (
     <main className="min-h-screen bg-[#fffaf4] p-5 text-[#292622] md:p-8"><div className="mx-auto max-w-5xl">
@@ -43,9 +71,49 @@ export default function SellerPayoutsPage() {
         <p className="mt-3 text-3xl font-black">{loading ? "..." : sellerMoney(deliveredValue)}</p>
         <p className="mt-2 text-xs leading-5 text-[#827b72]">Hii ni jumla ya seller_amount kwa bidhaa zenye status ya delivered. Si uthibitisho wa kuwa fedha zimehamishwa au zipo tayari kutolewa.</p>
       </section>
+
+      <section className="mt-5 rounded-2xl border border-[#e9e1d4] bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-black">Payout eligibility</h2>
+            <p className="mt-1 text-sm text-[#777168]">Bidhaa ambazo mnunuzi amethibitisha kupokea na zimewekwa kwenye ukaguzi wa kifedha.</p>
+          </div>
+          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">{loading ? "..." : awaitingReview.length + " zinahitaji ukaguzi"}</span>
+        </div>
+        <p className="mt-4 text-2xl font-black">{loading ? "..." : sellerMoney(awaitingReviewTotal)}</p>
+        <p className="mt-1 text-xs leading-5 text-[#827b72]">Jumla ya net amount inayosubiri ukaguzi wa kifedha. Hii si salio linaloweza kutolewa wala uthibitisho wa fedha kupatikana.</p>
+
+        {loading ? (
+          <p className="mt-5 text-sm text-[#777168]">Inapakia taarifa...</p>
+        ) : eligibility.length === 0 ? (
+          <p className="mt-5 rounded-xl bg-[#faf7f1] p-4 text-sm text-[#777168]">Bado hakuna bidhaa zilizofikia hatua ya payout eligibility.</p>
+        ) : (
+          <div className="mt-5 divide-y divide-[#eee8de]">
+            {eligibility.map(row => (
+              <article key={row.id} className="py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold">Order item: {row.order_item_id.slice(0, 8)}</p>
+                    <p className="mt-1 text-xs text-[#827b72]">{new Date(row.created_at).toLocaleString("sw-TZ")}</p>
+                  </div>
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
+                    {row.eligibility_status === "awaiting_financial_review" ? "Inasubiri ukaguzi" : row.eligibility_status}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                  <div><p className="text-xs text-[#827b72]">Gross amount</p><p className="mt-1 font-bold">{sellerMoney(Number(row.gross_amount))}</p></div>
+                  <div><p className="text-xs text-[#827b72]">Commission</p><p className="mt-1 font-bold">{sellerMoney(Number(row.commission_amount))}</p></div>
+                  <div><p className="text-xs text-[#827b72]">Net amount</p><p className="mt-1 font-bold">{sellerMoney(Number(row.net_amount))}</p></div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-6">
         <h2 className="font-black text-amber-950">Payment provider haijaunganishwa bado</h2>
-        <p className="mt-2 text-sm leading-6 text-amber-900">SELBU MARKET bado haijaunganishwa na mtoa huduma wa malipo ya wauzaji. Kwa hiyo hakuna historia ya payout inayoweza kuthibitishwa kwenye mfumo kwa sasa. Hatutaonyesha malipo ya kubuniwa au kudai kuwa fedha zimetumwa.</p>
+        <p className="mt-2 text-sm leading-6 text-amber-900">SELBU MARKET bado haijaunganishwa na mtoa huduma wa malipo ya wauzaji. Rekodi za payout eligibility ni za ufuatiliaji na ukaguzi tu; hakuna historia ya uhamisho wa fedha inayoweza kuthibitishwa. Hatutaonyesha malipo ya kubuniwa au kudai kuwa fedha zimetumwa.</p>
       </section>
       <div className="mt-5"><Link href="/seller/sales" className="inline-flex rounded-xl bg-[#e79508] px-5 py-3 text-sm font-bold text-white">Angalia Sales & Earnings</Link></div>
     </div></main>

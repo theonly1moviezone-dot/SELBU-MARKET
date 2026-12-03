@@ -11,6 +11,7 @@ import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
+import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
@@ -36,6 +37,7 @@ type Product = {
   is_active: boolean;
   status: string;
   moderation_status: string;
+  seller_id: string | null;
   created_at?: string;
 };
 
@@ -113,6 +115,7 @@ export default function Home() {
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
+  const [premiumSellerIds, setPremiumSellerIds] = useState<Set<string>>(new Set());
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -128,7 +131,7 @@ export default function Home() {
         const { data, error } = await supabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
+            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, seller_id, created_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
@@ -143,7 +146,13 @@ export default function Home() {
           throw error;
         }
 
-        setProducts((data ?? []) as Product[]);
+        const rows = (data ?? []) as Product[];
+        setProducts(rows);
+        const sellerIds = rows.map((product) => product.seller_id).filter((id): id is string => Boolean(id));
+        if (sellerIds.length > 0) {
+          const premiumResult = await supabase.rpc("get_active_premium_seller_ids", { p_seller_ids: sellerIds });
+          if (!premiumResult.error && isMounted) setPremiumSellerIds(new Set((premiumResult.data ?? []) as string[]));
+        }
       } catch (error) {
         if (!isMounted) return;
 
@@ -654,6 +663,7 @@ export default function Home() {
                       />
                     </div>
 
+                    {product.seller_id && premiumSellerIds.has(product.seller_id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
                     <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
                       {sw ? "BIDHAA" : "PRODUCT"}
                     </span>

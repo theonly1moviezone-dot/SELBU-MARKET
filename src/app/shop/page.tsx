@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -25,10 +26,16 @@ function money(price: number) {
 }
 
 export default function ShopPage() {
-  const [category, setCategory] = useState("");
-  const [search, setSearch] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [ready, setReady] = useState(false);
+  return <Suspense fallback={<main className="min-h-screen bg-[#fffaf4] p-8 text-center text-[#746b61]">Inafungua duka...</main>}><ShopContent /></Suspense>;
+}
+
+function ShopContent() {
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category") ?? "";
+  const initialSearch = searchParams.get("search") ?? "";
+  const [category, setCategory] = useState(initialCategory);
+  const [search, setSearch] = useState(initialSearch);
+  const [appliedSearch, setAppliedSearch] = useState(initialSearch);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
@@ -88,22 +95,10 @@ export default function ShopPage() {
   }, [category, appliedSearch, minPrice, maxPrice, sort, offset]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlCategory = params.get("category") ?? "";
-    const urlSearch = params.get("search") ?? "";
-    setCategory(urlCategory);
-    setSearch(urlSearch);
-    setAppliedSearch(urlSearch);
-    setReady(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    setOffset(0);
     void loadProducts(true);
-    // loadProducts is intentionally invoked when filter values change.
+    // Reset loading from the query callback; no synchronous effect state updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, category, appliedSearch, minPrice, maxPrice, sort]);
+  }, [category, appliedSearch, minPrice, maxPrice, sort]);
 
   const applySearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();

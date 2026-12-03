@@ -40,7 +40,7 @@ type KnowledgeRecord = {
   content: string;
 };
 
-export const SELBU_KNOWLEDGE_VERSION = "2026-12-03.3";
+export const SELBU_KNOWLEDGE_VERSION = "2026-12-03.4";
 export const SELBU_KNOWLEDGE_LAST_VERIFIED = "2026-12-03";
 
 const KNOWLEDGE: readonly KnowledgeRecord[] = [
@@ -142,6 +142,17 @@ const KNOWLEDGE: readonly KnowledgeRecord[] = [
     routes: ["/seller", "/seller/products", "/seller/products/new", "/seller/inventory"],
     sources: ["src/app/seller/products/new/page.tsx", "src/app/seller/products/page.tsx", "supabase/migrations/20261203170000_inventory_history_and_product_archiving.sql"],
     content: "Muuzaji aliyeidhinishwa anaweza kuongeza na kusimamia bidhaa kwa kujaza jina, maelezo, bei, stock, category na picha. Form ya sasa inaonyesha picha JPG, PNG au WebP hadi 5MB; usiahidi video upload kwa sababu haijathibitishwa kwenye form ya sasa. Bidhaa mpya huingia Pending Review na huonekana kwa wanunuzi baada ya approval. Muuzaji anaweza kusimamia stock na ku-archive bidhaa; ku-archive si sawa na kufuta rekodi ya historia.",
+  },
+  {
+    id: "seller-stock-history",
+    category: "Seller Guide",
+    title: "Historia ya mabadiliko ya stock",
+    status: "ACTIVE",
+    audience: "APPROVED_SELLER",
+    keywords: ["stock history", "historia ya stock", "inventory movements", "mabadiliko ya stock", "stock imeongezwa", "stock imepungua", "archived product"],
+    routes: ["/seller/inventory", "/seller/products"],
+    sources: ["src/app/seller/inventory/page.tsx", "supabase/migrations/20261203170000_inventory_history_and_product_archiving.sql"],
+    content: "Muuzaji aliyeidhinishwa anaweza kuona historia ya mabadiliko ya stock kwenye Seller Center. Rekodi zinaweza kuonyesha stock ya mwanzo, stock kuongezwa, stock kupungua na bidhaa ku-archive, pamoja na stock kabla na baada ya tukio. Historia hii ni ya bidhaa za seller huyo tu.",
   },
   {
     id: "seller-orders",

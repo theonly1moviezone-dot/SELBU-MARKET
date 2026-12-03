@@ -64,7 +64,7 @@ export default function ShopPage() {
         if (Number.isFinite(value) && value >= 0) query = query.lte("price", value);
       }
 
-      const term = appliedSearch.trim().replace(/[,%()]/g, " ").replace(/\\s+/g, " ").slice(0, 80);
+      const term = appliedSearch.trim().replace(/[,%()]/g, " ").replace(/\s+/g, " ").slice(0, 80);
       if (term) query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`);
 
       if (sort === "price_asc") query = query.order("price", { ascending: true });

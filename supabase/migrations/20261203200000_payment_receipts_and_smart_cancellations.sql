@@ -653,3 +653,174 @@ REVOKE ALL ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,numeric,timestamptz)
   TO service_role;
+
+
+-- Explicit administrator allow-list. No user is automatically made an admin.
+CREATE TABLE IF NOT EXISTS public.marketplace_admins (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE RESTRICT,
+  assigned_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.marketplace_admins ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins view own admin assignment" ON public.marketplace_admins;
+CREATE POLICY "Admins view own admin assignment"
+  ON public.marketplace_admins FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()));
+
+REVOKE ALL ON public.marketplace_admins FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.marketplace_admins TO authenticated;
+
+DROP POLICY IF EXISTS "Admins read all cancellation requests" ON public.order_cancellation_requests;
+CREATE POLICY "Admins read all cancellation requests"
+  ON public.order_cancellation_requests FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.marketplace_admins ma
+    WHERE ma.user_id = (SELECT auth.uid())
+  ));
+
+DROP POLICY IF EXISTS "Admins read all cancellation request history" ON public.order_cancellation_request_history;
+CREATE POLICY "Admins read all cancellation request history"
+  ON public.order_cancellation_request_history FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.marketplace_admins ma
+    WHERE ma.user_id = (SELECT auth.uid())
+  ));
+
+ALTER TABLE public.order_cancellation_requests
+  ADD COLUMN IF NOT EXISTS appeal_explanation text,
+  ADD COLUMN IF NOT EXISTS appealed_at timestamptz;
+
+CREATE OR REPLACE FUNCTION public.admin_decide_order_cancellation_request(
+  p_request_id uuid,
+  p_decision text,
+  p_explanation text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_request record;
+  v_new_status text;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.marketplace_admins WHERE user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'Huna ruhusa ya administrator.';
+  END IF;
+  IF p_decision NOT IN ('approve_refund', 'reject') THEN
+    RAISE EXCEPTION 'Uamuzi haujatambulika.';
+  END IF;
+  IF p_explanation IS NULL OR char_length(trim(p_explanation)) < 10
+     OR char_length(trim(p_explanation)) > 1000 THEN
+    RAISE EXCEPTION 'Eleza uamuzi kwa herufi 10 hadi 1,000.';
+  END IF;
+
+  SELECT id, order_id, buyer_id, request_status
+  INTO v_request
+  FROM public.order_cancellation_requests
+  WHERE id = p_request_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'Cancellation request haijapatikana.'; END IF;
+  IF v_request.request_status NOT IN (
+    'under_review', 'return_refund_required', 'auto_approved_refund_pending'
+  ) THEN
+    RAISE EXCEPTION 'Ombi hili haliwezi kuamuliwa katika hali yake ya sasa.';
+  END IF;
+
+  v_new_status := CASE
+    WHEN p_decision = 'approve_refund' THEN 'approved_refund_pending'
+    ELSE 'rejected_with_reason'
+  END;
+
+  UPDATE public.order_cancellation_requests
+  SET request_status = v_new_status,
+      admin_response = trim(p_explanation),
+      decision_reason = trim(p_explanation),
+      decided_by = auth.uid(),
+      decided_at = now(),
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  INSERT INTO public.order_cancellation_request_history (
+    request_id, actor_id, old_status, new_status, note
+  )
+  VALUES (
+    p_request_id, auth.uid(), v_request.request_status, v_new_status,
+    'Admin decision: ' || trim(p_explanation)
+  );
+
+  INSERT INTO public.notifications (user_id, order_id, title, message, type)
+  VALUES (
+    v_request.buyer_id, v_request.order_id,
+    'Cancellation request imepata uamuzi',
+    'Ombi lako sasa lina hali: ' || v_new_status || '. ' || trim(p_explanation),
+    'order_update'
+  );
+
+  RETURN jsonb_build_object('success', true, 'request_status', v_new_status);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_decide_order_cancellation_request(uuid,text,text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_decide_order_cancellation_request(uuid,text,text)
+  TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.buyer_appeal_cancellation_decision(
+  p_request_id uuid,
+  p_explanation text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_request record;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Tafadhali ingia kwanza.'; END IF;
+  IF p_explanation IS NULL OR char_length(trim(p_explanation)) < 10
+     OR char_length(trim(p_explanation)) > 1000 THEN
+    RAISE EXCEPTION 'Maelezo ya appeal yawe na herufi 10 hadi 1,000.';
+  END IF;
+
+  SELECT id, order_id, request_status
+  INTO v_request
+  FROM public.order_cancellation_requests
+  WHERE id = p_request_id AND buyer_id = auth.uid()
+  FOR UPDATE;
+
+  IF NOT FOUND THEN RAISE EXCEPTION 'Ombi halijapatikana.'; END IF;
+  IF v_request.request_status <> 'rejected_with_reason' THEN
+    RAISE EXCEPTION 'Appeal inaruhusiwa baada ya ombi kukataliwa tu.';
+  END IF;
+
+  UPDATE public.order_cancellation_requests
+  SET request_status = 'under_review',
+      appeal_explanation = trim(p_explanation),
+      appealed_at = now(),
+      decided_by = NULL,
+      decided_at = NULL,
+      updated_at = now()
+  WHERE id = p_request_id;
+
+  INSERT INTO public.order_cancellation_request_history (
+    request_id, actor_id, old_status, new_status, note
+  )
+  VALUES (
+    p_request_id, auth.uid(), 'rejected_with_reason', 'under_review',
+    'Buyer appeal: ' || trim(p_explanation)
+  );
+
+  RETURN jsonb_build_object('success', true, 'request_status', 'under_review');
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.buyer_appeal_cancellation_decision(uuid,text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.buyer_appeal_cancellation_decision(uuid,text)
+  TO authenticated;

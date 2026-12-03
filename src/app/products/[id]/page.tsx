@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useCart } from "@/components/cart/CartProvider";
+import { getCustomerPrice } from "@/components/cart/CartProvider";
+
+type Product = {
+  id: number;
+  name: string;
+  description: string | null;
+  price: number;
+  category: string | null;
+  image_url: string | null;
+  stock: number;
+  created_at: string;
+};
+
+const money = (amount: number) => `TSh ${getCustomerPrice(amount).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
+
+export default function ProductDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const productId = Number(params.id);
+  const { addItem } = useCart();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!Number.isSafeInteger(productId) || productId <= 0) {
+        setError("Bidhaa haijapatikana.");
+        setLoading(false);
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("products")
+        .select("id, name, description, price, category, image_url, stock, created_at")
+        .eq("id", productId)
+        .eq("is_active", true)
+        .eq("status", "active")
+        .eq("moderation_status", "approved")
+        .gt("stock", 0)
+        .maybeSingle();
+      if (!active) return;
+      if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
+      else setProduct(data as Product);
+      setLoading(false);
+    }
+    void load();
+    return () => { active = false; };
+  }, [productId]);
+
+  if (loading) return <main className="grid min-h-screen place-items-center bg-[#fffaf4] text-[#746b61]"><LoaderCircle className="animate-spin" /></main>;
+
+  if (error || !product) return (
+    <main className="min-h-screen bg-[#fffaf4] px-4 py-12 text-[#292622]">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-[#e9e1d4] bg-white p-8 text-center">
+        <h1 className="text-2xl font-black">Bidhaa haipatikani</h1>
+        <p className="mt-2 text-sm text-[#746b61]">{error}</p>
+        <Link href="/shop" className="mt-6 inline-flex rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white">Rudi sokoni</Link>
+      </div>
+    </main>
+  );
+
+  return (
+    <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <Link href={`/shop?category=${encodeURIComponent(product.category ?? "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"><ArrowLeft size={17} /> Rudi kwenye bidhaa</Link>
+        <div className="mt-6 grid gap-8 rounded-3xl border border-[#e9e1d4] bg-white p-5 shadow-sm md:grid-cols-2 md:p-8">
+          <div className="aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
+            {product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
+          </div>
+          <div className="flex flex-col">
+            <p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>
+            <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>
+            <p className="mt-5 text-2xl font-black text-[#a66a00]">{money(Number(product.price))}</p>
+            <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
+            <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
+              <p className="text-sm font-semibold">Upatikanaji</p>
+              <p className="mt-1 text-sm text-green-700">Inapatikana · Stock: {product.stock}</p>
+            </div>
+            <div className="mt-6 flex-1">
+              <h2 className="font-bold">Maelezo ya bidhaa</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#625b53]">{product.description || "Hakuna maelezo yaliyowekwa."}</p>
+            </div>
+            <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); setAdded(true); }} className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e79508] px-6 py-4 font-black text-white hover:bg-[#cf8100]">
+              <ShoppingCart size={18} /> {added ? "Imeongezwa kwenye kikapu" : "Ongeza kwenye kikapu"}
+            </button>
+            <Link href="/cart" className="mt-3 text-center text-sm font-semibold text-[#8a8175] hover:text-[#a66a00]">Nenda kwenye kikapu</Link>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}

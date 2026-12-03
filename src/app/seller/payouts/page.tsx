@@ -14,6 +14,7 @@ type PayoutEligibility = {
   commission_amount: number | string;
   net_amount: number | string;
   eligibility_status: string;
+  hold_reason: string | null;
   created_at: string;
 };
 
@@ -36,7 +37,7 @@ export default function SellerPayoutsPage() {
           fetchSellerOrderItems(user.id),
           supabase
             .from("seller_payout_eligibility")
-            .select("id, order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, created_at")
+            .select("id, order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, hold_reason, created_at")
             .eq("seller_id", user.id)
             .order("created_at", { ascending: false })
             .limit(100),
@@ -59,7 +60,9 @@ export default function SellerPayoutsPage() {
 
   const deliveredValue = items.filter(item => item.status === "delivered" && isSellerSaleItem(item)).reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
   const awaitingReview = eligibility.filter(row => row.eligibility_status === "awaiting_financial_review");
+  const onHold = eligibility.filter(row => row.eligibility_status === "on_hold");
   const awaitingReviewTotal = awaitingReview.reduce((sum, row) => sum + Number(row.net_amount ?? 0), 0);
+  const onHoldTotal = onHold.reduce((sum, row) => sum + Number(row.net_amount ?? 0), 0);
 
   return (
     <main className="min-h-screen bg-[#fffaf4] p-5 text-[#292622] md:p-8"><div className="mx-auto max-w-5xl">
@@ -96,10 +99,15 @@ export default function SellerPayoutsPage() {
                     <p className="text-sm font-bold">Order item: {row.order_item_id.slice(0, 8)}</p>
                     <p className="mt-1 text-xs text-[#827b72]">{new Date(row.created_at).toLocaleString("sw-TZ")}</p>
                   </div>
-                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-                    {row.eligibility_status === "awaiting_financial_review" ? "Inasubiri ukaguzi" : row.eligibility_status}
+                  <span className={row.eligibility_status === "on_hold" ? "rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-900" : "rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900"}>
+                    {row.eligibility_status === "awaiting_financial_review" ? "Inasubiri ukaguzi" : row.eligibility_status === "on_hold" ? "Imesimamishwa — kuna ombi la refund" : row.eligibility_status}
                   </span>
                 </div>
+                {row.hold_reason && (
+                  <p className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800">
+                    {row.hold_reason}
+                  </p>
+                )}
                 <div className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
                   <div><p className="text-xs text-[#827b72]">Gross amount</p><p className="mt-1 font-bold">{sellerMoney(Number(row.gross_amount))}</p></div>
                   <div><p className="text-xs text-[#827b72]">Commission</p><p className="mt-1 font-bold">{sellerMoney(Number(row.commission_amount))}</p></div>

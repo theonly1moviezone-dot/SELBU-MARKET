@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, sellerMoney, sellerOrderStatusLabel, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, sellerMoney, sellerOrderStatusLabel, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 export default function SellerSalesPage() {
   const router = useRouter();
@@ -31,9 +31,9 @@ export default function SellerSalesPage() {
     return () => { active = false; };
   }, [router]);
 
-  const eligible = items.filter(item => item.status === "delivered" && SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const eligible = items.filter(item => item.status === "delivered" && isSellerSaleItem(item));
   const totalDelivered = eligible.reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
-  const paidOrders = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const paidOrders = items.filter(isSellerSaleItem);
   const totalSales = paidOrders.reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
 
   return (

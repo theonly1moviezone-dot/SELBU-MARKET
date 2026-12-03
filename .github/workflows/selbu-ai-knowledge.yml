@@ -31,3 +31,12 @@ jobs:
 
       - name: Validate official AI knowledge and detect drift
         run: node scripts/build-ai-knowledge.mjs
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript check
+        run: npx tsc --noEmit

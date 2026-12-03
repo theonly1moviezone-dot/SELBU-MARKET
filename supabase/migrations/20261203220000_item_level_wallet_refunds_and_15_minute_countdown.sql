@@ -286,7 +286,7 @@ BEGIN
        SELECT 1
        FROM public.order_item_refund_requests rr
        WHERE rr.order_item_id = NEW.id
-         AND rr.request_status IN ('countdown_active', 'return_review_required')
+         AND rr.request_status IN ('countdown_active', 'return_review_required', 'mobile_money_pending_provider')
      ) THEN
     RAISE EXCEPTION 'Bidhaa hii ina ombi la refund linalosubiri. Usibadilishe hatua ya fulfillment kwa sasa.';
   END IF;
@@ -935,6 +935,202 @@ $function$;
 REVOKE ALL ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,numeric,timestamptz)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_verified_marketplace_refund(uuid,text,text,numeric,timestamptz)
+  TO service_role;
+
+
+-- Provider adapter entry point for an individually verified Mobile Money refund.
+-- The adapter must verify the provider signature/status before calling this RPC.
+CREATE OR REPLACE FUNCTION public.record_verified_order_item_mobile_money_refund(
+  p_refund_request_id uuid,
+  p_provider_name text,
+  p_provider_refund_reference text,
+  p_amount numeric,
+  p_verified_at timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_request record;
+  v_payment record;
+  v_existing record;
+  v_refund_id uuid;
+  v_total_refunded numeric(14,2);
+  v_old_item_status text;
+  v_total_items integer;
+  v_resolved_items integer;
+  v_delivered_items integer;
+BEGIN
+  IF NULLIF(trim(p_provider_name), '') IS NULL
+     OR NULLIF(trim(p_provider_refund_reference), '') IS NULL
+     OR p_amount IS NULL OR p_amount <= 0 OR p_verified_at IS NULL THEN
+    RAISE EXCEPTION 'Verified Mobile Money refund details are incomplete.';
+  END IF;
+
+  SELECT *
+  INTO v_request
+  FROM public.order_item_refund_requests
+  WHERE id = p_refund_request_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Item refund request not found.';
+  END IF;
+
+  SELECT id, order_id, buyer_id, amount, currency
+  INTO v_payment
+  FROM public.marketplace_payment_transactions
+  WHERE id = v_request.payment_transaction_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Original verified payment not found.';
+  END IF;
+
+  SELECT id, payment_transaction_id, amount
+  INTO v_existing
+  FROM public.marketplace_refund_transactions
+  WHERE provider_refund_reference = trim(p_provider_refund_reference);
+
+  IF FOUND THEN
+    IF v_existing.payment_transaction_id <> v_payment.id
+       OR round(v_existing.amount, 2) <> round(p_amount, 2) THEN
+      RAISE EXCEPTION 'Provider refund reference already belongs to a different refund.';
+    END IF;
+    RETURN jsonb_build_object(
+      'success', true, 'duplicate', true, 'refund_id', v_existing.id
+    );
+  END IF;
+
+  IF v_request.request_status <> 'mobile_money_pending_provider'
+     OR v_request.refund_method <> 'mobile_money' THEN
+    RAISE EXCEPTION 'This request is not waiting for a Mobile Money provider refund.';
+  END IF;
+
+  IF round(p_amount, 2) <> round(v_request.item_refund_amount, 2) THEN
+    RAISE EXCEPTION 'Provider refund amount does not match the approved item refund amount.';
+  END IF;
+
+  SELECT
+    COALESCE((SELECT sum(rt.amount)
+      FROM public.marketplace_refund_transactions rt
+      WHERE rt.payment_transaction_id = v_payment.id), 0)
+    +
+    COALESCE((SELECT sum(wt.amount)
+      FROM public.selbu_wallet_transactions wt
+      WHERE wt.payment_transaction_id = v_payment.id), 0)
+  INTO v_total_refunded;
+
+  IF v_total_refunded + p_amount > v_payment.amount THEN
+    RAISE EXCEPTION 'Refund exceeds the remaining verified payment amount.';
+  END IF;
+
+  INSERT INTO public.marketplace_refund_transactions (
+    payment_transaction_id, order_id, order_item_id, buyer_id,
+    provider_name, provider_refund_reference, amount, currency, verified_at
+  )
+  VALUES (
+    v_payment.id, v_request.order_id, v_request.order_item_id, v_request.buyer_id,
+    trim(p_provider_name), trim(p_provider_refund_reference),
+    p_amount, v_payment.currency, p_verified_at
+  )
+  RETURNING id INTO v_refund_id;
+
+  SELECT status INTO v_old_item_status
+  FROM public.order_items
+  WHERE id = v_request.order_item_id
+  FOR UPDATE;
+
+  IF v_old_item_status IN ('pending', 'processing') THEN
+    UPDATE public.products p
+    SET stock = p.stock + oi.quantity
+    FROM public.order_items oi
+    WHERE oi.id = v_request.order_item_id
+      AND oi.product_id = p.id;
+  END IF;
+
+  IF v_old_item_status IN ('pending', 'processing', 'shipped') THEN
+    UPDATE public.order_items
+    SET status = 'refunded'
+    WHERE id = v_request.order_item_id
+      AND status = v_old_item_status;
+
+    INSERT INTO public.order_status_history (
+      order_item_id, old_status, new_status, changed_by, note
+    )
+    VALUES (
+      v_request.order_item_id, v_old_item_status, 'refunded', NULL,
+      'Mobile Money refund imethibitishwa na provider. Reference: ' || trim(p_provider_refund_reference)
+    );
+  END IF;
+
+  UPDATE public.order_item_refund_requests
+  SET request_status = 'mobile_money_refunded',
+      processed_at = p_verified_at,
+      updated_at = now()
+  WHERE id = v_request.id;
+
+  INSERT INTO public.order_item_refund_request_history (
+    request_id, actor_id, old_status, new_status, note
+  )
+  VALUES (
+    v_request.id, NULL, 'mobile_money_pending_provider', 'mobile_money_refunded',
+    'Provider amethibitisha refund ya TSh ' || p_amount::text ||
+      '. Reference: ' || trim(p_provider_refund_reference)
+  );
+
+  SELECT
+    COUNT(*)::integer,
+    COUNT(*) FILTER (WHERE status IN ('delivered', 'cancelled', 'refunded'))::integer,
+    COUNT(*) FILTER (WHERE status = 'delivered')::integer
+  INTO v_total_items, v_resolved_items, v_delivered_items
+  FROM public.order_items
+  WHERE order_id = v_request.order_id;
+
+  IF v_total_items > 0 AND v_resolved_items = v_total_items THEN
+    UPDATE public.orders
+    SET status = CASE WHEN v_delivered_items > 0 THEN 'delivered' ELSE 'refunded' END,
+        updated_at = now()
+    WHERE id = v_request.order_id
+      AND status IN ('paid', 'processing', 'shipped', 'delivered');
+  END IF;
+
+  INSERT INTO public.notifications (user_id, order_id, order_item_id, title, message, type)
+  VALUES
+  (
+    v_request.buyer_id, v_request.order_id, v_request.order_item_id,
+    'Mobile Money refund imethibitishwa',
+    'Provider amethibitisha refund ya TSh ' || p_amount::text ||
+      '. Reference: ' || trim(p_provider_refund_reference),
+    'order_update'
+  ),
+  (
+    (SELECT seller_id FROM public.order_items WHERE id = v_request.order_item_id),
+    v_request.order_id, v_request.order_item_id,
+    'Refund ya bidhaa imethibitishwa',
+    CASE WHEN v_request.recovery_required
+      THEN 'Mobile Money refund imethibitishwa. Bidhaa ilikuwa safarini; tafadhali ratibu kurejeshwa/kuzuiwa kwa mzigo.'
+      ELSE 'Mobile Money refund imethibitishwa kwa bidhaa hii.'
+    END,
+    'order_update'
+  );
+
+  RETURN jsonb_build_object(
+    'success', true,
+    'duplicate', false,
+    'refund_id', v_refund_id,
+    'request_id', v_request.id,
+    'request_status', 'mobile_money_refunded',
+    'refund_executed', true
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_verified_order_item_mobile_money_refund(uuid,text,text,numeric,timestamptz)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_verified_order_item_mobile_money_refund(uuid,text,text,numeric,timestamptz)
   TO service_role;
 
 COMMENT ON TABLE public.order_item_refund_requests IS

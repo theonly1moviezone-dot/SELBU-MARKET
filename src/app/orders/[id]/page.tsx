@@ -21,6 +21,7 @@ type OrderItem = {
   delivery_provider: string | null;
   shipped_at: string | null;
   delivered_at: string | null;
+  seller_approved_at: string | null;
 };
 
 type HistoryItem = {
@@ -127,7 +128,7 @@ export default function OrderDetailsPage() {
     const { data: itemData, error: itemError } = await supabase
       .from("order_items")
       .select(
-        "id, product_name, quantity, unit_price, gross_amount, commission_amount, status, tracking_number, delivery_provider, shipped_at, delivered_at"
+        "id, product_name, quantity, unit_price, gross_amount, commission_amount, status, tracking_number, delivery_provider, shipped_at, delivered_at, seller_approved_at"
       )
       .eq("order_id", orderId);
 
@@ -479,6 +480,12 @@ export default function OrderDetailsPage() {
                   <p className="text-sm">
                     Tracking Number: {item.tracking_number || "Bado haipo"}
                   </p>
+
+                  {item.seller_approved_at && (
+                    <p className="text-sm text-[#625d55]">
+                      Seller aliidhinisha: {formatDate(item.seller_approved_at)}
+                    </p>
+                  )}
 
                   {item.shipped_at && (
                     <p className="text-sm text-[#625d55]">

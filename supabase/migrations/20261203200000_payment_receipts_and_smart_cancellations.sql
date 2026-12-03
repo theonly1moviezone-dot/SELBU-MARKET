@@ -621,22 +621,36 @@ BEGIN
         AND status IN ('pending', 'processing', 'shipped', 'delivered');
     END IF;
 
-    UPDATE public.order_cancellation_requests
-    SET request_status = 'refunded', updated_at = now()
-    WHERE order_id = v_payment.order_id
-      AND request_status IN (
-        'auto_approved_refund_pending', 'under_review',
-        'approved_refund_pending', 'refund_processing', 'return_refund_required'
-      );
-
+    WITH requests_to_update AS (
+      SELECT id, request_status AS old_status
+      FROM public.order_cancellation_requests
+      WHERE order_id = v_payment.order_id
+        AND request_status IN (
+          'auto_approved_refund_pending', 'under_review',
+          'approved_refund_pending', 'refund_processing', 'return_refund_required'
+        )
+    ),
+    updated_requests AS (
+      UPDATE public.order_cancellation_requests cr
+      SET request_status = 'refunded', updated_at = now()
+      FROM requests_to_update pending
+      WHERE cr.id = pending.id
+      RETURNING cr.id, pending.old_status
+    )
     INSERT INTO public.order_cancellation_request_history (
       request_id, actor_id, old_status, new_status, note
     )
-    SELECT id, NULL, request_status, 'refunded',
+    SELECT id, NULL, old_status, 'refunded',
       'Refund imethibitishwa na payment provider. Reference: ' || trim(p_provider_refund_reference)
-    FROM public.order_cancellation_requests
-    WHERE order_id = v_payment.order_id
-      AND request_status = 'refunded';
+    FROM updated_requests;
+
+    INSERT INTO public.notifications (user_id, order_id, title, message, type)
+    VALUES (
+      v_payment.buyer_id, v_payment.order_id,
+      'Refund imethibitishwa',
+      'Payment provider amethibitisha refund ya TSh ' || v_total_refunded::text || '.',
+      'order_update'
+    );
   END IF;
 
   RETURN jsonb_build_object(

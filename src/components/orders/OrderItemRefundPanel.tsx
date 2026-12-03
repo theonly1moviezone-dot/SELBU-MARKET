@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type RefundRequest = {
@@ -65,7 +65,7 @@ export default function OrderItemRefundPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
 
   const loadRequest = useCallback(async () => {
     const { data, error: queryError } = await supabase
@@ -106,10 +106,9 @@ export default function OrderItemRefundPanel({
     return () => window.clearInterval(timer);
   }, [request?.request_status, request?.auto_process_at]);
 
-  const remaining = useMemo(() => {
-    if (!request?.auto_process_at) return 0;
-    return Math.max(0, Math.ceil((new Date(request.auto_process_at).getTime() - now) / 1000));
-  }, [request?.auto_process_at, now]);
+  const remaining = request?.auto_process_at
+    ? Math.max(0, Math.ceil((new Date(request.auto_process_at).getTime() - now) / 1000))
+    : 0;
 
   const eligibleOrder = ["paid", "processing", "shipped", "delivered"].includes(orderStatus);
   const eligibleItem = ["pending", "processing", "shipped", "delivered"].includes(itemStatus);

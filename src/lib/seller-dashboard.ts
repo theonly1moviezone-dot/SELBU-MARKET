@@ -45,7 +45,9 @@ export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {
 
   if (error) throw error;
 
-  const rows = (data ?? []) as SellerOrderRpcRow[];\n\n  return rows.map((row: SellerOrderRpcRow) => ({
+  const rows = (data ?? []) as SellerOrderRpcRow[];
+
+  return rows.map((row: SellerOrderRpcRow) => ({
     id: row.id,
     order_id: row.order_id,
     product_name: row.product_name,

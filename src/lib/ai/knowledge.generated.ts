@@ -1,6 +1,6 @@
 // Generated automatically. Do not edit manually.
 const KNOWLEDGE = {
-  "generatedAt": "2026-12-01T17:28:13.111Z",
+  "generatedAt": "2026-12-03T12:30:37.779Z",
   "public": [
     {
       "file": "src/app/forgot-password/page.tsx",
@@ -419,14 +419,14 @@ const KNOWLEDGE = {
     {
       "file": "src/app/seller/orders/page.tsx",
       "labels": [
-        "sum + item.quantity, 0 ); const statusLabel: Record",
+        "(null); const [trackingNumbers, setTrackingNumbers] = useState",
         "SELLER CENTER",
         "Orders",
         "Simamia oda za bidhaa zako hapa.",
         "← Dashboard",
         "Jumla ya bidhaa zilizoagizwa",
         "Oda za bidhaa zako",
-        "Thamani ya mauzo yako",
+        "Thamani ya oda zilizolipiwa",
         "Oda Zako",
         "Oda zote",
         "Zinasubiri malipo",
@@ -435,6 +435,7 @@ const KNOWLEDGE = {
         "Zilizotumwa",
         "Zilizokamilika",
         "Zilizofutwa",
+        "Muda umeisha",
         "Inapakia oda...",
         ") : filteredItems.length === 0 ? (",
         "📦",
@@ -446,7 +447,17 @@ const KNOWLEDGE = {
         "Idadi",
         "Malipo yako",
         "Hali",
-        "Tarehe"
+        "Tarehe",
+        "Kitendo",
+        ") : item.status === \"pending\" ? (",
+        ") : item.status === \"processing\" ? (",
+        ") : item.status === \"shipped\" ?",
+        "Inasubiri mnunuzi athibitishe kupokea",
+        ": item.status === \"delivered\" ?",
+        "Imepokelewa",
+        "Hakuna hatua zaidi",
+        "Tracking number",
+        "Delivery provider"
       ],
       "links": [
         "/seller"
@@ -456,16 +467,19 @@ const KNOWLEDGE = {
       "file": "src/app/seller/page.tsx",
       "labels": [
         ") : (",
-        "TSh 0",
-        "Total sales for selected period",
+        "sum+value,0); return",
+        "Thamani ya oda zilizolipiwa katika kipindi hiki",
         "Sales",
+        "0&&",
         "Start",
         "Mid-period",
         "Today",
+        "Hakuna mauzo yaliyolipiwa katika kipindi hiki.",
+        "([]); const [productCount, setProductCount] = useState(0); const [activeProductCount, setActiveProductCount] = useState(0); const [notifications, setNotifications] = useState",
+        "!item.is_read).length; function submitDashboardSearch(event: React.KeyboardEvent",
         "SELBU",
         "MARKET",
         "Seller workspace",
-        "My Business",
         "Seller account",
         "Workspace",
         "Seller Support",
@@ -475,12 +489,12 @@ const KNOWLEDGE = {
         "SELBU MARKET © 2026",
         "Dashboard",
         "⌘ K",
+        "0 &&",
         "Notifications",
-        "You&apos;re all caught up. New order notifications will appear here.",
+        "Hakuna taarifa mpya zilizopatikana.",
         "Seller Account",
         "My Store",
         "Seller Overview",
-        "Welcome back, Seller",
         "👋",
         "Here&apos;s what&apos;s happening with your business today.",
         "Add New Product",
@@ -506,7 +520,12 @@ const KNOWLEDGE = {
         "Amount",
         "Status",
         "Date",
-        "Sample preview — real orders will appear here when connected.",
+        "Inapakia oda zako...",
+        ": loadError ?",
+        "Imeshindikana kupakia oda.",
+        ": recentOrders.length===0 ?",
+        "Bado hujapokea oda. Oda halisi zitaonekana hapa.",
+        "Taarifa za oda zinaonyeshwa kutoka kwenye database ya SELBU MARKET.",
         "Quick Actions",
         "Manage your business faster",
         "Post New Product",
@@ -518,31 +537,25 @@ const KNOWLEDGE = {
         "Payouts",
         "View your payment history",
         "Available for payout",
-        "Your cleared earnings",
+        "Not connected",
+        "Payouts hazijaanzishwa hadi provider aunganishwe",
         "© 2026 SELBU MARKET · Seller Center",
         "Help Center",
-        "Terms",
-        "Privacy",
         "Toggle menu",
-        "Search anything...",
-        "Your Earnings",
-        "Total Orders",
-        "Products Posted",
-        "Pending Payout",
-        "Order options",
-        "Close sidebar"
+        "Search dashboard sections...",
+        "Delivered Earnings",
+        "Paid Orders",
+        "Products Posted"
       ],
       "links": [
-        "/help",
         "/seller/settings",
+        "/account/support",
         "/seller/products/new",
         "/seller/analytics",
         "/seller/orders",
         "/seller/products",
         "/seller/delivery",
-        "/seller/payouts",
-        "/terms",
-        "/privacy"
+        "/seller/payouts"
       ]
     },
     {
@@ -611,6 +624,139 @@ const KNOWLEDGE = {
       "links": [
         "/seller",
         "/seller/products/new"
+      ]
+    },
+    {
+      "file": "src/app/seller/layout.tsx",
+      "labels": [
+        "Tunathibitisha ruhusa za muuzaji...",
+        "Imeshindikana kuthibitisha akaunti",
+        "Jaribu tena"
+      ],
+      "links": []
+    },
+    {
+      "file": "src/app/seller/sales/page.tsx",
+      "labels": [
+        "sum + Number(item.seller_amount ?? 0), 0); return (",
+        "← Rudi Dashboard",
+        "SELLER CENTER",
+        "Sales & Earnings",
+        "Takwimu zinatokana na oda zako halisi zilizohifadhiwa kwenye SELBU MARKET.",
+        "Thamani ya oda zilizolipiwa",
+        "Thamani ya bidhaa zilizopokelewa",
+        "Vipengele vya oda zilizolipiwa",
+        "Historia ya mauzo",
+        "Inapakia mauzo...",
+        ": error ? null : paidOrders.length === 0 ?",
+        "Bado hakuna mauzo yaliyolipiwa",
+        "Mauzo yataonekana hapa baada ya oda za bidhaa zako kuthibitishwa kuwa zimelipiwa.",
+        "Oda",
+        "Bidhaa",
+        "Idadi",
+        "Sehemu yako",
+        "Hali",
+        "Tarehe"
+      ],
+      "links": [
+        "/seller"
+      ]
+    },
+    {
+      "file": "src/app/seller/delivery/page.tsx",
+      "labels": [
+        "filter === \"all\" || (filter === \"active\" ? [\"pending\", \"processing\", \"shipped\"].includes((item.status ?? \"\").toLowerCase()) : item.status === filter)); return (",
+        "← Rudi Dashboard",
+        "SELLER CENTER",
+        "Delivery Tracking",
+        "Fuatilia maandalizi na usafirishaji wa bidhaa zako kwa taarifa zilizopo kwenye oda.",
+        "Oda za usafirishaji",
+        "Zinazoendelea",
+        "Zote",
+        "Zinaandaliwa",
+        "Zilizosafirishwa",
+        "Zilizopokelewa",
+        "Inapakia taarifa...",
+        ": error ? null : filtered.length === 0 ?",
+        "Hakuna taarifa za delivery",
+        "Oda zitakapoingia na kuanza kushughulikiwa, taarifa zake zitaonekana hapa.",
+        "Namba ya ufuatiliaji",
+        "Taarifa za delivery zinaonyesha tu namba na mtoa huduma waliohifadhiwa kwenye oda. SELBU haibuni tracking number wala kuthibitisha hatua ambayo haijawekwa kwenye mfumo."
+      ],
+      "links": [
+        "/seller"
+      ]
+    },
+    {
+      "file": "src/app/seller/analytics/page.tsx",
+      "labels": [
+        "([]); const [products, setProducts] = useState",
+        "sum + Number(item.seller_amount ?? 0), 0); return (",
+        "← Rudi Dashboard",
+        "SELLER CENTER",
+        "Business Analytics",
+        "Muhtasari unaotokana na bidhaa na oda zako halisi.",
+        "Bidhaa zilizo sokoni",
+        "Oda zilizolipiwa",
+        "Thamani ya bidhaa zilizopokelewa",
+        "Utendaji wa bidhaa",
+        "Hesabu zinajumuisha oda ambazo status yake imethibitishwa kuwa imelipiwa au imeendelea baada ya malipo.",
+        "Inapakia analytics...",
+        ": error ? null : productPerformance.length === 0 ?",
+        "Hakuna takwimu za mauzo bado",
+        "Utendaji wa bidhaa utaonekana baada ya kupata oda zilizolipiwa.",
+        "Bidhaa",
+        "Idadi iliyouzwa",
+        "Thamani ya mauzo",
+        "Simamia bidhaa",
+        "Angalia oda"
+      ],
+      "links": [
+        "/seller",
+        "/seller/products",
+        "/seller/orders"
+      ]
+    },
+    {
+      "file": "src/app/seller/payouts/page.tsx",
+      "labels": [
+        "sum + Number(item.seller_amount ?? 0), 0); return (",
+        "← Rudi Dashboard",
+        "SELLER CENTER",
+        "Payouts",
+        "Hali ya malipo yanayohusiana na mauzo yako.",
+        "Thamani ya bidhaa zilizothibitishwa kupokelewa",
+        "Hii ni jumla ya seller_amount kwa bidhaa zenye status ya delivered. Si uthibitisho wa kuwa fedha zimehamishwa au zipo tayari kutolewa.",
+        "Payment provider haijaunganishwa bado",
+        "Angalia Sales & Earnings"
+      ],
+      "links": [
+        "/seller",
+        "/seller/sales"
+      ]
+    },
+    {
+      "file": "src/app/seller/settings/page.tsx",
+      "labels": [
+        "← Rudi Dashboard",
+        "SELLER CENTER",
+        "Store & Account Settings",
+        "Taarifa za akaunti na ombi lako la kuwa muuzaji.",
+        "Inapakia taarifa...",
+        "Taarifa za duka",
+        "Jina la biashara",
+        "Simu ya biashara",
+        "Hali ya ombi",
+        "Maelezo ya biashara",
+        "Hakuna ombi la muuzaji lililopatikana kwenye akaunti hii.",
+        "Akaunti ya kuingia",
+        "Email",
+        "Mipangilio ya taarifa binafsi na usalama inasimamiwa kwenye Account Center.",
+        "Fungua wasifu wangu"
+      ],
+      "links": [
+        "/seller",
+        "/account/profile"
       ]
     }
   ],

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
@@ -26,12 +25,10 @@ function money(price: number) {
 }
 
 export default function ShopPage() {
-  const searchParams = useSearchParams();
-  const initialCategory = searchParams.get("category") ?? "";
-  const initialSearch = searchParams.get("search") ?? "";
-
-  const [category, setCategory] = useState(initialCategory);
-  const [search, setSearch] = useState(initialSearch);
+  const [category, setCategory] = useState("");
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const [ready, setReady] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
@@ -88,24 +85,29 @@ export default function ShopPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [category, search, minPrice, maxPrice, sort, offset]);
+  }, [category, appliedSearch, minPrice, maxPrice, sort, offset]);
 
   useEffect(() => {
-    setCategory(initialCategory);
-    setSearch(initialSearch);
-  }, [initialCategory, initialSearch]);
+    const params = new URLSearchParams(window.location.search);
+    const urlCategory = params.get("category") ?? "";
+    const urlSearch = params.get("search") ?? "";
+    setCategory(urlCategory);
+    setSearch(urlSearch);
+    setAppliedSearch(urlSearch);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
+    if (!ready) return;
     setOffset(0);
     void loadProducts(true);
-    // Reload from the first page whenever a filter changes.
+    // loadProducts is intentionally invoked when filter values change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, search, minPrice, maxPrice, sort]);
+  }, [ready, category, appliedSearch, minPrice, maxPrice, sort]);
 
   const applySearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setOffset(0);
-    void loadProducts(true);
+    setAppliedSearch(search);
   };
 
   return (

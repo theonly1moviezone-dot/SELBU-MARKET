@@ -38,7 +38,7 @@ Never promote a record to `ACTIVE` because it appears in a proposal, comment, de
 
 The current implementation uses lightweight keyword retrieval and relevance scoring over the curated registry. It does not require a paid embedding provider or a vector extension. The selected records are limited by audience and included with their status, source paths, and routes.
 
-Live product, buyer order, payment, buyer refund, seller inventory, seller order, and Premium membership information is queried separately from Supabase when the question requires it. User IDs are derived from the verified server session; user-supplied IDs are not used as authorization.
+Live product, buyer order, payment, buyer refund, wallet balance, buyer support-request status, seller inventory and stock history, seller order, and Premium membership/payment information is queried separately from Supabase when the question requires it. Saved delivery addresses are managed through the owner-only Delivery Details page. User IDs are derived from the verified server session; user-supplied IDs are not used as authorization.
 
 ## Updating knowledge safely
 

@@ -35,7 +35,7 @@ export default function SellerOrdersPage() {
       }
 
       try {
-        const rows = await fetchSellerOrderItems(authData.user.id);
+        const rows = await fetchSellerOrderItems();
         setItems(rows);
       } catch (fetchError) {
         setError(fetchError instanceof Error ? fetchError.message : "Imeshindikana kupata oda.");

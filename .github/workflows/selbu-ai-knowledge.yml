@@ -1,0 +1,33 @@
+name: SELBU AI Knowledge Validation
+
+on:
+  pull_request:
+    paths:
+      - "src/app/**"
+      - "src/lib/**"
+      - "supabase/migrations/**"
+      - "scripts/build-ai-knowledge.mjs"
+      - ".github/workflows/selbu-ai-knowledge.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-knowledge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch pull request base
+        run: git fetch origin "${GITHUB_BASE_REF}"
+
+      - name: Validate official AI knowledge and detect drift
+        run: node scripts/build-ai-knowledge.mjs

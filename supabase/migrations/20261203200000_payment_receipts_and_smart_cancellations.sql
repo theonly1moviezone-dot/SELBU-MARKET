@@ -342,8 +342,9 @@ BEGIN
     'product_seller_issue', 'payment_pricing_problem', 'other'
   ) THEN RAISE EXCEPTION 'Sababu ya cancellation si sahihi.'; END IF;
   IF p_explanation IS NULL OR char_length(trim(p_explanation)) < 10
-     OR char_length(trim(p_explanation)) > 1000 THEN
-    RAISE EXCEPTION 'Maelezo yawe na herufi 10 hadi 1,000.';
+     OR char_length(trim(p_explanation)) > 1000
+     OR (p_reason_code = 'other' AND char_length(trim(p_explanation)) < 20) THEN
+    RAISE EXCEPTION 'Maelezo yawe na herufi 10 hadi 1,000; kwa sababu nyingine angalau herufi 20.';
   END IF;
 
   SELECT id, buyer_id, status, total_amount
@@ -380,8 +381,13 @@ BEGIN
     v_decision_reason := 'Muuzaji ameanza maandalizi. Ombi linahitaji tathmini ya maendeleo na gharama halisi.';
   ELSE
     v_stage := 'paid_not_started';
-    v_status := 'auto_approved_refund_pending';
-    v_decision_reason := 'Hakuna bidhaa iliyoanza kuandaliwa. Cancellation imekubaliwa kwa hatua ya refund review; fedha hazijarejeshwa.';
+    IF p_reason_code = 'payment_pricing_problem' THEN
+      v_status := 'under_review';
+      v_decision_reason := 'Hakuna bidhaa iliyoanza kuandaliwa, lakini tatizo la malipo/bei linahitaji kuhakikiwa dhidi ya transaction halisi.';
+    ELSE
+      v_status := 'auto_approved_refund_pending';
+      v_decision_reason := 'Hakuna bidhaa iliyoanza kuandaliwa. Cancellation imekubaliwa kwa hatua ya refund review; fedha hazijarejeshwa.';
+    END IF;
   END IF;
 
   v_reference := 'CAN-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));

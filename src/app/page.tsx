@@ -37,7 +37,6 @@ type Product = {
   is_active: boolean;
   status: string;
   moderation_status: string;
-  seller_id: string | null;
   created_at?: string;
 };
 
@@ -115,7 +114,7 @@ export default function Home() {
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
-  const [premiumSellerIds, setPremiumSellerIds] = useState<Set<string>>(new Set());
+  const [premiumProductIds, setPremiumProductIds] = useState<Set<number>>(new Set());
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -131,7 +130,7 @@ export default function Home() {
         const { data, error } = await supabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, seller_id, created_at"
+            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
@@ -148,10 +147,10 @@ export default function Home() {
 
         const rows = (data ?? []) as Product[];
         setProducts(rows);
-        const sellerIds = rows.map((product) => product.seller_id).filter((id): id is string => Boolean(id));
-        if (sellerIds.length > 0) {
-          const premiumResult = await supabase.rpc("get_active_premium_seller_ids", { p_seller_ids: sellerIds });
-          if (!premiumResult.error && isMounted) setPremiumSellerIds(new Set((premiumResult.data ?? []) as string[]));
+        const productIds = rows.map((product) => product.id);
+        if (productIds.length > 0) {
+          const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
+          if (!premiumResult.error && isMounted) setPremiumProductIds(new Set(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id)));
         }
       } catch (error) {
         if (!isMounted) return;
@@ -663,7 +662,7 @@ export default function Home() {
                       />
                     </div>
 
-                    {product.seller_id && premiumSellerIds.has(product.seller_id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
+                    {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
                     <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
                       {sw ? "BIDHAA" : "PRODUCT"}
                     </span>

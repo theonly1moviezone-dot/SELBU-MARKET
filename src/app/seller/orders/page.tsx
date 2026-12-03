@@ -6,23 +6,8 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { fetchSellerOrderItems, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
 
-type OrderItem = {
-  id: string;
-  order_id: string;
-  product_name: string;
-  quantity: number;
-  seller_amount: number;
-  created_at: string;
-  status: string | null;
-  order: {
-    order_number: string;
-    status: string;
-    created_at: string;
-  } | null;
-};
-
 export default function SellerOrdersPage() {
-  const [items, setItems] = useState<OrderItem[]>([]);
+  const [items, setItems] = useState<SellerOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
@@ -45,7 +30,7 @@ export default function SellerOrdersPage() {
 
       try {
         const rows = await fetchSellerOrderItems(authData.user.id);
-        setItems(rows as SellerOrderItem[]);
+        setItems(rows);
       } catch (fetchError) {
         setError(fetchError instanceof Error ? fetchError.message : "Imeshindikana kupata oda.");
       }
@@ -56,7 +41,7 @@ export default function SellerOrdersPage() {
     loadOrders();
   }, []);
 
-  const statusForItem = (item: OrderItem) => item.order?.status === "expired" ? "expired" : (item.status || item.order?.status || "unknown").toLowerCase();
+  const statusForItem = (item: SellerOrderItem) => item.order?.status === "expired" ? "expired" : (item.status || item.order?.status || "unknown").toLowerCase();
   const filteredItems = items.filter((item) => filter === "all" || statusForItem(item) === filter);
   const paidItems = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
   const totalSales = paidItems.reduce((sum, item) => sum + Number(item.seller_amount), 0);
@@ -84,7 +69,7 @@ export default function SellerOrdersPage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw authError ?? new Error("Session imeisha. Ingia tena.");
       const refreshed = await fetchSellerOrderItems(authData.user.id);
-      setItems(refreshed as OrderItem[]);
+      setItems(refreshed);
       setActionMessage(newStatus === "processing" ? "Oda imewekwa kwenye maandalizi." : "Oda imewekwa kuwa imesafirishwa.");
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusasisha oda.");

@@ -25,14 +25,14 @@ if (missing.length) {
   process.exit(1);
 }
 
-const ids = [...source.matchAll(/id:\\s*"([^"]+)"/g)].map((match) => match[1]);
+const ids = [...source.matchAll(/id:\s*"([^"]+)"/g)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (ids.length < 10 || duplicates.length) {
   console.error("Knowledge IDs are missing or duplicated:", [...new Set(duplicates)].join(", "));
   process.exit(1);
 }
 
-const forbidden = /(?:gsk_[A-Za-z0-9]{12,}|sk-[A-Za-z0-9]{12,}|SUPABASE_SERVICE_ROLE_KEY|process\\.env\\.[A-Z0-9_]*(?:KEY|SECRET|TOKEN))/i;
+const forbidden = /(?:gsk_[A-Za-z0-9]{12,}|sk-[A-Za-z0-9]{12,}|SUPABASE_SERVICE_ROLE_KEY|process\.env\.[A-Z0-9_]*(?:KEY|SECRET|TOKEN))/i;
 if (forbidden.test(source)) {
   console.error("Potential credential reference found in AI knowledge.");
   process.exit(1);
@@ -46,9 +46,9 @@ if (baseRef) {
     "git",
     ["diff", "--name-only", `origin/${baseRef}...HEAD`],
     { encoding: "utf8" },
-  ).split(/\\r?\\n/).filter(Boolean);
+  ).split(/\r?\n/).filter(Boolean);
   const implementationChanged = changed.some((file) =>
-    /^(src\\/app\\/|src\\/lib\\/|supabase\\/migrations\\/)/.test(file),
+    /^(src\/app\/|src\/lib\/|supabase\/migrations\/)/.test(file),
   );
   const knowledgeChanged = changed.includes("src/lib/ai/knowledge-base.ts");
 

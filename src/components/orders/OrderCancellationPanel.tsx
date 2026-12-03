@@ -13,6 +13,7 @@ type RequestRow = {
   request_status: string;
   decision_reason: string;
   seller_response: string | null;
+  appeal_explanation: string | null;
   created_at: string;
 };
 
@@ -50,13 +51,14 @@ export default function OrderCancellationPanel({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [appealExplanation, setAppealExplanation] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
       const { data, error: queryError } = await supabase
         .from("order_cancellation_requests")
-        .select("id, request_reference, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, created_at")
+        .select("id, request_reference, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, appeal_explanation, created_at")
         .eq("order_id", orderId)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -110,6 +112,31 @@ export default function OrderCancellationPanel({
     }
   }
 
+  async function submitAppeal() {
+    setError("");
+    setMessage("");
+    if (appealExplanation.trim().length < 10 || appealExplanation.trim().length > 1000) {
+      setError("Maelezo ya appeal yawe na herufi 10 hadi 1,000.");
+      return;
+    }
+    if (!request) return;
+    setSubmitting(true);
+    try {
+      const { error: appealError } = await supabase.rpc("buyer_appeal_cancellation_decision", {
+        p_request_id: request.id,
+        p_explanation: appealExplanation.trim(),
+      });
+      if (appealError) throw appealError;
+      setRequest({ ...request, request_status: "under_review", appeal_explanation: appealExplanation.trim() });
+      setAppealExplanation("");
+      setMessage("Appeal yako imewasilishwa na ombi linarudi kwenye ukaguzi.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Imeshindikana kutuma appeal.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   if (!eligible) return null;
 
   return (
@@ -135,6 +162,14 @@ export default function OrderCancellationPanel({
           <p className="mt-2 text-sm text-[#625d55]">{request.decision_reason}</p>
           <p className="mt-2 text-xs text-[#827b72]">Imetumwa: {new Date(request.created_at).toLocaleString("sw-TZ")}</p>
           {request.seller_response && <p className="mt-3 border-t border-[#e8dfd1] pt-3 text-sm"><strong>Jibu la seller:</strong> {request.seller_response}</p>}
+          {request.appeal_explanation && <p className="mt-3 text-sm"><strong>Appeal yako:</strong> {request.appeal_explanation}</p>}
+          {request.request_status === "rejected_with_reason" && (
+            <div className="mt-4 border-t border-[#e8dfd1] pt-4">
+              <label htmlFor={`cancel-appeal-${request.id}`} className="text-sm font-bold">Appeal this decision</label>
+              <textarea id={`cancel-appeal-${request.id}`} value={appealExplanation} onChange={event => setAppealExplanation(event.target.value)} maxLength={1000} rows={2} placeholder="Eleza kwa nini unaomba uamuzi uangaliwe tena..." className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-3 py-2 text-sm" />
+              <button type="button" disabled={submitting || appealExplanation.trim().length < 10} onClick={() => void submitAppeal()} className="mt-2 rounded-lg bg-[#292622] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">SUBMIT APPEAL</button>
+            </div>
+          )}
           <p className="mt-3 text-xs leading-5 text-[#827b72]">Ombi au kukubaliwa kwake si uthibitisho wa refund. Refund itaonekana imekamilika tu baada ya uthibitisho wa payment provider.</p>
         </div>
       )}

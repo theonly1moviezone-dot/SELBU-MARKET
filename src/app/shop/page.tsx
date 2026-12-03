@@ -137,10 +137,10 @@ export default function ShopPage() {
           </form>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-xs font-semibold text-[#746b61]">Bei kuanzia (TSh)
+            <label className="text-xs font-semibold text-[#746b61]">Bei kuanzia (TSh, kabla ya commission)
               <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Mf. 10000" className="mt-2 h-11 w-full rounded-xl border border-[#e9e1d4] px-3 text-sm text-[#292622]" />
             </label>
-            <label className="text-xs font-semibold text-[#746b61]">Bei hadi (TSh)
+            <label className="text-xs font-semibold text-[#746b61]">Bei hadi (TSh, kabla ya commission)
               <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Mf. 500000" className="mt-2 h-11 w-full rounded-xl border border-[#e9e1d4] px-3 text-sm text-[#292622]" />
             </label>
             <label className="text-xs font-semibold text-[#746b61] sm:col-span-2">Panga bidhaa

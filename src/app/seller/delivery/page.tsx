@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, sellerOrderStatusLabel, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, sellerOrderStatusLabel, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 export default function SellerDeliveryPage() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function SellerDeliveryPage() {
     return () => { active = false; };
   }, [router]);
 
-  const deliveryItems = useMemo(() => items.filter(item => ["pending", "processing", "shipped", "delivered"].includes((item.status ?? "").toLowerCase())), [items]);
+  const deliveryItems = useMemo(() => items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? "") && ["pending", "processing", "shipped", "delivered"].includes((item.status ?? "").toLowerCase())), [items]);
   const filtered = deliveryItems.filter(item => filter === "all" || (filter === "active" ? ["pending", "processing", "shipped"].includes((item.status ?? "").toLowerCase()) : item.status === filter));
 
   return (

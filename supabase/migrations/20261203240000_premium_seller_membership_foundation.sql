@@ -266,16 +266,25 @@ DECLARE
   v_count integer;
 BEGIN
   -- EXECUTE is granted only to postgres and service_role.
-  WITH expired AS (
-    UPDATE public.premium_subscriptions
+  WITH due AS (
+    SELECT id, seller_id, status AS old_status
+    FROM public.premium_subscriptions
+    WHERE status IN ('active', 'suspended')
+      AND expires_at IS NOT NULL
+      AND expires_at <= now()
+    FOR UPDATE SKIP LOCKED
+  ),
+  expired AS (
+    UPDATE public.premium_subscriptions ps
     SET status = 'expired', updated_at = now()
-    WHERE status = 'active' AND expires_at <= now()
-    RETURNING id, seller_id
+    FROM due d
+    WHERE ps.id = d.id
+    RETURNING ps.id, ps.seller_id, d.old_status
   )
   INSERT INTO public.premium_subscription_events (
     subscription_id, seller_id, event_type, old_status, new_status, note
   )
-  SELECT id, seller_id, 'expired', 'active', 'expired',
+  SELECT id, seller_id, 'expired', old_status, 'expired',
     'Membership period ended; ordinary product listings remain unchanged.'
   FROM expired;
 
@@ -385,7 +394,16 @@ BEGIN
     UPDATE public.premium_subscriptions
     SET status = 'expired', updated_at = now()
     WHERE id = v_subscription.id;
-    RAISE EXCEPTION 'The membership period has expired; a new verified payment is required.';
+
+    INSERT INTO public.premium_subscription_events (
+      subscription_id, seller_id, event_type, old_status, new_status, actor_id, note
+    )
+    VALUES (
+      v_subscription.id, p_seller_id, 'expired', 'suspended', 'expired',
+      auth.uid(), 'Membership period expired while suspended; a new verified payment is required.'
+    );
+
+    RETURN jsonb_build_object('success', false, 'status', 'expired', 'reason', 'A new verified payment is required.');
   END IF;
 
   UPDATE public.premium_subscriptions

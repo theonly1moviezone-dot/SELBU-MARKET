@@ -44,7 +44,7 @@ export default function SellerOrdersPage() {
   const statusForItem = (item: SellerOrderItem) => {
     if (item.order?.status === "expired") return "expired";
     if (item.order?.status === "pending") return "pending";
-    if (item.order?.status === "paid" && item.status === "pending") return "paid";
+    if (["paid", "processing", "shipped"].includes(item.order?.status ?? "") && item.status === "pending") return "paid";
     return (item.status || item.order?.status || "unknown").toLowerCase();
   };
   const filteredItems = items.filter((item) => filter === "all" || statusForItem(item) === filter);

@@ -13,6 +13,7 @@ type OrderItem = {
   quantity: number;
   unit_price: number;
   gross_amount: number | null;
+  commission_amount: number | null;
   status: string;
   tracking_number: string | null;
   delivery_provider: string | null;
@@ -114,7 +115,7 @@ export default function OrderDetailsPage() {
     const { data: itemData, error: itemError } = await supabase
       .from("order_items")
       .select(
-        "id, product_name, quantity, unit_price, gross_amount, status, tracking_number, delivery_provider, shipped_at, delivered_at"
+        "id, product_name, quantity, unit_price, gross_amount, commission_amount, status, tracking_number, delivery_provider, shipped_at, delivered_at"
       )
       .eq("order_id", orderId);
 
@@ -363,9 +364,11 @@ export default function OrderDetailsPage() {
               (entry) => entry.order_item_id === item.id
             );
 
-            const customerItemTotal =
-              item.gross_amount ??
+            const sellerSubtotal =
               Number(item.unit_price) * item.quantity;
+            const commissionAmount = Number(item.commission_amount ?? 0);
+            const customerItemTotal =
+              item.gross_amount ?? sellerSubtotal + commissionAmount;
 
             return (
               <article
@@ -388,14 +391,29 @@ export default function OrderDetailsPage() {
                   </span>
                 </div>
 
-                <div className="flex flex-wrap justify-between gap-3 border-t border-[#eee8df] pt-4">
-                  <span className="text-sm text-[#77716a]">
-                    Jumla ya bidhaa
-                  </span>
+                <div className="space-y-2 border-t border-[#eee8df] pt-4">
+                  <div className="flex flex-wrap justify-between gap-3 text-sm">
+                    <span className="text-[#77716a]">
+                      Bei ya bidhaa
+                    </span>
+                    <span>{money(sellerSubtotal)}</span>
+                  </div>
 
-                  <span className="font-bold">
-                    {money(Number(customerItemTotal))}
-                  </span>
+                  <div className="flex flex-wrap justify-between gap-3 text-sm">
+                    <span className="text-[#77716a]">
+                      Commission ya SELBU MARKET
+                    </span>
+                    <span>{money(commissionAmount)}</span>
+                  </div>
+
+                  <div className="flex flex-wrap justify-between gap-3 border-t border-[#eee8df] pt-3">
+                    <span className="font-semibold">
+                      Jumla inayolipwa
+                    </span>
+                    <span className="font-bold">
+                      {money(Number(customerItemTotal))}
+                    </span>
+                  </div>
                 </div>
 
                 {/* DELIVERY INFORMATION */}

@@ -154,6 +154,11 @@ BEGIN
     RAISE EXCEPTION 'Only an approved seller may activate Premium.';
   END IF;
 
+  -- Serialize payments per seller before checking the provider reference.
+  -- This makes concurrent duplicate callbacks idempotent instead of racing
+  -- into the unique provider-reference constraint.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_seller_id::text, 0));
+
   SELECT * INTO v_existing
   FROM public.premium_subscription_payments
   WHERE provider_transaction_reference = trim(p_provider_transaction_reference)
@@ -172,8 +177,6 @@ BEGIN
       'subscription_id', v_existing.subscription_id
     );
   END IF;
-
-  PERFORM pg_advisory_xact_lock(hashtextextended(p_seller_id::text, 0));
 
   SELECT * INTO v_subscription
   FROM public.premium_subscriptions

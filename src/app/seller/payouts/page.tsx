@@ -34,7 +34,7 @@ export default function SellerPayoutsPage() {
         if (!user) { router.replace("/login"); return; }
 
         const [orderItems, payoutResult] = await Promise.all([
-          fetchSellerOrderItems(user.id),
+          fetchSellerOrderItems(),
           supabase
             .from("seller_payout_eligibility")
             .select("id, order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, hold_reason, created_at")

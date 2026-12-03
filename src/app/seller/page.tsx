@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, sellerMoney, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import {
   LayoutDashboard,
   Package,
@@ -120,7 +120,7 @@ function SalesChart({ period, items }: { period: string; items: SellerOrderItem[
   const now = new Date(); const start = new Date(now); start.setDate(start.getDate() - days + 1);
   const buckets = new Array(bucketCount).fill(0) as number[];
   for (const item of items) {
-    if (!SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? "")) continue;
+    if (!isSellerSaleItem(item)) continue;
     const date = new Date(item.created_at); if (Number.isNaN(date.getTime()) || date < start || date > now) continue;
     const index = period === "1Y" ? Math.min(11, Math.max(0, (date.getFullYear() - start.getFullYear()) * 12 + date.getMonth() - start.getMonth())) : Math.min(bucketCount - 1, Math.max(0, Math.floor((Math.floor((date.getTime() - start.getTime()) / 86400000) / days) * bucketCount)));
     buckets[index] += Number(item.seller_amount ?? 0);
@@ -178,7 +178,7 @@ export default function SellerDashboard() {
     void loadDashboard();
     return () => { active = false; };
   }, [router]);
-  const paidItems = orderItems.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const paidItems = orderItems.filter(item => isSellerSaleItem(item));
   const deliveredEarnings = orderItems.filter(item => item.status === "delivered").reduce((sum,item)=>sum+Number(item.seller_amount??0),0);
   const orderCount = new Set(paidItems.map(item=>item.order_id)).size;
   const completedCount = orderItems.filter(item=>item.status==="delivered").length;

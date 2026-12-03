@@ -52,13 +52,13 @@ function date(value: string | null) {
   return value ? dateFormat.format(new Date(value)) : "Haijarekodiwa";
 }
 
-function statusInfo(subscription: Subscription | null) {
+function statusInfo(subscription: Subscription | null, currentTime: number) {
   if (!subscription) return { label: "NOT SUBSCRIBED", detail: "Bado huna Premium Membership.", tone: "neutral" };
   if (subscription.status === "suspended") return { label: "SUSPENDED", detail: "Membership imesimamishwa na SELBU MARKET.", tone: "danger" };
   if (subscription.status === "cancelled") return { label: "CANCELLED", detail: "Membership imefutwa.", tone: "neutral" };
   if (subscription.status === "pending_payment") return { label: "PENDING PAYMENT", detail: "Malipo bado hayajathibitishwa.", tone: "warning" };
   if (subscription.status === "active" && subscription.expires_at) {
-    const remaining = new Date(subscription.expires_at).getTime() - Date.now();
+    const remaining = new Date(subscription.expires_at).getTime() - currentTime;
     if (remaining <= 0) return { label: "EXPIRED", detail: "Muda wa membership umeisha.", tone: "neutral" };
     if (remaining <= 7 * 86400000) return { label: "EXPIRING SOON", detail: "Membership yako inakaribia kuisha.", tone: "warning" };
     return { label: "ACTIVE", detail: "Premium benefits zako zinastahili kutumika.", tone: "success" };
@@ -73,10 +73,12 @@ export default function SellerPremiumPage() {
   const [events, setEvents] = useState<MembershipEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentTime, setCurrentTime] = useState(0);
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setCurrentTime(Date.now());
       try {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
@@ -108,9 +110,9 @@ export default function SellerPremiumPage() {
     };
   }, [router]);
 
-  const info = useMemo(() => statusInfo(subscription), [subscription]);
+  const info = useMemo(() => statusInfo(subscription, currentTime), [subscription, currentTime]);
   const remainingDays = subscription?.expires_at
-    ? Math.max(0, Math.ceil((new Date(subscription.expires_at).getTime() - Date.now()) / 86400000))
+    ? Math.max(0, Math.ceil((new Date(subscription.expires_at).getTime() - currentTime) / 86400000))
     : null;
 
   const toneClass = info.tone === "success"

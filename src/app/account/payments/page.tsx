@@ -67,7 +67,8 @@ export default function AccountPaymentsPage() {
       if (!active) return;
       if (receiptResult.error) setError(receiptResult.error.message);
       else setReceipts((receiptResult.data ?? []) as ReceiptRow[]);
-      if (refundResult.error) setError(current => current || refundResult.error.message);
+      const refundError = refundResult.error;
+      if (refundError) setError(current => current || refundError.message);
       else setRefunds((refundResult.data ?? []) as RefundRow[]);
       setReceiptsLoading(false);
     }

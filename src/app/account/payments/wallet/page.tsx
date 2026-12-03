@@ -54,8 +54,29 @@ export default function SelbuWalletPage() {
   }, [loading, user, router]);
 
   useEffect(() => {
-    if (user) void loadWallet();
-  }, [user, loadWallet]);
+    if (!user) return;
+    let active = true;
+    const fetchWallet = async () => {
+      try {
+        const [accountResult, transactionResult] = await Promise.all([
+          supabase.from("selbu_wallet_accounts").select("id, balance, currency, updated_at").eq("user_id", user.id).maybeSingle(),
+          supabase.from("selbu_wallet_transactions").select("id, amount, currency, balance_after, description, transaction_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
+        ]);
+        if (accountResult.error) throw accountResult.error;
+        if (transactionResult.error) throw transactionResult.error;
+        if (!active) return;
+        setAccount((accountResult.data as WalletAccount | null) ?? null);
+        setTransactions((transactionResult.data ?? []) as WalletTransaction[]);
+        setError("");
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia wallet.");
+      } finally {
+        if (active) setBusy(false);
+      }
+    };
+    void fetchWallet();
+    return () => { active = false; };
+  }, [user]);
 
   if (loading || !user) return <main className="grid min-h-screen place-items-center bg-[#fffaf4] text-sm text-[#777168]">Inapakia SELBU Wallet...</main>;
 

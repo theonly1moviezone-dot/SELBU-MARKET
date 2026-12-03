@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type RefundRequest = {
@@ -67,7 +67,7 @@ export default function OrderItemRefundPanel({
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
 
-  async function loadRequest() {
+  const loadRequest = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from("order_item_refund_requests")
       .select("id, request_reference, reason_code, explanation, refund_method, item_refund_amount, request_status, auto_process_at, recovery_required, recovery_note, processed_at, created_at")
@@ -77,7 +77,7 @@ export default function OrderItemRefundPanel({
 
     if (queryError) throw queryError;
     setRequest((data as RefundRequest | null) ?? null);
-  }
+  }, [orderItemId]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +98,7 @@ export default function OrderItemRefundPanel({
       active = false;
       window.clearInterval(refresh);
     };
-  }, [orderItemId]);
+  }, [orderItemId, loadRequest]);
 
   useEffect(() => {
     if (request?.request_status !== "countdown_active" || !request.auto_process_at) return;

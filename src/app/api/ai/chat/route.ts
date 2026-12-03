@@ -178,7 +178,7 @@ function isProductQuestion(message: string) {
 }
 
 function isSellerInventoryQuestion(message: string) {
-  return /\b(bidhaa zangu|stock yangu|inventory|my products|my stock|products zangu|bidhaa nilizoweka)\b/i.test(message);
+  return /\b(bidhaa zangu|stock yangu|stock ya bidhaa zangu|inventory|my products|my stock|products zangu|bidhaa nilizoweka)\b/i.test(message);
 }
 
 function isPaymentQuestion(message: string) {

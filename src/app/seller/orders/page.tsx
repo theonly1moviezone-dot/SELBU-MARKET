@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { fetchSellerOrderItems, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 type OrderItem = {
   id: string;
@@ -12,6 +13,7 @@ type OrderItem = {
   quantity: number;
   seller_amount: number;
   created_at: string;
+  status: string | null;
   order: {
     order_number: string;
     status: string;
@@ -24,6 +26,11 @@ export default function SellerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [trackingNumbers, setTrackingNumbers] = useState<Record<string, string>>({});
+  const [deliveryProviders, setDeliveryProviders] = useState<Record<string, string>>({});
+  const [actionError, setActionError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
     async function loadOrders() {
@@ -36,28 +43,11 @@ export default function SellerOrdersPage() {
         return;
       }
 
-      const { data, error: fetchError } = await supabase
-        .from("order_items")
-        .select(`
-          id,
-          order_id,
-          product_name,
-          quantity,
-          seller_amount,
-          created_at,
-          order:orders (
-            order_number,
-            status,
-            created_at
-          )
-        `)
-        .eq("seller_id", authData.user.id)
-        .order("created_at", { ascending: false });
-
-      if (fetchError) {
-        setError(fetchError.message);
-      } else {
-        setItems((data || []) as unknown as OrderItem[]);
+      try {
+        const rows = await fetchSellerOrderItems(authData.user.id);
+        setItems(rows as SellerOrderItem[]);
+      } catch (fetchError) {
+        setError(fetchError instanceof Error ? fetchError.message : "Imeshindikana kupata oda.");
       }
 
       setLoading(false);
@@ -66,20 +56,42 @@ export default function SellerOrdersPage() {
     loadOrders();
   }, []);
 
-  const filteredItems = items.filter((item) => {
-    if (filter === "all") return true;
-    return item.order?.status === filter;
-  });
+  const statusForItem = (item: OrderItem) => item.order?.status === "expired" ? "expired" : (item.status || item.order?.status || "unknown").toLowerCase();
+  const filteredItems = items.filter((item) => filter === "all" || statusForItem(item) === filter);
+  const paidItems = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const totalSales = paidItems.reduce((sum, item) => sum + Number(item.seller_amount), 0);
+  const totalQuantity = paidItems.reduce((sum, item) => sum + item.quantity, 0);
+  const totalOrders = new Set(items.map(item => item.order_id)).size;
 
-  const totalSales = items.reduce(
-    (sum, item) => sum + Number(item.seller_amount),
-    0
-  );
-
-  const totalQuantity = items.reduce(
-    (sum, item) => sum + item.quantity,
-    0
-  );
+  async function updateOrderItem(item: OrderItem, newStatus: "processing" | "shipped") {
+    setUpdatingId(item.id);
+    setActionError("");
+    setActionMessage("");
+    try {
+      const trackingNumber = trackingNumbers[item.id]?.trim() ?? "";
+      const deliveryProvider = deliveryProviders[item.id]?.trim() ?? "";
+      if (newStatus === "shipped" && (!trackingNumber || !deliveryProvider)) {
+        throw new Error("Weka namba ya ufuatiliaji na jina la mtoa huduma kabla ya kusafirisha.");
+      }
+      const { error: updateError } = await supabase.rpc("seller_update_order_item_status", {
+        p_order_item_id: item.id,
+        p_new_status: newStatus,
+        p_tracking_number: newStatus === "shipped" ? trackingNumber : null,
+        p_delivery_provider: newStatus === "shipped" ? deliveryProvider : null,
+        p_note: null,
+      });
+      if (updateError) throw updateError;
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw authError ?? new Error("Session imeisha. Ingia tena.");
+      const refreshed = await fetchSellerOrderItems(authData.user.id);
+      setItems(refreshed as OrderItem[]);
+      setActionMessage(newStatus === "processing" ? "Oda imewekwa kwenye maandalizi." : "Oda imewekwa kuwa imesafirishwa.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusasisha oda.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
 
   const statusLabel: Record<string, string> = {
     pending: "Inasubiri malipo",
@@ -89,6 +101,7 @@ export default function SellerOrdersPage() {
     delivered: "Imekamilika",
     cancelled: "Imefutwa",
     refunded: "Imerejeshwa",
+    expired: "Muda wa malipo umeisha",
   };
 
   const money = (amount: number) =>
@@ -128,6 +141,8 @@ export default function SellerOrdersPage() {
             {error}
           </div>
         )}
+        {actionError && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{actionError}</div>}
+        {actionMessage && <div role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{actionMessage}</div>}
 
         <div className="mb-8 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
@@ -140,12 +155,12 @@ export default function SellerOrdersPage() {
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
             <p className="text-sm text-[#625f58]">Oda za bidhaa zako</p>
             <h2 className="mt-3 text-2xl font-bold text-[#292622]">
-              {loading ? "..." : items.length}
+              {loading ? "..." : totalOrders}
             </h2>
           </div>
 
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-5">
-            <p className="text-sm text-[#625f58]">Thamani ya mauzo yako</p>
+            <p className="text-sm text-[#625f58]">Thamani ya oda zilizolipiwa</p>
             <h2 className="mt-3 text-xl font-bold text-[#e79508]">
               {loading ? "..." : money(totalSales)}
             </h2>
@@ -170,6 +185,7 @@ export default function SellerOrdersPage() {
               <option value="shipped">Zilizotumwa</option>
               <option value="delivered">Zilizokamilika</option>
               <option value="cancelled">Zilizofutwa</option>
+              <option value="expired">Muda umeisha</option>
             </select>
           </div>
 
@@ -189,7 +205,7 @@ export default function SellerOrdersPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left">
+              <table className="w-full min-w-[900px] text-left">
                 <thead>
                   <tr className="border-b border-[#e9e1d4] text-sm text-[#625f58]">
                     <th className="px-3 py-4">Oda</th>
@@ -198,6 +214,7 @@ export default function SellerOrdersPage() {
                     <th className="px-3 py-4">Malipo yako</th>
                     <th className="px-3 py-4">Hali</th>
                     <th className="px-3 py-4">Tarehe</th>
+                    <th className="px-3 py-4">Kitendo</th>
                   </tr>
                 </thead>
 
@@ -225,12 +242,25 @@ export default function SellerOrdersPage() {
 
                       <td className="px-3 py-4">
                         <span className="rounded-full bg-[#f8ecdf] px-3 py-1 text-xs font-semibold text-[#8b5b13]">
-                          {statusLabel[item.order?.status || ""] || "Haijulikani"}
+                          {statusLabel[statusForItem(item)] || "Haijulikani"}
                         </span>
                       </td>
 
                       <td className="px-3 py-4 text-[#625f58]">
                         {new Date(item.created_at).toLocaleDateString("sw-TZ")}
+                      </td>
+                      <td className="min-w-[230px] px-3 py-4">
+                        {item.order?.status !== "paid" ? (
+                          <span className="text-xs text-[#8a8175]">{item.order?.status === "pending" ? "Subiri uthibitisho wa malipo" : "Hakuna hatua inayopatikana"}</span>
+                        ) : item.status === "pending" ? (
+                          <button type="button" disabled={updatingId === item.id} onClick={() => void updateOrderItem(item, "processing")} className="rounded-lg bg-[#e79508] px-3 py-2 text-xs font-bold text-white disabled:opacity-60">{updatingId === item.id ? "Inasasisha..." : "Anza kuandaa"}</button>
+                        ) : item.status === "processing" ? (
+                          <div className="space-y-2">
+                            <input value={trackingNumbers[item.id] ?? ""} onChange={event => setTrackingNumbers(current => ({...current, [item.id]: event.target.value}))} placeholder="Tracking number" className="w-full rounded-lg border border-[#e9e1d4] px-2 py-2 text-xs" />
+                            <input value={deliveryProviders[item.id] ?? ""} onChange={event => setDeliveryProviders(current => ({...current, [item.id]: event.target.value}))} placeholder="Delivery provider" className="w-full rounded-lg border border-[#e9e1d4] px-2 py-2 text-xs" />
+                            <button type="button" disabled={updatingId === item.id} onClick={() => void updateOrderItem(item, "shipped")} className="rounded-lg bg-[#292622] px-3 py-2 text-xs font-bold text-white disabled:opacity-60">{updatingId === item.id ? "Inasasisha..." : "Thibitisha imesafirishwa"}</button>
+                          </div>
+                        ) : item.status === "shipped" ? <span className="text-xs text-blue-700">Inasubiri mnunuzi athibitishe kupokea</span> : item.status === "delivered" ? <span className="text-xs text-emerald-700">Imepokelewa</span> : <span className="text-xs text-[#8a8175]">Hakuna hatua zaidi</span>}
                       </td>
                     </tr>
                   ))}

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
+import SellerCancellationRequests from "@/components/seller/SellerCancellationRequests";
 
 export default function SellerOrdersPage() {
   const [items, setItems] = useState<SellerOrderItem[]>([]);
@@ -125,6 +126,8 @@ export default function SellerOrdersPage() {
             ← Dashboard
           </Link>
         </div>
+
+        <SellerCancellationRequests />
 
         {error && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">

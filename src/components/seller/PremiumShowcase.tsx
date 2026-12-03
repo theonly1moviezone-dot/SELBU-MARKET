@@ -15,7 +15,6 @@ type PremiumShowcaseProduct = {
   category: string | null;
   image_url: string | null;
   stock: number;
-  seller_id: string;
   seller_name: string | null;
   membership_expires_at: string;
 };

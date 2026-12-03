@@ -446,7 +446,7 @@ export async function POST(request: Request) {
             console.error("SELBU SELLER INVENTORY ERROR:", inventoryError.message);
             contextSections.push("SELLER INVENTORY: Taarifa za bidhaa zako hazikuweza kuthibitishwa kwa sasa.");
           } else {
-            contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS (private owner-only data):\\n" + JSON.stringify(ownProducts ?? [], null, 2));
+            contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS (private owner-only data):\n" + JSON.stringify(ownProducts ?? [], null, 2));
           }
         }
       }

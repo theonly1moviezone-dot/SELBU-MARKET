@@ -155,12 +155,10 @@ export default function SellerProductsPage() {
             </p>
           </div>
 
-          <Link
-            href="/seller/products/new"
-            className="inline-flex items-center justify-center rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white shadow-sm transition hover:bg-[#cf8100]"
-          >
-            + Add New Product
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/seller/inventory" className="inline-flex items-center justify-center rounded-xl border border-[#e9d1aa] bg-white px-5 py-3 text-sm font-bold text-[#875500] hover:bg-[#fff7e9]">Historia ya Stock</Link>
+            <Link href="/seller/products/new" className="inline-flex items-center justify-center rounded-xl bg-[#e79508] px-6 py-3 font-bold text-white shadow-sm transition hover:bg-[#cf8100]">+ Add New Product</Link>
+          </div>
         </div>
 
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

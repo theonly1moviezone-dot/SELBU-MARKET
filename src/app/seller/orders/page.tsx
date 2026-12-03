@@ -8,6 +8,8 @@ import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@
 import SellerCancellationRequests from "@/components/seller/SellerCancellationRequests";
 import SellerItemRefundRequests from "@/components/seller/SellerItemRefundRequests";
 
+type DeliveryDetails = { delivery_address: string | null; delivery_phone: string | null; access_logged_at: string };
+
 export default function SellerOrdersPage() {
   const [items, setItems] = useState<SellerOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,6 +20,8 @@ export default function SellerOrdersPage() {
   const [deliveryProviders, setDeliveryProviders] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  const [deliveryDetails, setDeliveryDetails] = useState<Record<string, DeliveryDetails>>({});
+  const [loadingDeliveryId, setLoadingDeliveryId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadOrders() {
@@ -82,6 +86,29 @@ export default function SellerOrdersPage() {
       setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusasisha oda.");
     } finally {
       setUpdatingId(null);
+    }
+  }
+
+  async function revealDeliveryDetails(item: SellerOrderItem) {
+    setLoadingDeliveryId(item.id);
+    setActionError("");
+    setActionMessage("");
+    try {
+      const { data, error: detailsError } = await supabase.rpc(
+        "seller_get_order_fulfillment_details",
+        { p_order_item_id: item.id }
+      );
+      if (detailsError) throw detailsError;
+      const details = Array.isArray(data) ? data[0] : data;
+      if (!details) throw new Error("Taarifa za delivery hazijapatikana.");
+      setDeliveryDetails((current) => ({
+        ...current,
+        [item.id]: details as DeliveryDetails,
+      }));
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Imeshindikana kupata taarifa za delivery.");
+    } finally {
+      setLoadingDeliveryId(null);
     }
   }
 
@@ -244,7 +271,23 @@ export default function SellerOrdersPage() {
                       <td className="px-3 py-4 text-[#625f58]">
                         {new Date(item.created_at).toLocaleDateString("sw-TZ")}
                       </td>
-                      <td className="min-w-[230px] px-3 py-4">
+                      <td className="min-w-[260px] px-3 py-4">
+                        {["paid", "processing", "shipped"].includes(item.order?.status ?? "") && ["pending", "processing", "shipped"].includes(item.status ?? "") && (
+                          <div className="mb-3 rounded-lg bg-[#fff7e9] p-3">
+                            {deliveryDetails[item.id] ? (
+                              <div className="space-y-2 text-xs text-[#51463a]">
+                                <p><strong>Anwani ya delivery:</strong><br />{deliveryDetails[item.id].delivery_address || "Haijawekwa"}</p>
+                                <p><strong>Simu ya delivery:</strong><br />{deliveryDetails[item.id].delivery_phone || "Haijawekwa"}</p>
+                                <p className="text-[10px] text-[#8a8175]">Ufikiaji huu umerekodiwa kwa usalama.</p>
+                              </div>
+                            ) : (
+                              <button type="button" disabled={loadingDeliveryId === item.id} onClick={() => void revealDeliveryDetails(item)} className="rounded-lg border border-[#e9d1aa] bg-white px-3 py-2 text-xs font-bold text-[#875500] disabled:opacity-50">
+                                {loadingDeliveryId === item.id ? "Inapakia taarifa..." : "Onyesha taarifa za delivery"}
+                              </button>
+                            )}
+                            <p className="mt-2 text-[10px] leading-4 text-[#8a8175]">Taarifa binafsi hufunguliwa kwa oda iliyolipiwa pekee; usizitumie nje ya utekelezaji wa oda.</p>
+                          </div>
+                        )}
                         {!["paid", "processing", "shipped"].includes(item.order?.status ?? "") ? (
                           <span className="text-xs text-[#8a8175]">{item.order?.status === "pending" ? "Subiri uthibitisho wa malipo" : "Hakuna hatua inayopatikana"}</span>
                         ) : item.status === "pending" ? (

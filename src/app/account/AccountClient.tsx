@@ -408,8 +408,8 @@ export default function AccountClient() {
                 ACCOUNT CENTER
               </div>
 
-              <h1 className="!text-white text-2xl font-black sm:text-3xl">
-                Karibu, <span className="!text-white" style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff", opacity: 1 }}>{firstName}</span>
+              <h1 className="!text-[#f5b942] text-2xl font-black sm:text-3xl">
+                Karibu, <span className="!text-[#f5b942]">{firstName}</span>
               </h1>
 
               <p className="mt-2 break-all text-sm text-[#d5cec3]">
@@ -606,7 +606,7 @@ export default function AccountClient() {
 
             <Link
               href={sellerHref}
-              className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-[#454039] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
+              className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
             >
               {sellerLabel}
               <ArrowRight size={17} />

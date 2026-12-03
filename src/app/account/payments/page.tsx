@@ -7,6 +7,16 @@ import { useAuth } from "@/components/shared/AuthProvider";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
+type RefundRow = {
+  id: string;
+  order_id: string;
+  provider_name: string;
+  provider_refund_reference: string;
+  amount: number | string;
+  currency: string;
+  verified_at: string;
+};
+
 type ReceiptRow = {
   id: string;
   receipt_number: string;
@@ -28,6 +38,7 @@ export default function AccountPaymentsPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
+  const [refunds, setRefunds] = useState<RefundRow[]>([]);
   const [receiptsLoading, setReceiptsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -39,15 +50,25 @@ export default function AccountPaymentsPage() {
     if (!user) return;
     let active = true;
     async function loadReceipts() {
-      const { data, error: queryError } = await supabase
-        .from("marketplace_payment_receipts")
-        .select("id, receipt_number, order_id, order_number, provider_name, payment_method, provider_transaction_reference, amount_paid, currency, paid_at")
-        .eq("buyer_id", user!.id)
-        .order("paid_at", { ascending: false })
-        .limit(100);
+      const [receiptResult, refundResult] = await Promise.all([
+        supabase
+          .from("marketplace_payment_receipts")
+          .select("id, receipt_number, order_id, order_number, provider_name, payment_method, provider_transaction_reference, amount_paid, currency, paid_at")
+          .eq("buyer_id", user!.id)
+          .order("paid_at", { ascending: false })
+          .limit(100),
+        supabase
+          .from("marketplace_refund_transactions")
+          .select("id, order_id, provider_name, provider_refund_reference, amount, currency, verified_at")
+          .eq("buyer_id", user!.id)
+          .order("verified_at", { ascending: false })
+          .limit(100),
+      ]);
       if (!active) return;
-      if (queryError) setError(queryError.message);
-      else setReceipts((data ?? []) as ReceiptRow[]);
+      if (receiptResult.error) setError(receiptResult.error.message);
+      else setReceipts((receiptResult.data ?? []) as ReceiptRow[]);
+      if (refundResult.error) setError(current => current || refundResult.error.message);
+      else setRefunds((refundResult.data ?? []) as RefundRow[]);
       setReceiptsLoading(false);
     }
     void loadReceipts();
@@ -90,6 +111,23 @@ export default function AccountPaymentsPage() {
                     <p className="font-black">{money(Number(receipt.amount_paid))}</p>
                     <Link href={`/account/payments/receipt/${receipt.id}`} className="rounded-xl bg-[#e79508] px-3 py-2 text-xs font-black text-white">VIEW RECEIPT</Link>
                   </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-5 rounded-3xl border border-[#eee5d8] bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="text-xl font-black">Verified refund confirmations</h2>
+          <p className="mt-1 text-sm text-[#777168]">Refund huonekana hapa baada ya uthibitisho wa provider. Ombi lililoidhinishwa pekee si refund iliyokamilika.</p>
+          {receiptsLoading ? <p className="mt-4 text-sm text-[#777168]">Inapakia...</p> : refunds.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-[#faf7f1] p-4 text-sm text-[#777168]">Bado hakuna refund iliyothibitishwa.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-[#eee8df]">
+              {refunds.map(refund => (
+                <article key={refund.id} className="flex flex-wrap justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                  <div><p className="font-bold">Order {refund.order_id}</p><p className="mt-1 text-xs text-[#827b72]">{refund.provider_name} • {refund.provider_refund_reference}</p><p className="mt-1 text-xs text-[#827b72]">{new Date(refund.verified_at).toLocaleString("sw-TZ")}</p></div>
+                  <p className="font-black text-emerald-700">{money(Number(refund.amount))}</p>
                 </article>
               ))}
             </div>

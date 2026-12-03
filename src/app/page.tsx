@@ -9,49 +9,20 @@ import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { useRouter } from "next/navigation";
 
-const categories = [
-  {
-    name: "Fashion",
-    description: "Mitindo na Mavazi",
-    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=90",
-  },
-  {
-    name: "Electronics",
-    description: "Elektroniki",
-    image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&q=90",
-  },
-  {
-    name: "Accessories",
-    description: "Vifaa na Mapambo",
-    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=700&q=90",
-  },
-  {
-    name: "Home & Living",
-    description: "Nyumbani",
-    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=90",
-  },
-  {
-    name: "Beauty",
-    description: "Urembo",
-    image: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=90",
-  },
-  {
-    name: "Shoes",
-    description: "Viatu",
-    image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=90",
-  },
-  {
-    name: "Watches",
-    description: "Saa",
-    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&q=90",
-  },
-  {
-    name: "Bags",
-    description: "Mabegi",
-    image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700&q=90",
-  },
-];
+const categoryImages: Record<string, string> = {
+  "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&q=85",
+  "Phones & Tablets": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85",
+  "Fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
+  "Shoes": "https://images.unsplash.com/photo-1542291026-7eec264f27ff?w=700&q=85",
+  "Bags & Accessories": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700&q=85",
+  "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
+  "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
+  "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
+  "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
+};
 
 type Product = {
   id: number;
@@ -136,6 +107,7 @@ export default function Home() {
   const { language } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const { itemCount } = useCart();
+  const router = useRouter();
   const sw = language === "sw";
 
   const [search, setSearch] = useState("");
@@ -161,7 +133,8 @@ export default function Home() {
           .eq("status", "active")
           .eq("moderation_status", "approved")
           .gt("stock", 0)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .limit(12);
 
         if (!isMounted) return;
 
@@ -522,9 +495,7 @@ export default function Home() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              document.getElementById("products")?.scrollIntoView({
-                behavior: "smooth",
-              });
+              router.push(`/shop?search=${encodeURIComponent(search.trim())}`);
             }}
             className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 rounded-2xl border border-[#ead8c3] bg-white p-3 shadow-[0_8px_30px_rgba(70,48,25,0.09)] sm:flex sm:min-h-[76px] sm:gap-3 sm:rounded-full sm:px-6 sm:py-3"
           >
@@ -584,18 +555,18 @@ export default function Home() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((category) => (
+          {PRODUCT_CATEGORIES.map((category) => (
             <a
-              href="#products"
-              key={category.name}
+              href={`/shop?category=${encodeURIComponent(category.value)}`}
+              key={category.value}
               className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
             >
               <div className="h-[140px] w-[48%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3]">
                 <div
                   className="h-full w-full bg-cover bg-center transition duration-500 group-hover:scale-110"
-                  style={{ backgroundImage: `url('${category.image}')` }}
+                  style={{ backgroundImage: `url('${categoryImages[category.value]}')` }}
                   role="img"
-                  aria-label={category.description}
+                  aria-label={category.swahili}
                 />
               </div>
 
@@ -669,7 +640,7 @@ export default function Home() {
           ) : (
             <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
               {filteredProducts.map((product) => (
-                <article key={product.id} className="group min-w-0">
+                <Link href={`/products/${product.id}`} key={product.id} className="group min-w-0 block">
                   <div className="relative block overflow-hidden rounded-xl bg-white">
                     <div className="aspect-[4/5] overflow-hidden">
                       <div
@@ -707,7 +678,7 @@ export default function Home() {
                       {product.stock ?? 0}
                     </p>
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
           )}

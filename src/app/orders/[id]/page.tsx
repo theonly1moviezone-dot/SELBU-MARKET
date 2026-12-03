@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/shared/AuthProvider";
 import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
+import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
 
 type OrderItem = {
   id: string;
@@ -532,6 +533,13 @@ export default function OrderDetailsPage() {
                     </p>
                   </div>
                 )}
+
+                <OrderItemRefundPanel
+                  orderItemId={item.id}
+                  itemStatus={item.status}
+                  orderStatus={order.status}
+                  estimatedAmount={Number(customerItemTotal)}
+                />
 
                 {/* ITEM HISTORY */}
                 <div className="border-t border-[#eee8df] pt-4">

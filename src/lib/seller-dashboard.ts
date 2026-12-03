@@ -54,6 +54,11 @@ export const SELLER_PAID_ORDER_STATUSES = new Set([
   "delivered",
 ]);
 
+export function isSellerSaleItem(item: Pick<SellerOrderItem, "status" | "order">) {
+  return SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? "") &&
+    !["cancelled", "expired", "refunded"].includes((item.status ?? "").toLowerCase());
+}
+
 export function sellerMoney(value: number) {
   return new Intl.NumberFormat("en-TZ", {
     style: "currency",

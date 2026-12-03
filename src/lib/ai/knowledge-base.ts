@@ -40,7 +40,7 @@ type KnowledgeRecord = {
   content: string;
 };
 
-export const SELBU_KNOWLEDGE_VERSION = "2026-12-03.1";
+export const SELBU_KNOWLEDGE_VERSION = "2026-12-03.2";
 export const SELBU_KNOWLEDGE_LAST_VERIFIED = "2026-12-03";
 
 const KNOWLEDGE: readonly KnowledgeRecord[] = [

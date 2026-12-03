@@ -572,10 +572,10 @@ export default function Home() {
 
               <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
                 <h3 className="text-[15px] font-semibold text-[#171614] sm:text-[16px]">
-                  {category.name}
+                  {category.swahili}
                 </h3>
                 <p className="mt-1 text-[12px] text-[#5d554c]">
-                  {category.description}
+                  {category.label}
                 </p>
                 <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">
                   →

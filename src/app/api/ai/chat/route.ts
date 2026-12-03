@@ -92,7 +92,9 @@ const STOP_WORDS = new Set([
   "una", "unaweza", "je", "mimi", "yangu", "zangu",
   "the", "and", "for", "with", "from", "this", "that",
   "what", "where", "how", "can", "you", "please",
-  "show", "me", "find", "get", "want", "need",
+  "show", "me", "find", "get", "want", "need", "bado", "ipo", "zipo", "upo",
+  "bidhaa", "product", "products", "bei", "price", "stock", "available",
+  "inapatikana", "tafuta", "search", "yake", "ya", "how", "much",
 ]);
 
 function extractSearchTerms(message: string): string[] {
@@ -254,6 +256,7 @@ export async function POST(request: Request) {
       }
     }
 
+    const hasCartPayload = Array.isArray(body?.cartItems);
     const cartItems = parseCartItems(body?.cartItems);
     const searchTerms = extractSearchTerms(message);
 
@@ -329,6 +332,8 @@ export async function POST(request: Request) {
       );
     }
 
+    } else if (isProductQuestion(message)) {
+      contextSections.push("PRODUCT SEARCH: Mtumiaji hajataja jina, model au category mahsusi ya bidhaa. Muulize ataje jina/model/category kabla ya kutafuta.");
     }
 
     // 2. CART: trust product IDs and quantities only.
@@ -413,7 +418,7 @@ export async function POST(request: Request) {
           )}`
         );
       }
-    } else {
+    } else if (hasCartPayload) {
       contextSections.push(
         "CUSTOMER CART: Cart iliyotumwa haina bidhaa zilizothibitishwa."
       );
@@ -423,7 +428,7 @@ export async function POST(request: Request) {
     if (authenticatedUser) {
       const userId = authenticatedUser.id;
 
-      if (isMarketplaceAdmin) {
+      // Seller inventory is private and is retrieved only for the verified owner.\n      if (isSellerInventoryQuestion(message)) {\n        if (!isApprovedSeller) {\n          contextSections.push("SELLER INVENTORY: Akaunti hii haina approved seller role iliyothibitishwa.");\n        } else {\n          const { data: ownProducts, error: inventoryError } = await supabase\n            .from("products")\n            .select("id, name, category, price, stock, status, moderation_status, is_active, archived_at, created_at")\n            .eq("seller_id", userId)\n            .order("created_at", { ascending: false })\n            .limit(20);\n          if (inventoryError) {\n            console.error("SELBU SELLER INVENTORY ERROR:", inventoryError.message);\n            contextSections.push("SELLER INVENTORY: Taarifa za bidhaa zako hazikuweza kuthibitishwa kwa sasa.");\n          } else {\n            contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS (private owner-only data):\n" + JSON.stringify(ownProducts ?? [], null, 2));\n          }\n        }\n      }\n      if (isMarketplaceAdmin) {
         contextSections.push("AUTHORIZATION: Marketplace administrator role was verified server-side. This AI chat has no administrative action tools and must not perform administrative operations or reveal internal-only information.");
       }
 

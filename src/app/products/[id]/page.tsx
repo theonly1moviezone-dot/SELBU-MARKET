@@ -19,7 +19,6 @@ type Product = {
   image_url: string | null;
   stock: number;
   created_at: string;
-  seller_id: string | null;
 };
 
 const money = (amount: number) => `TSh ${getCustomerPrice(amount).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
@@ -44,7 +43,7 @@ export default function ProductDetailsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("products")
-        .select("id, name, description, price, category, image_url, stock, created_at, seller_id")
+        .select("id, name, description, price, category, image_url, stock, created_at")
         .eq("id", productId)
         .eq("is_active", true)
         .eq("status", "active")
@@ -55,10 +54,8 @@ export default function ProductDetailsPage() {
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
       else {
         setProduct(data as Product);
-        if (data.seller_id) {
-          const premiumResult = await supabase.rpc("get_active_premium_seller_ids", { p_seller_ids: [data.seller_id] });
-          if (active && !premiumResult.error) setPremiumSeller((premiumResult.data ?? []).includes(data.seller_id));
-        }
+        const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] });
+        if (active && !premiumResult.error) setPremiumSeller(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).some((row) => row.product_id === data.id && row.is_premium));
       }
       setLoading(false);
     }

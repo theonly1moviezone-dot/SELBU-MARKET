@@ -615,10 +615,25 @@ BEGIN
         AND oi.product_id = p.id
         AND oi.status IN ('pending', 'processing');
 
-      UPDATE public.order_items
-      SET status = 'refunded'
-      WHERE order_id = v_payment.order_id
-        AND status IN ('pending', 'processing', 'shipped', 'delivered');
+      WITH items_to_update AS (
+        SELECT id, status AS old_status
+        FROM public.order_items
+        WHERE order_id = v_payment.order_id
+          AND status IN ('pending', 'processing', 'shipped', 'delivered')
+      ),
+      updated_items AS (
+        UPDATE public.order_items oi
+        SET status = 'refunded'
+        FROM items_to_update pending
+        WHERE oi.id = pending.id
+        RETURNING oi.id, pending.old_status
+      )
+      INSERT INTO public.order_status_history (
+        order_item_id, old_status, new_status, changed_by, note
+      )
+      SELECT id, old_status, 'refunded', NULL,
+        'Refund kamili imethibitishwa na payment provider. Reference: ' || trim(p_provider_refund_reference)
+      FROM updated_items;
     END IF;
 
     WITH requests_to_update AS (

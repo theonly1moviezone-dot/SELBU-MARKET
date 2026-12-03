@@ -537,6 +537,7 @@ SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
+  v_candidate record;
   v_request record;
   v_payment record;
   v_wallet record;
@@ -548,23 +549,38 @@ DECLARE
   v_delivered_items integer;
   v_processed integer := 0;
 BEGIN
-  FOR v_request IN
-    SELECT *
+  FOR v_candidate IN
+    SELECT id, order_item_id
     FROM public.order_item_refund_requests
     WHERE request_status = 'countdown_active'
       AND auto_process_at <= now()
     ORDER BY auto_process_at, created_at
-    FOR UPDATE SKIP LOCKED
   LOOP
-    -- Lock the item before the payment row, matching buyer submission lock order
-    -- and avoiding item/payment deadlocks under concurrent refund requests.
+    -- Lock item first, then its request, then its payment. This matches buyer
+    -- receipt/submission lock order and lets concurrent workers skip busy items.
     SELECT status
     INTO v_old_item_status
     FROM public.order_items
-    WHERE id = v_request.order_item_id
+    WHERE id = v_candidate.order_item_id
+    FOR UPDATE SKIP LOCKED;
+
+    IF NOT FOUND THEN
+      CONTINUE;
+    END IF;
+
+    SELECT *
+    INTO v_request
+    FROM public.order_item_refund_requests
+    WHERE id = v_candidate.id
+      AND request_status = 'countdown_active'
+      AND auto_process_at <= now()
     FOR UPDATE;
 
-    IF NOT FOUND OR v_old_item_status = 'delivered' THEN
+    IF NOT FOUND THEN
+      CONTINUE;
+    END IF;
+
+    IF v_old_item_status = 'delivered' THEN
       UPDATE public.order_item_refund_requests
       SET request_status = 'return_review_required',
           auto_process_at = NULL,

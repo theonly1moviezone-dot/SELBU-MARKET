@@ -279,9 +279,9 @@ BEGIN
     v_receipt_number, v_transaction_id, v_order.id, v_order.buyer_id,
     COALESCE(v_user.raw_user_meta_data->>'full_name', v_user.raw_user_meta_data->>'name'),
     v_user.email,
-    CASE WHEN v_order.delivery_phone IS NULL OR length(regexp_replace(v_order.delivery_phone, '\\D', '', 'g')) < 4
+    CASE WHEN v_order.delivery_phone IS NULL OR length(regexp_replace(v_order.delivery_phone, '[^0-9]', '', 'g')) < 4
       THEN NULL
-      ELSE '••••' || right(regexp_replace(v_order.delivery_phone, '\\D', '', 'g'), 4)
+      ELSE '••••' || right(regexp_replace(v_order.delivery_phone, '[^0-9]', '', 'g'), 4)
     END,
     v_order.order_number, trim(p_provider_name), trim(p_payment_method),
     trim(p_provider_transaction_reference), p_amount, p_verified_at, v_items
@@ -359,7 +359,7 @@ BEGIN
   FROM public.order_items
   WHERE order_id = v_order.id;
 
-  IF v_delivered = v_total AND v_total > 0 THEN
+  IF (v_order.status = 'delivered' OR v_delivered > 0) AND v_total > 0 THEN
     v_stage := 'delivered';
     v_status := 'return_refund_required';
     v_decision_reason := 'Bidhaa tayari zimepokelewa. Tumia mchakato wa return/refund au report a problem.';
@@ -576,12 +576,28 @@ BEGIN
     WHERE id = v_payment.order_id
       AND status IN ('paid', 'processing', 'shipped', 'delivered', 'cancelled');
 
+    IF FOUND THEN
+      -- Release reserved inventory only for lines that had not entered dispatch.
+      -- Goods already shipped or delivered are never restocked automatically.
+      UPDATE public.products p
+      SET stock = p.stock + oi.quantity
+      FROM public.order_items oi
+      WHERE oi.order_id = v_payment.order_id
+        AND oi.product_id = p.id
+        AND oi.status IN ('pending', 'processing');
+
+      UPDATE public.order_items
+      SET status = 'refunded'
+      WHERE order_id = v_payment.order_id
+        AND status IN ('pending', 'processing', 'shipped', 'delivered');
+    END IF;
+
     UPDATE public.order_cancellation_requests
     SET request_status = 'refunded', updated_at = now()
     WHERE order_id = v_payment.order_id
       AND request_status IN (
         'auto_approved_refund_pending', 'under_review',
-        'approved_refund_pending', 'refund_processing'
+        'approved_refund_pending', 'refund_processing', 'return_refund_required'
       );
 
     INSERT INTO public.order_cancellation_request_history (

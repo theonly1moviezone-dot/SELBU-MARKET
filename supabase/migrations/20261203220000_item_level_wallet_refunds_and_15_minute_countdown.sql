@@ -279,28 +279,33 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public', 'pg_temp'
 AS $function$
+DECLARE
+  v_refund record;
 BEGIN
   -- If buyer confirms receipt during the countdown, stop the automatic refund
   -- and route the request into return review instead.
   IF NEW.status = 'delivered' AND OLD.status = 'shipped' THEN
-    UPDATE public.order_item_refund_requests
-    SET request_status = 'return_review_required',
-        auto_process_at = NULL,
-        updated_at = now()
-    WHERE order_item_id = NEW.id
-      AND request_status IN ('countdown_active', 'mobile_money_pending_provider');
+    FOR v_refund IN
+      SELECT id, request_status
+      FROM public.order_item_refund_requests
+      WHERE order_item_id = NEW.id
+        AND request_status IN ('countdown_active', 'mobile_money_pending_provider')
+      FOR UPDATE
+    LOOP
+      UPDATE public.order_item_refund_requests
+      SET request_status = 'return_review_required',
+          auto_process_at = NULL,
+          updated_at = now()
+      WHERE id = v_refund.id;
 
-    IF FOUND THEN
       INSERT INTO public.order_item_refund_request_history (
         request_id, actor_id, old_status, new_status, note
       )
-      SELECT id, NULL, 'countdown_active', 'return_review_required',
-        'Buyer amethibitisha kupokea bidhaa wakati refund countdown ilikuwa inaendelea. Automatic refund imesimamishwa; return review inahitajika.'
-      FROM public.order_item_refund_requests
-      WHERE order_item_id = NEW.id
-        AND request_status = 'return_review_required'
-        AND updated_at >= now() - interval '2 seconds';
-    END IF;
+      VALUES (
+        v_refund.id, NULL, v_refund.request_status, 'return_review_required',
+        'Buyer amethibitisha kupokea bidhaa wakati refund countdown/provider processing ilikuwa inaendelea. Automatic refund imesimamishwa; return review inahitajika.'
+      );
+    END LOOP;
 
     RETURN NEW;
   END IF;

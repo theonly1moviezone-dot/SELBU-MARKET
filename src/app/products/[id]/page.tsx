@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -73,8 +74,8 @@ export default function ProductDetailsPage() {
       <div className="mx-auto max-w-6xl">
         <Link href={`/shop?category=${encodeURIComponent(product.category ?? "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"><ArrowLeft size={17} /> Rudi kwenye bidhaa</Link>
         <div className="mt-6 grid gap-8 rounded-3xl border border-[#e9e1d4] bg-white p-5 shadow-sm md:grid-cols-2 md:p-8">
-          <div className="aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
-            {product.image_url ? <img src={product.image_url} alt={product.name} className="h-full w-full object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
+          <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
+            {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
           </div>
           <div className="flex flex-col">
             <p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>

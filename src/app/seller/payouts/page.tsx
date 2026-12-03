@@ -85,6 +85,10 @@ export default function SellerPayoutsPage() {
         </div>
         <p className="mt-4 text-2xl font-black">{loading ? "..." : sellerMoney(awaitingReviewTotal)}</p>
         <p className="mt-1 text-xs leading-5 text-[#827b72]">Jumla ya net amount inayosubiri ukaguzi wa kifedha. Hii si salio linaloweza kutolewa wala uthibitisho wa fedha kupatikana.</p>
+        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-bold text-red-900">Payout zilizosimamishwa</p><p className="text-lg font-black text-red-900">{loading ? "..." : sellerMoney(onHoldTotal)}</p></div>
+          <p className="mt-1 text-xs leading-5 text-red-800">{loading ? "..." : onHold.length + " bidhaa"} zimesimamishwa kutokana na ombi linalohitaji kushughulikiwa. Hizi si fedha zilizolipwa.</p>
+        </div>
 
         {loading ? (
           <p className="mt-5 text-sm text-[#777168]">Inapakia taarifa...</p>

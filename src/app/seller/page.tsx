@@ -78,7 +78,7 @@ function StatCard({
   trendText?: string;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[#eee8df] bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f1c67c] hover:shadow-[0_12px_30px_rgba(40,30,10,0.06)] sm:p-6">
+    <div className="relative overflow-hidden rounded-2xl border border-[#eee8df] bg-white p-5 sm:p-6">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-[#827b72]">{title}</p>
@@ -220,7 +220,7 @@ export default function SellerDashboard() {
           </div>
 
           {/* SELLER MINI PROFILE */}
-          <div className="mx-4 mt-5 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.04] p-3">
+          <Link href="/seller/settings" className="mx-4 mt-5 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.04] p-3 transition hover:bg-white/[0.07]">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e79508]/15 text-[#e79508]">
               <Store size={19} />
             </div>
@@ -231,7 +231,7 @@ export default function SellerDashboard() {
               <p className="mt-1 text-xs text-white/40">Seller account</p>
             </div>
             <ChevronDown size={15} className="text-white/40" />
-          </div>
+          </Link>
 
           <div className="px-5 pb-2 pt-7 text-[10px] font-bold uppercase tracking-[1.8px] text-white/35">
             Workspace
@@ -375,6 +375,7 @@ export default function SellerDashboard() {
 
           {/* CONTENT */}
           <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-6 lg:p-8">
+            {loadError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Imeshindikana kupakia baadhi ya taarifa za dashboard: {loadError}</div>}
             {/* WELCOME */}
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>

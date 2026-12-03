@@ -2,7 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import { fetchSellerOrderItems, sellerMoney, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
 import {
   LayoutDashboard,
   Package,
@@ -25,7 +28,6 @@ import {
   Boxes,
   TrendingUp,
   CalendarDays,
-  MoreHorizontal,
   Sparkles,
   CreditCard,
   ArrowRight,
@@ -45,64 +47,17 @@ const menuItems = [
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
 ];
 
-const demoOrders = [
-  {
-    id: "#CM-2048",
-    product: "Premium Sneakers",
-    category: "Fashion",
-    price: "TSh 89,000",
-    status: "Processing",
-    date: "Today, 10:42 AM",
-    color: "bg-[#f5eee4]",
-    emoji: "👟",
-  },
-  {
-    id: "#CM-2047",
-    product: "Classic Leather Bag",
-    category: "Accessories",
-    price: "TSh 120,000",
-    status: "Shipped",
-    date: "Yesterday, 4:18 PM",
-    color: "bg-[#f4e9e2]",
-    emoji: "👜",
-  },
-  {
-    id: "#CM-2046",
-    product: "Smart Watch Series",
-    category: "Electronics",
-    price: "TSh 220,000",
-    status: "Delivered",
-    date: "Nov 26, 1:32 PM",
-    color: "bg-[#eaf0ed]",
-    emoji: "⌚",
-  },
-];
+type SellerNotification = { id: string; title: string; message: string; is_read: boolean; created_at: string; };
+function displayStatus(status: string) {
+  const labels: Record<string, string> = { pending: "Pending", paid: "Paid", processing: "Processing", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", expired: "Expired", refunded: "Refunded" };
+  return labels[status.toLowerCase()] ?? status;
+}
 
 function StatusBadge({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    Processing: "bg-amber-50 text-amber-700 ring-amber-200",
-    Shipped: "bg-blue-50 text-blue-700 ring-blue-200",
-    Delivered: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-    Pending: "bg-orange-50 text-orange-700 ring-orange-200",
-  };
-
-  const Icon =
-    status === "Delivered"
-      ? CheckCircle2
-      : status === "Shipped"
-        ? Truck
-        : Clock;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${
-        styles[status] || styles.Pending
-      }`}
-    >
-      <Icon size={12} />
-      {status}
-    </span>
-  );
+  const normalized = status.toLowerCase();
+  const styles: Record<string, string> = { processing: "bg-amber-50 text-amber-700 ring-amber-200", shipped: "bg-blue-50 text-blue-700 ring-blue-200", delivered: "bg-emerald-50 text-emerald-700 ring-emerald-200", pending: "bg-orange-50 text-orange-700 ring-orange-200", paid: "bg-emerald-50 text-emerald-700 ring-emerald-200", cancelled: "bg-red-50 text-red-700 ring-red-200", expired: "bg-gray-100 text-gray-700 ring-gray-200", refunded: "bg-violet-50 text-violet-700 ring-violet-200" };
+  const Icon = normalized === "delivered" ? CheckCircle2 : normalized === "shipped" ? Truck : Clock;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${styles[normalized] || styles.pending}`}><Icon size={12} />{displayStatus(status)}</span>;
 }
 
 function StatCard({
@@ -159,119 +114,86 @@ function StatCard({
   );
 }
 
-function SalesChart({ period }: { period: string }) {
-  const chartValues: Record<string, number[]> = {
-    "7D": [30, 55, 43, 75, 62, 86, 70],
-    "30D": [25, 35, 29, 49, 43, 61, 54, 77, 65, 90],
-    "90D": [20, 40, 32, 55, 47, 70, 62, 84, 75, 95],
-    "1Y": [25, 32, 45, 38, 55, 64, 50, 73, 65, 90, 80, 98],
-  };
-
-  const values = chartValues[period] || chartValues["30D"];
-
-  const points = values
-    .map((value, index) => {
-      const x = 40 + (index * 700) / (values.length - 1);
-      const y = 190 - value * 1.6;
-      return `${x},${y}`;
-    })
-    .join(" ");
-
-  const first = points.split(" ")[0];
-
-  return (
-    <div className="mt-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-2xl font-bold text-[#24211d]">TSh 0</p>
-          <p className="mt-1 text-xs text-[#969087]">
-            Total sales for selected period
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-[#827b72]">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e79508]" />
-          Sales
-        </div>
-      </div>
-
-      <div className="overflow-hidden">
-        <svg
-          viewBox="0 0 780 230"
-          className="w-full"
-          preserveAspectRatio="none"
-        >
-          {[30, 70, 110, 150, 190].map((y) => (
-            <line
-              key={y}
-              x1="40"
-              y1={y}
-              x2="740"
-              y2={y}
-              stroke="#f0ece6"
-              strokeDasharray="4 5"
-            />
-          ))}
-
-          <defs>
-            <linearGradient id="premiumArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#e79508" stopOpacity=".2" />
-              <stop offset="100%" stopColor="#e79508" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          <polygon
-            points={`${first} ${points} 740,210 40,210`}
-            fill="url(#premiumArea)"
-          />
-
-          <polyline
-            points={points}
-            fill="none"
-            stroke="#e79508"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {values.map((value, index) => {
-            const x = 40 + (index * 700) / (values.length - 1);
-            const y = 190 - value * 1.6;
-
-            return (
-              <circle
-                key={index}
-                cx={x}
-                cy={y}
-                r="4"
-                fill="#e79508"
-                stroke="#ffffff"
-                strokeWidth="2"
-              />
-            );
-          })}
-
-          <text x="40" y="225" fontSize="11" fill="#969087">
-            Start
-          </text>
-          <text x="370" y="225" fontSize="11" fill="#969087">
-            Mid-period
-          </text>
-          <text x="700" y="225" fontSize="11" fill="#969087">
-            Today
-          </text>
-        </svg>
-      </div>
-    </div>
-  );
+function SalesChart({ period, items }: { period: string; items: SellerOrderItem[] }) {
+  const days = period === "7D" ? 7 : period === "30D" ? 30 : period === "90D" ? 90 : 365;
+  const bucketCount = period === "7D" ? 7 : period === "30D" ? 10 : 12;
+  const now = new Date(); const start = new Date(now); start.setDate(start.getDate() - days + 1);
+  const buckets = new Array(bucketCount).fill(0) as number[];
+  for (const item of items) {
+    if (!SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? "")) continue;
+    const date = new Date(item.created_at); if (Number.isNaN(date.getTime()) || date < start || date > now) continue;
+    const index = period === "1Y" ? Math.min(11, Math.max(0, (date.getFullYear() - start.getFullYear()) * 12 + date.getMonth() - start.getMonth())) : Math.min(bucketCount - 1, Math.max(0, Math.floor((Math.floor((date.getTime() - start.getTime()) / 86400000) / days) * bucketCount)));
+    buckets[index] += Number(item.seller_amount ?? 0);
+  }
+  const maximum = Math.max(1, ...buckets); const values = buckets.map(value => Math.round(value / maximum * 95));
+  const points = values.map((value,index) => `${40+(index*700)/Math.max(1,values.length-1)},${190-value*1.6}`).join(" ");
+  const first = points.split(" ")[0]; const total = buckets.reduce((sum,value)=>sum+value,0);
+  return <div className="mt-6"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-2xl font-bold text-[#24211d]">{sellerMoney(total)}</p><p className="mt-1 text-xs text-[#969087]">Thamani ya oda zilizolipiwa katika kipindi hiki</p></div><div className="flex items-center gap-2 text-xs text-[#827b72]"><span className="h-2.5 w-2.5 rounded-full bg-[#e79508]" />Sales</div></div><div className="overflow-hidden"><svg viewBox="0 0 780 230" className="w-full" preserveAspectRatio="none">{[30,70,110,150,190].map(y=><line key={y} x1="40" y1={y} x2="740" y2={y} stroke="#f0ece6" strokeDasharray="4 5" />)}<defs><linearGradient id="premiumArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#e79508" stopOpacity=".2" /><stop offset="100%" stopColor="#e79508" stopOpacity="0" /></linearGradient></defs>{total>0&&<polygon points={`${first} ${points} 740,210 40,210`} fill="url(#premiumArea)" />}{total>0&&<polyline points={points} fill="none" stroke="#e79508" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}{total>0&&values.map((value,index)=><circle key={index} cx={40+(index*700)/Math.max(1,values.length-1)} cy={190-value*1.6} r="4" fill="#e79508" stroke="#fff" strokeWidth="2" />)}<text x="40" y="225" fontSize="11" fill="#969087">Start</text><text x="370" y="225" fontSize="11" fill="#969087">Mid-period</text><text x="700" y="225" fontSize="11" fill="#969087">Today</text></svg>{total===0&&<p className="pb-3 text-center text-xs text-[#969087]">Hakuna mauzo yaliyolipiwa katika kipindi hiki.</p>}</div></div>;
 }
 
 export default function SellerDashboard() {
+  const router = useRouter();
   const [activeMenu, setActiveMenu] = useState("Dashboard");
   const [period, setPeriod] = useState("30D");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-
+  const [searchTerm, setSearchTerm] = useState("");
+  const [orderItems, setOrderItems] = useState<SellerOrderItem[]>([]);
+  const [productCount, setProductCount] = useState(0);
+  const [activeProductCount, setActiveProductCount] = useState(0);
+  const [notifications, setNotifications] = useState<SellerNotification[]>([]);
+  const [sellerBusinessName, setSellerBusinessName] = useState("");
+  const [sellerDisplayName, setSellerDisplayName] = useState("Seller");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function loadDashboard() {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!user) { router.replace("/login"); return; }
+        const [productsResult, orderRows, notificationResult, applicationResult] = await Promise.all([
+          supabase.from("products").select("id, is_active, status, moderation_status, stock").eq("seller_id", user.id),
+          fetchSellerOrderItems(user.id),
+          supabase.from("notifications").select("id, title, message, is_read, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5),
+          supabase.from("seller_applications").select("business_name").eq("user_id", user.id).maybeSingle(),
+        ]);
+        if (productsResult.error) throw productsResult.error;
+        if (!active) return;
+        const products = productsResult.data ?? [];
+        setProductCount(products.length);
+        setActiveProductCount(products.filter(product => product.is_active === true && product.status === "active" && product.moderation_status === "approved" && Number(product.stock ?? 0) > 0).length);
+        setOrderItems(orderRows);
+        if (notificationResult.error) console.error("Seller notifications could not load:", notificationResult.error.message);
+        else setNotifications((notificationResult.data ?? []) as SellerNotification[]);
+        if (applicationResult.error) console.error("Seller profile could not load:", applicationResult.error.message);
+        else setSellerBusinessName(applicationResult.data?.business_name ?? "");
+        const fullName = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim();
+        if (fullName) setSellerDisplayName(fullName.split(/\s+/)[0]);
+      } catch (cause) {
+        if (active) setLoadError(cause instanceof Error ? cause.message : "Imeshindikana kupakia taarifa za dashboard.");
+      } finally { if (active) setLoading(false); }
+    }
+    void loadDashboard();
+    return () => { active = false; };
+  }, [router]);
+  const paidItems = orderItems.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const deliveredEarnings = orderItems.filter(item => item.status === "delivered").reduce((sum,item)=>sum+Number(item.seller_amount??0),0);
+  const orderCount = new Set(paidItems.map(item=>item.order_id)).size;
+  const completedCount = orderItems.filter(item=>item.status==="delivered").length;
+  const averageOrder = orderCount>0 ? paidItems.reduce((sum,item)=>sum+Number(item.seller_amount??0),0)/orderCount : 0;
+  const recentOrders = orderItems.slice(0,5);
+  const unreadNotifications = notifications.filter(item=>!item.is_read).length;
+  function submitDashboardSearch(event: React.KeyboardEvent<HTMLInputElement>) {
+    if(event.key!=="Enter"||!searchTerm.trim()) return;
+    const query=searchTerm.trim().toLowerCase();
+    const aliases: Record<string,string>={product:"/seller/products",bidhaa:"/seller/products",order:"/seller/orders",oda:"/seller/orders",sales:"/seller/sales",earnings:"/seller/sales",mapato:"/seller/sales",delivery:"/seller/delivery",usafirishaji:"/seller/delivery",analytics:"/seller/analytics",takwimu:"/seller/analytics",payout:"/seller/payouts",malipo:"/seller/payouts",settings:"/seller/settings",profile:"/seller/settings",wasifu:"/seller/settings"};
+    const match=Object.entries(aliases).find(([key])=>query.includes(key));
+    const menuMatch=menuItems.find(item=>item.name.toLowerCase().includes(query));
+    const destination=match?.[1]??menuMatch?.href;
+    if(destination) router.push(destination);
+  }
   return (
     <main className="min-h-screen bg-[#f7f7f5] text-[#24211d]">
       <div className="flex min-h-screen">
@@ -304,7 +226,7 @@ export default function SellerDashboard() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">
-                My Business
+                {sellerBusinessName || "My Business"}
               </p>
               <p className="mt-1 text-xs text-white/40">Seller account</p>
             </div>
@@ -342,17 +264,7 @@ export default function SellerDashboard() {
                   />
                   <span className="flex-1">{item.name}</span>
 
-                  {item.name === "Orders" && (
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] ${
-                        active
-                          ? "bg-[#211f1c]/15 text-[#211f1c]"
-                          : "bg-white/10 text-white/70"
-                      }`}
-                    >
-                      0
-                    </span>
-                  )}
+                  {item.name === "Orders" && <span className={`rounded-md px-1.5 py-0.5 text-[10px] ${active ? "bg-[#211f1c]/15 text-[#211f1c]" : "bg-white/10 text-white/70"}`}>{loading ? "…" : orderCount}</span>}
 
                   {active && <ChevronRight size={15} />}
                 </Link>
@@ -370,7 +282,7 @@ export default function SellerDashboard() {
               Need assistance managing your business?
             </p>
             <Link
-              href="/help"
+              href="/account/support"
               className="mt-3 flex items-center gap-1 text-xs font-semibold text-white/80 transition hover:text-[#e79508]"
             >
               Visit Help Center <ArrowRight size={13} />
@@ -416,7 +328,10 @@ export default function SellerDashboard() {
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#99938a]"
               />
               <input
-                placeholder="Search anything..."
+                placeholder="Search dashboard sections..."
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                onKeyDown={submitDashboardSearch}
                 className="h-10 w-full rounded-xl border border-[#ece9e3] bg-[#f9f9f7] pl-10 pr-4 text-sm outline-none transition focus:border-[#e79508] focus:bg-white focus:ring-2 focus:ring-[#e79508]/10"
               />
               <span className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-[#e6e2dc] px-1.5 py-0.5 text-[10px] text-[#aaa39a] xl:block">
@@ -432,15 +347,13 @@ export default function SellerDashboard() {
                 aria-label="Notifications"
               >
                 <Bell size={19} />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-[#e79508]" />
+                {unreadNotifications > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-[#e79508]" />}
               </button>
 
               {notificationsOpen && (
                 <div className="absolute right-0 top-12 z-50 w-[290px] rounded-2xl border border-[#eee8df] bg-white p-4 shadow-xl">
                   <h3 className="font-bold">Notifications</h3>
-                  <p className="mt-3 text-sm text-[#827b72]">
-                    You&apos;re all caught up. New order notifications will appear here.
-                  </p>
+                  {notifications.length === 0 ? <p className="mt-3 text-sm text-[#827b72]">Hakuna taarifa mpya zilizopatikana.</p> : <div className="mt-3 max-h-72 space-y-3 overflow-y-auto">{notifications.map(item => <div key={item.id} className="border-t border-[#f0ede8] pt-3"><p className="text-sm font-semibold text-[#24211d]">{item.title}</p><p className="mt-1 text-xs leading-5 text-[#827b72]">{item.message}</p><p className="mt-1 text-[10px] text-[#aaa39a]">{new Date(item.created_at).toLocaleString("sw-TZ")}</p></div>)}</div>}
                 </div>
               )}
             </div>
@@ -448,7 +361,7 @@ export default function SellerDashboard() {
             <div className="hidden h-8 w-px bg-[#eae8e2] sm:block" />
 
             {/* PROFILE */}
-            <button className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-[#f5f2ed]">
+            <Link href="/seller/settings" className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-[#f5f2ed]">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5e6cd] text-[#a46b12]">
                 <Store size={17} />
               </div>
@@ -457,7 +370,7 @@ export default function SellerDashboard() {
                 <p className="mt-0.5 text-[10px] text-[#99938a]">My Store</p>
               </div>
               <ChevronDown size={15} className="hidden text-[#99938a] sm:block" />
-            </button>
+            </Link>
           </header>
 
           {/* CONTENT */}
@@ -470,7 +383,7 @@ export default function SellerDashboard() {
                   Seller Overview
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight sm:text-[30px]">
-                  Welcome back, Seller
+                  Welcome back, {sellerDisplayName}
                   <span className="ml-2">👋</span>
                 </h1>
                 <p className="mt-2 text-sm text-[#827b72]">
@@ -489,43 +402,13 @@ export default function SellerDashboard() {
 
             {/* STATS */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                title="Your Earnings"
-                value="TSh 0"
-                subtitle="From completed orders"
-                icon={CircleDollarSign}
-                color="bg-emerald-50 text-emerald-700"
-                trend="0%"
-                trendText="vs last period"
-              />
+              <StatCard title="Delivered Earnings" value={loading ? "..." : sellerMoney(deliveredEarnings)} subtitle="Bidhaa ambazo mnunuzi amethibitisha kupokea" icon={CircleDollarSign} color="bg-emerald-50 text-emerald-700" />
 
-              <StatCard
-                title="Total Orders"
-                value="0"
-                subtitle="Orders received"
-                icon={ShoppingBag}
-                color="bg-blue-50 text-blue-700"
-                trend="0%"
-                trendText="vs last period"
-              />
+              <StatCard title="Paid Orders" value={loading ? "..." : String(orderCount)} subtitle="Oda zenye malipo yaliyothibitishwa" icon={ShoppingBag} color="bg-blue-50 text-blue-700" />
 
-              <StatCard
-                title="Products Posted"
-                value="0"
-                subtitle="Active listings"
-                icon={Boxes}
-                color="bg-amber-50 text-amber-700"
-                trend="0%"
-                trendText="vs last period"
-              />
+              <StatCard title="Products Posted" value={loading ? "..." : String(productCount)} subtitle={loading ? "Inapakia bidhaa" : `${activeProductCount} live listings`} icon={Boxes} color="bg-amber-50 text-amber-700" />
 
-              <StatCard
-                title="Pending Payout"
-                value="TSh 0"
-                subtitle="Awaiting settlement"
-                icon={Wallet}
-                color="bg-violet-50 text-violet-700"
-              />
+              <StatCard title="Payout Status" value="Not connected" subtitle="Payment provider haijaunganishwa" icon={Wallet} color="bg-violet-50 text-violet-700" />
             </div>
 
             {/* ANALYTICS */}
@@ -557,20 +440,20 @@ export default function SellerDashboard() {
                   </div>
                 </div>
 
-                <SalesChart period={period} />
+                <SalesChart period={period} items={orderItems} />
 
                 <div className="mt-4 flex flex-wrap gap-5 border-t border-[#f0ede8] pt-4">
                   <div>
                     <p className="text-[11px] text-[#99938a]">Orders</p>
-                    <p className="mt-1 text-sm font-bold">0</p>
+                    <p className="mt-1 text-sm font-bold">{loading ? "..." : orderCount}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-[#99938a]">Average Order</p>
-                    <p className="mt-1 text-sm font-bold">TSh 0</p>
+                    <p className="mt-1 text-sm font-bold">{loading ? "..." : sellerMoney(averageOrder)}</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-[#99938a]">Completed Sales</p>
-                    <p className="mt-1 text-sm font-bold">0</p>
+                    <p className="mt-1 text-sm font-bold">{loading ? "..." : completedCount}</p>
                   </div>
                 </div>
               </div>
@@ -671,64 +554,21 @@ export default function SellerDashboard() {
                     </thead>
 
                     <tbody>
-                      {demoOrders.map((order) => (
-                        <tr
-                          key={order.id}
-                          className="border-t border-[#f1eee9] transition hover:bg-[#fcfbf9]"
-                        >
-                          <td className="px-5 py-4">
-                            <span className="text-xs font-semibold text-[#a66c09]">
-                              {order.id}
-                            </span>
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${order.color} text-xl`}
-                              >
-                                {order.emoji}
-                              </div>
-                              <div>
-                                <p className="text-xs font-semibold text-[#24211d]">
-                                  {order.product}
-                                </p>
-                                <p className="mt-1 text-[10px] text-[#99938a]">
-                                  {order.category}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-4 text-xs font-semibold">
-                            {order.price}
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <StatusBadge status={order.status} />
-                          </td>
-
-                          <td className="px-4 py-4 text-[10px] text-[#99938a]">
-                            {order.date}
-                          </td>
-
-                          <td className="px-4 py-4">
-                            <button
-                              className="rounded-lg p-1.5 text-[#99938a] hover:bg-[#f5f2ed] hover:text-[#24211d]"
-                              aria-label="Order options"
-                            >
-                              <MoreHorizontal size={17} />
-                            </button>
-                          </td>
+                      {loading ? <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-[#99938a]">Inapakia oda zako...</td></tr> : loadError ? <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-red-600">Imeshindikana kupakia oda.</td></tr> : recentOrders.length===0 ? <tr><td colSpan={6} className="px-5 py-10 text-center text-sm text-[#99938a]">Bado hujapokea oda. Oda halisi zitaonekana hapa.</td></tr> : recentOrders.map(order => (
+                        <tr key={order.id} className="border-t border-[#f1eee9] transition hover:bg-[#fcfbf9]">
+                          <td className="px-5 py-4"><span className="text-xs font-semibold text-[#a66c09]">{order.order?.order_number || "—"}</span></td>
+                          <td className="px-4 py-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f5eee4] text-[#a66c09]"><Package size={18} /></div><div><p className="text-xs font-semibold text-[#24211d]">{order.product_name}</p><p className="mt-1 text-[10px] text-[#99938a]">Qty: {order.quantity}</p></div></div></td>
+                          <td className="px-4 py-4 text-xs font-semibold">{sellerMoney(Number(order.seller_amount ?? 0))}</td>
+                          <td className="px-4 py-4"><StatusBadge status={order.status || order.order?.status || "pending"} /></td>
+                          <td className="px-4 py-4 text-[10px] text-[#99938a]">{new Date(order.created_at).toLocaleDateString("sw-TZ")}</td>
+                          <td className="px-4 py-4"><Link href="/seller/orders" aria-label="Angalia oda" className="rounded-lg p-1.5 text-[#99938a] hover:bg-[#f5f2ed] hover:text-[#24211d]"><ArrowRight size={17} /></Link></td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
 
-                <div className="border-t border-[#f0ede8] px-5 py-3 text-center text-[10px] text-[#99938a]">
-                  Sample preview — real orders will appear here when connected.
-                </div>
+                <div className="border-t border-[#f0ede8] px-5 py-3 text-center text-[10px] text-[#99938a]">Taarifa za oda zinaonyeshwa kutoka kwenye database ya SELBU MARKET.</div>
               </div>
 
               {/* QUICK ACTIONS */}
@@ -817,10 +657,8 @@ export default function SellerDashboard() {
                       Available for payout
                     </span>
                   </div>
-                  <p className="mt-2 text-xl font-bold">TSh 0</p>
-                  <p className="mt-1 text-[10px] text-[#99938a]">
-                    Your cleared earnings
-                  </p>
+                  <p className="mt-2 text-sm font-bold">Not connected</p>
+                  <p className="mt-1 text-[10px] text-[#99938a]">Payouts hazijaanzishwa hadi provider aunganishwe</p>
                 </div>
               </div>
             </div>
@@ -831,15 +669,7 @@ export default function SellerDashboard() {
                 © 2026 SELBU MARKET · Seller Center
               </p>
               <div className="flex gap-4 text-[11px] text-[#99938a]">
-                <Link href="/help" className="hover:text-[#a66c09]">
-                  Help Center
-                </Link>
-                <Link href="/terms" className="hover:text-[#a66c09]">
-                  Terms
-                </Link>
-                <Link href="/privacy" className="hover:text-[#a66c09]">
-                  Privacy
-                </Link>
+                <Link href="/account/support" className="hover:text-[#a66c09]">Help Center</Link>
               </div>
             </footer>
           </div>

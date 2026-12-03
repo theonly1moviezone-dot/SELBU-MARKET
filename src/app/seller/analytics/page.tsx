@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -40,7 +40,7 @@ export default function SellerAnalyticsPage() {
 
   const paidItems = items.filter(isSellerSaleItem);
   const uniqueOrders = new Set(paidItems.map(item => item.order_id));
-  const productPerformance = useMemo(() => {
+  const productPerformance = (() => {
     const map = new Map<string, { quantity: number; value: number }>();
     for (const item of paidItems) {
       const current = map.get(item.product_name) ?? { quantity: 0, value: 0 };
@@ -49,7 +49,7 @@ export default function SellerAnalyticsPage() {
       map.set(item.product_name, current);
     }
     return [...map.entries()].map(([name, data]) => ({ name, ...data })).sort((a, b) => b.value - a.value);
-  }, [items]);
+  })();
 
   const activeProducts = products.filter(p => p.is_active && p.status === "active" && p.moderation_status === "approved" && Number(p.stock ?? 0) > 0).length;
   const deliveredValue = paidItems.filter(item => item.status === "delivered").reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);

@@ -273,8 +273,7 @@ export async function POST(request: Request) {
       .select("id, name, description, price, category, stock")
       .eq("is_active", true)
       .eq("status", "active")
-      .eq("moderation_status", "approved")
-      .gt("stock", 0);
+      .eq("moderation_status", "approved");
 
     if (searchTerms.length > 0) {
       const conditions = searchTerms.flatMap((term) => [

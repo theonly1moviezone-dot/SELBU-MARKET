@@ -41,14 +41,19 @@ export default function SellerOrdersPage() {
     loadOrders();
   }, []);
 
-  const statusForItem = (item: SellerOrderItem) => item.order?.status === "expired" ? "expired" : (item.status || item.order?.status || "unknown").toLowerCase();
+  const statusForItem = (item: SellerOrderItem) => {
+    if (item.order?.status === "expired") return "expired";
+    if (item.order?.status === "pending") return "pending";
+    if (item.order?.status === "paid" && item.status === "pending") return "paid";
+    return (item.status || item.order?.status || "unknown").toLowerCase();
+  };
   const filteredItems = items.filter((item) => filter === "all" || statusForItem(item) === filter);
   const paidItems = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
   const totalSales = paidItems.reduce((sum, item) => sum + Number(item.seller_amount), 0);
   const totalQuantity = paidItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalOrders = new Set(items.map(item => item.order_id)).size;
 
-  async function updateOrderItem(item: OrderItem, newStatus: "processing" | "shipped") {
+  async function updateOrderItem(item: SellerOrderItem, newStatus: "processing" | "shipped") {
     setUpdatingId(item.id);
     setActionError("");
     setActionMessage("");

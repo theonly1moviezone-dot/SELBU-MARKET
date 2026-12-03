@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { PRODUCT_TRUTHFULNESS_POLICY_VERSION, validateProductListingText } from "@/lib/policy-enforcement";
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-TZ", {
@@ -34,6 +35,7 @@ export default function NewProductPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [truthfulnessConfirmed, setTruthfulnessConfirmed] = useState(false);
 
   const numericPrice = Number(price) || 0;
   const commissionRate =
@@ -95,6 +97,17 @@ export default function NewProductPage() {
       return;
     }
 
+    const policyFindings = validateProductListingText(name, description);
+    if (policyFindings.length > 0) {
+      setError(policyFindings.map((finding) => finding.message).join(" "));
+      return;
+    }
+
+    if (!truthfulnessConfirmed) {
+      setError("Thibitisha kwanza kuwa taarifa za bidhaa ni za kweli kabla ya kutuma.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -138,6 +151,8 @@ export default function NewProductPage() {
           image_url: imageData.publicUrl,
           is_active: false,
           status: "pending",
+          truthfulness_confirmed: true,
+          truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
         });
 
       if (insertError) {
@@ -154,6 +169,7 @@ export default function NewProductPage() {
       setPrice("");
       setCategory("");
       setStock("1");
+      setTruthfulnessConfirmed(false);
       setImage(null);
       setPreview("");
 
@@ -361,6 +377,19 @@ export default function NewProductPage() {
               {message}
             </div>
           )}
+
+          <label className="flex items-start gap-3 rounded-xl border border-[#e9e1d4] bg-white p-4 text-sm leading-6 text-[#51463a]">
+            <input
+              type="checkbox"
+              checked={truthfulnessConfirmed}
+              onChange={(event) => setTruthfulnessConfirmed(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 accent-[#e79508]"
+              required
+            />
+            <span>
+              <strong>Uthibitisho wa ukweli wa bidhaa:</strong> Ninathibitisha kuwa taarifa, picha, bei, hali, upatikanaji na sifa nilizoweka ni sahihi na za kweli kadiri ya ufahamu wangu. Ninaelewa kuwa taarifa za kupotosha, bidhaa bandia, stock isiyo ya kweli na maelezo ya uongo vinakiuka sera za SELBU MARKET na vinaweza kusababisha akaunti yangu kuzuiwa.
+            </span>
+          </label>
 
           <div className="rounded-xl bg-[#fff7e9] p-4 text-sm leading-6 text-[#755b30]">
             <strong>Ukaguzi wa bidhaa:</strong> Baada ya kutuma, bidhaa yako

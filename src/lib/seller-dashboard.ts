@@ -19,32 +19,33 @@ export type SellerOrderItem = {
   } | null;
 };
 
-export async function fetchSellerOrderItems(sellerId: string): Promise<SellerOrderItem[]> {
-  const { data, error } = await supabase
-    .from("order_items")
-    .select(`
-      id,
-      order_id,
-      product_name,
-      quantity,
-      seller_amount,
-      created_at,
-      status,
-      shipped_at,
-      delivered_at,
-      tracking_number,
-      delivery_provider,
-      order:orders (
-        order_number,
-        status,
-        created_at
-      )
-    `)
-    .eq("seller_id", sellerId)
-    .order("created_at", { ascending: false });
+export async function fetchSellerOrderItems(_sellerId: string): Promise<SellerOrderItem[]> {
+  // Buyer delivery address and phone are intentionally excluded. Seller order
+  // summaries are returned by a narrowly scoped SECURITY DEFINER RPC.
+  const { data, error } = await supabase.rpc(
+    "seller_get_order_items_with_order_summary"
+  );
 
   if (error) throw error;
-  return (data ?? []) as unknown as SellerOrderItem[];
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    order_id: row.order_id,
+    product_name: row.product_name,
+    quantity: row.quantity,
+    seller_amount: row.seller_amount,
+    created_at: row.created_at,
+    status: row.status,
+    shipped_at: row.shipped_at,
+    delivered_at: row.delivered_at,
+    tracking_number: row.tracking_number,
+    delivery_provider: row.delivery_provider,
+    order: {
+      order_number: row.order_number,
+      status: row.order_status,
+      created_at: row.order_created_at,
+    },
+  })) as SellerOrderItem[];
 }
 
 export const SELLER_PAID_ORDER_STATUSES = new Set([

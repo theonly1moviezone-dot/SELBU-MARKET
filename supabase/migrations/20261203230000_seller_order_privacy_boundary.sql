@@ -10,7 +10,7 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
 -- The buyer policy already exists in the inspected production schema. Create
 -- the narrow equivalent only when deploying to a schema where it is absent.
-DO $
+DO $policy$
 BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -32,7 +32,7 @@ BEGIN
       USING (buyer_id = (SELECT auth.uid()));
   END IF;
 END;
-$;
+$policy$;
 
 -- No authenticated client writes are granted by this migration.
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER

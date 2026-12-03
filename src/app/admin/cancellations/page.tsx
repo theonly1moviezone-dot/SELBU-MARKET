@@ -40,7 +40,7 @@ export default function AdminCancellationsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const loadRows = useCallback(async () => {
+  const loadRows = useCallback(async (): Promise<RequestRow[]> => {
     const query = supabase
       .from("order_cancellation_requests")
       .select("id, request_reference, order_id, buyer_id, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, admin_response, created_at")
@@ -50,7 +50,7 @@ export default function AdminCancellationsPage() {
       ? await query.in("request_status", ["under_review", "return_refund_required", "auto_approved_refund_pending"])
       : await query;
     if (queryError) throw queryError;
-    setRows((data ?? []) as RequestRow[]);
+    return (data ?? []) as RequestRow[];
   }, [filter]);
 
   useEffect(() => {
@@ -68,7 +68,6 @@ export default function AdminCancellationsPage() {
         if (!admin) { setAuthorized(false); return; }
         if (!active) return;
         setAuthorized(true);
-        await loadRows();
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kufungua admin requests.");
       } finally {
@@ -81,7 +80,17 @@ export default function AdminCancellationsPage() {
 
   useEffect(() => {
     if (!authorized) return;
-    void loadRows().catch(cause => setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia maombi."));
+    let active = true;
+    async function refreshRows() {
+      try {
+        const nextRows = await loadRows();
+        if (active) setRows(nextRows);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia maombi.");
+      }
+    }
+    void refreshRows();
+    return () => { active = false; };
   }, [loadRows, authorized]);
 
   async function decide(id: string, decision: "approve_refund" | "reject") {

@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 export default function SellerOrdersPage() {
   const [items, setItems] = useState<SellerOrderItem[]>([]);
@@ -48,7 +48,7 @@ export default function SellerOrdersPage() {
     return (item.status || item.order?.status || "unknown").toLowerCase();
   };
   const filteredItems = items.filter((item) => filter === "all" || statusForItem(item) === filter);
-  const paidItems = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const paidItems = items.filter(isSellerSaleItem);
   const totalSales = paidItems.reduce((sum, item) => sum + Number(item.seller_amount), 0);
   const totalQuantity = paidItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalOrders = new Set(items.map(item => item.order_id)).size;

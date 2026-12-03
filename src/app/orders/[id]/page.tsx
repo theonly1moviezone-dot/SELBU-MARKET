@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/components/shared/AuthProvider";
+import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
+import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 
 type OrderItem = {
   id: string;
@@ -387,6 +389,13 @@ export default function OrderDetailsPage() {
             </div>
           </div>
         </section>
+
+        <section className="mb-5 flex flex-wrap items-center gap-3">
+          <OrderReceiptLink orderId={order.id} />
+        </section>
+        <div className="mb-5">
+          <OrderCancellationPanel orderId={order.id} orderStatus={order.status} />
+        </div>
 
         {/* ITEMS AND TRACKING */}
         <section className="space-y-4">

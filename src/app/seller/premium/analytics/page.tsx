@@ -27,12 +27,14 @@ export default function PremiumAnalyticsPage() {
   const [items, setItems] = useState<SellerOrderItem[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [range, setRange] = useState("30");
+  const [currentTime, setCurrentTime] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
     async function load() {
+      setCurrentTime(Date.now());
       try {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
@@ -57,7 +59,7 @@ export default function PremiumAnalyticsPage() {
   }, [router]);
 
   const filtered = useMemo(() => {
-    const now = Date.now();
+    const now = currentTime;
     let start = 0;
     if (range === "period" && subscription?.starts_at) start = new Date(subscription.starts_at).getTime();
     else if (range !== "all") start = now - Number(range) * 86400000;
@@ -65,7 +67,7 @@ export default function PremiumAnalyticsPage() {
       const time = new Date(item.created_at).getTime();
       return Number.isFinite(time) && time <= now && (start === 0 || time >= start);
     });
-  }, [items, range, subscription]);
+  }, [items, range, subscription, currentTime]);
 
   const paidItems = filtered.filter(isSellerSaleItem);
   const verifiedOrders = new Set(paidItems.map(item => item.order_id)).size;
@@ -74,7 +76,7 @@ export default function PremiumAnalyticsPage() {
   const refundedItems = filtered.filter(item => (item.status ?? "").toLowerCase() === "refunded");
   const deliveredValue = deliveredItems.reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
 
-  const productRows = useMemo(() => {
+  const productRows = (() => {
     const map = new Map<string, { paidItems: number; quantity: number; value: number }>();
     for (const item of paidItems) {
       const current = map.get(item.product_name) ?? { paidItems: 0, quantity: 0, value: 0 };
@@ -86,7 +88,7 @@ export default function PremiumAnalyticsPage() {
     return [...map.entries()]
       .map(([product, values]) => ({ product, ...values }))
       .sort((a, b) => b.value - a.value);
-  }, [paidItems]);
+  })();
 
   const rangeLabel = range === "period"
     ? "Current membership period (from recorded activation date)"

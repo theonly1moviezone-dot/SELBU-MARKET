@@ -155,11 +155,11 @@ export default function ShopPage() {
         </section>
 
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href="/shop" className={`rounded-full px-4 py-2 text-xs font-bold ${!category ? "bg-[#292622] text-white" : "border border-[#e9e1d4] bg-white"}`}>Zote</Link>
+          <button type="button" onClick={() => setCategory("")} className={`rounded-full px-4 py-2 text-xs font-bold ${!category ? "bg-[#292622] text-white" : "border border-[#e9e1d4] bg-white"}`}>Zote</button>
           {PRODUCT_CATEGORIES.map((item) => (
-            <Link key={item.value} href={`/shop?category=${encodeURIComponent(item.value)}`} className={`rounded-full px-4 py-2 text-xs font-bold ${category === item.value ? "bg-[#e79508] text-white" : "border border-[#e9e1d4] bg-white text-[#625b53]"}`}>
+            <button key={item.value} type="button" onClick={() => setCategory(item.value)} className={`rounded-full px-4 py-2 text-xs font-bold ${category === item.value ? "bg-[#e79508] text-white" : "border border-[#e9e1d4] bg-white text-[#625b53]"}`}>
               {getCategoryLabel(item.value)}
-            </Link>
+            </button>
           ))}
         </div>
 

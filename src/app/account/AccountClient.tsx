@@ -568,7 +568,7 @@ export default function AccountClient() {
           </div>
         </section>
 
-        <section className="relative z-10 isolate mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 text-[#292622] shadow-sm sm:p-6">
+        <section className="relative z-[120] isolate mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 text-[#292622] shadow-sm sm:p-6">
           <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-wider text-[#bd7900]">

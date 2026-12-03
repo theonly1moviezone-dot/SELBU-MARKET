@@ -69,7 +69,7 @@ export default function SellerCancellationRequests() {
     setError("");
     setMessage("");
     try {
-      const { error: rpcError } = await supabase.rpc("seller_respond_to_order_cancellation_request", {
+      const { error: rpcError } = await supabase.rpc("seller_respond_to_cancellation_request", {
         p_request_id: id,
         p_response: response,
       });

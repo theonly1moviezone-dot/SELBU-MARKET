@@ -282,7 +282,7 @@ export async function POST(request: Request) {
     const contextSections: string[] = [];
 
     // 1. LIVE PRODUCT SEARCH
-    if (isProductQuestion(message) && !isSellerInventoryQuestion(message) && searchTerms.length > 0) {
+    if (isProductQuestion(message) && !isSellerInventoryQuestion(message) && !isInventoryHistoryQuestion(message) && searchTerms.length > 0) {
     let productQuery = supabase
       .from("products")
       .select("id, name, description, price, category, stock")
@@ -350,7 +350,7 @@ export async function POST(request: Request) {
       );
     }
 
-    } else if (isProductQuestion(message) && !isSellerInventoryQuestion(message)) {
+    } else if (isProductQuestion(message) && !isSellerInventoryQuestion(message) && !isInventoryHistoryQuestion(message)) {
       contextSections.push("PRODUCT SEARCH: Mtumiaji hajataja jina, model au category mahsusi ya bidhaa. Muulize ataje jina/model/category kabla ya kutafuta.");
     }
 
@@ -484,7 +484,7 @@ export async function POST(request: Request) {
             console.error("SELBU INVENTORY HISTORY ERROR:", inventoryHistoryError.message);
             contextSections.push("SELLER INVENTORY HISTORY: Historia ya stock haikuweza kuthibitishwa kwa sasa.");
           } else {
-            contextSections.push("AUTHENTICATED SELLER OWN INVENTORY MOVEMENTS:\\n" + JSON.stringify(inventoryMovements ?? [], null, 2));
+            contextSections.push("AUTHENTICATED SELLER OWN INVENTORY MOVEMENTS:\n" + JSON.stringify(inventoryMovements ?? [], null, 2));
           }
         }
       }

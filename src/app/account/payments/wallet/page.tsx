@@ -32,13 +32,13 @@ export default function SelbuWalletPage() {
 
   const loadWallet = useCallback(async () => {
     if (!user) return;
-    setBusy(true);
-    setError("");
     const [accountResult, transactionResult] = await Promise.all([
       supabase.from("selbu_wallet_accounts").select("id, balance, currency, updated_at").eq("user_id", user.id).maybeSingle(),
       supabase.from("selbu_wallet_transactions").select("id, amount, currency, balance_after, description, transaction_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
     ]);
+    setBusy(false);
     if (accountResult.error) setError(accountResult.error.message);
+    else setError("");
     else setAccount((accountResult.data as WalletAccount | null) ?? null);
     if (transactionResult.error) setError(current => current || transactionResult.error.message);
     else setTransactions((transactionResult.data ?? []) as WalletTransaction[]);
@@ -68,7 +68,7 @@ export default function SelbuWalletPage() {
         <section className="rounded-3xl border border-[#eee5d8] bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="text-sm text-[#777168]">Salio la sasa</p><p className="mt-2 text-3xl font-black text-[#292622]">{busy ? "..." : money(Number(account?.balance ?? 0))}</p></div>
-            <button type="button" onClick={() => void loadWallet()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-[#e9e1d4] px-4 py-2 text-sm font-bold disabled:opacity-50"><RefreshCw size={15} /> Sasisha</button>
+            <button type="button" onClick={() => { setBusy(true); void loadWallet(); }} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-[#e9e1d4] px-4 py-2 text-sm font-bold disabled:opacity-50"><RefreshCw size={15} /> Sasisha</button>
           </div>
           <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Wallet ni salio la ndani la SELBU MARKET. Kwa sasa linaonyesha refund credits pekee; matumizi, withdrawals na kutuma Mobile Money bado hayajaunganishwa.</p>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Imeshindikana kupakia wallet: {error}</p>}

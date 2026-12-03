@@ -104,7 +104,7 @@ export default function OrderCancellationPanel({
     }
     setSubmitting(true);
     try {
-      const { data, error: rpcError } = await supabase.rpc("buyer_submit_order_cancellation_request", {
+      const { data, error: rpcError } = await supabase.rpc("submit_order_cancellation_request", {
         p_order_id: orderId,
         p_reason_code: reason,
         p_explanation: explanation.trim(),

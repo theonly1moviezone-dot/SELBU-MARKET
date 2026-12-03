@@ -514,7 +514,7 @@ export async function POST(request: Request) {
           console.error("SELBU WALLET STATUS ERROR:", walletResult.error?.message || walletTransactionsResult.error?.message);
           contextSections.push("SELBU WALLET: Salio au historia ya wallet haikuweza kuthibitishwa kwa sasa.");
         } else {
-          contextSections.push("AUTHENTICATED USER OWN WALLET (refund credits only; no withdrawal integration):\\n" + JSON.stringify({ account: walletResult.data, recentTransactions: walletTransactionsResult.data ?? [] }, null, 2));
+          contextSections.push("AUTHENTICATED USER OWN WALLET (refund credits only; no withdrawal integration):\n" + JSON.stringify({ account: walletResult.data, recentTransactions: walletTransactionsResult.data ?? [] }, null, 2));
         }
       }
 
@@ -530,7 +530,7 @@ export async function POST(request: Request) {
           console.error("SELBU SUPPORT REQUEST STATUS ERROR:", supportRequestsError.message);
           contextSections.push("SUPPORT REQUESTS: Hali ya maombi haikuweza kuthibitishwa kwa sasa.");
         } else {
-          contextSections.push("AUTHENTICATED USER OWN SUPPORT REQUESTS:\\n" + JSON.stringify(supportRequests ?? [], null, 2));
+          contextSections.push("AUTHENTICATED USER OWN SUPPORT REQUESTS:\n" + JSON.stringify(supportRequests ?? [], null, 2));
         }
       }
       // 5. Premium status: only for a database-approved seller and own seller_id.

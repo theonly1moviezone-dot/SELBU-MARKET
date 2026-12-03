@@ -181,6 +181,10 @@ function isSellerInventoryQuestion(message: string) {
   return /\b(bidhaa zangu|stock yangu|stock ya bidhaa zangu|inventory|my products|my stock|products zangu|bidhaa nilizoweka)\b/i.test(message);
 }
 
+function isInventoryHistoryQuestion(message: string) {
+  return /\b(historia ya stock|stock history|inventory movements|mabadiliko ya stock|stock imeongezwa|stock imepungua)\b/i.test(message);
+}
+
 function isPaymentQuestion(message: string) {
   return /\b(payment|payments|malipo|lipa|kulipa|risiti|receipt|paid|pending|failed|muamala)\b/i.test(message);
 }
@@ -465,6 +469,25 @@ export async function POST(request: Request) {
         contextSections.push("AUTHORIZATION: Marketplace administrator role was verified server-side. This AI chat has no administrative action tools and must not perform administrative operations or reveal internal-only information.");
       }
 
+      // Inventory movement history is visible only to the database-approved seller who owns it.
+      if (isInventoryHistoryQuestion(message)) {
+        if (!isApprovedSeller) {
+          contextSections.push("SELLER INVENTORY HISTORY: Approved seller role haijathibitishwa kwa akaunti hii.");
+        } else {
+          const { data: inventoryMovements, error: inventoryHistoryError } = await supabase
+            .from("product_inventory_movements")
+            .select("product_name, movement_type, quantity_change, stock_before, stock_after, created_at")
+            .eq("seller_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(10);
+          if (inventoryHistoryError) {
+            console.error("SELBU INVENTORY HISTORY ERROR:", inventoryHistoryError.message);
+            contextSections.push("SELLER INVENTORY HISTORY: Historia ya stock haikuweza kuthibitishwa kwa sasa.");
+          } else {
+            contextSections.push("AUTHENTICATED SELLER OWN INVENTORY MOVEMENTS:\\n" + JSON.stringify(inventoryMovements ?? [], null, 2));
+          }
+        }
+      }
       // 3. Payment status: only verified payment records owned by this buyer.
       if (isPaymentQuestion(message)) {
         const { data: verifiedPayments, error: paymentError } = await supabase

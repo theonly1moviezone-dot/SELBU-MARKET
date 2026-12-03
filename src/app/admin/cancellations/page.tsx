@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -40,7 +40,7 @@ export default function AdminCancellationsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadRows() {
+  const loadRows = useCallback(async () => {
     const query = supabase
       .from("order_cancellation_requests")
       .select("id, request_reference, order_id, buyer_id, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, admin_response, created_at")
@@ -51,7 +51,7 @@ export default function AdminCancellationsPage() {
       : await query;
     if (queryError) throw queryError;
     setRows((data ?? []) as RequestRow[]);
-  }
+  }, [filter]);
 
   useEffect(() => {
     let active = true;
@@ -77,12 +77,12 @@ export default function AdminCancellationsPage() {
     }
     void initialize();
     return () => { active = false; };
-  }, [router]);
+  }, [router, loadRows]);
 
   useEffect(() => {
     if (!authorized) return;
     void loadRows().catch(cause => setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia maombi."));
-  }, [filter, authorized]);
+  }, [loadRows, authorized]);
 
   async function decide(id: string, decision: "approve_refund" | "reject") {
     const explanation = notes[id]?.trim() ?? "";

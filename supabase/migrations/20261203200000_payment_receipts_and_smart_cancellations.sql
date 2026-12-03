@@ -195,6 +195,7 @@ DECLARE
   v_user record;
   v_transaction_id uuid;
   v_receipt_id uuid;
+  v_existing_payment record;
   v_receipt_number text;
   v_items jsonb;
 BEGIN
@@ -215,11 +216,17 @@ BEGIN
 
   IF NOT FOUND THEN RAISE EXCEPTION 'Order not found.'; END IF;
 
-  SELECT id INTO v_transaction_id
+  SELECT id, order_id, amount
+  INTO v_existing_payment
   FROM public.marketplace_payment_transactions
   WHERE provider_transaction_reference = trim(p_provider_transaction_reference);
 
-  IF v_transaction_id IS NOT NULL THEN
+  IF FOUND THEN
+    IF v_existing_payment.order_id <> p_order_id
+       OR round(v_existing_payment.amount, 2) <> round(p_amount, 2) THEN
+      RAISE EXCEPTION 'Provider transaction reference is already linked to a different payment.';
+    END IF;
+    v_transaction_id := v_existing_payment.id;
     SELECT id INTO v_receipt_id
     FROM public.marketplace_payment_receipts
     WHERE payment_transaction_id = v_transaction_id;

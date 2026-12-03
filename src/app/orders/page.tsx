@@ -29,6 +29,7 @@ const statusLabels: Record<string, string> = {
   shipped: "Imesafirishwa",
   delivered: "Imewasilishwa",
   cancelled: "Imeghairiwa",
+  expired: "Muda wa malipo umeisha",
   refunded: "Imerejeshwa",
 };
 
@@ -57,6 +58,7 @@ function statusStyle(status: string) {
       return "bg-blue-50 text-blue-700";
 
     case "cancelled":
+    case "expired":
     case "refunded":
       return "bg-red-50 text-red-700";
 
@@ -155,7 +157,7 @@ export default function OrdersPage() {
     if (filter === "processing") return ["paid", "processing"].includes(order.status);
     if (filter === "shipped") return order.status === "shipped";
     if (filter === "delivered") return order.status === "delivered";
-    if (filter === "cancelled") return ["cancelled", "refunded"].includes(order.status);
+    if (filter === "cancelled") return ["cancelled", "expired", "refunded"].includes(order.status);
     return true;
   });
 
@@ -165,7 +167,7 @@ export default function OrdersPage() {
     { id: "processing", label: "Zinaandaliwa" },
     { id: "shipped", label: "Zimesafirishwa" },
     { id: "delivered", label: "Zimewasilishwa" },
-    { id: "cancelled", label: "Zimeghairiwa" },
+    { id: "cancelled", label: "Zimeghairiwa / muda umeisha" },
   ];
 
   return (
@@ -236,7 +238,7 @@ export default function OrdersPage() {
             <div className="flex flex-wrap gap-2">
               {filters.map((item) => (
                 <button key={item.id} type="button" onClick={() => setFilter(item.id)} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${filter === item.id ? "border-[#292622] bg-[#292622] text-white" : "border-[#eee5d8] bg-white text-[#777168] hover:border-[#e79508]"}`}>
-                  {item.label} {item.id === "all" ? `(${orders.length})` : `(${orders.filter((order) => item.id === "pending" ? order.status === "pending" : item.id === "processing" ? ["paid", "processing"].includes(order.status) : item.id === "shipped" ? order.status === "shipped" : item.id === "delivered" ? order.status === "delivered" : ["cancelled", "refunded"].includes(order.status)).length})`}
+                  {item.label} {item.id === "all" ? `(${orders.length})` : `(${orders.filter((order) => item.id === "pending" ? order.status === "pending" : item.id === "processing" ? ["paid", "processing"].includes(order.status) : item.id === "shipped" ? order.status === "shipped" : item.id === "delivered" ? order.status === "delivered" : ["cancelled", "expired", "refunded"].includes(order.status)).length})`}
                 </button>
               ))}
             </div>

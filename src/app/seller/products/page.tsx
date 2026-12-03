@@ -21,6 +21,7 @@ type Product = {
   moderation_reason: string | null;
   moderation_checked_at: string | null;
   moderation_provider: string | null;
+  archived_at: string | null;
 };
 
 export default function SellerProductsPage() {
@@ -29,6 +30,8 @@ export default function SellerProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionMessage, setActionMessage] = useState("");
+  const [archivingId, setArchivingId] = useState<number | null>(null);
 
   useEffect(() => {
     async function loadProducts() {
@@ -46,7 +49,7 @@ export default function SellerProductsPage() {
       const { data, error: productsError } = await supabase
         .from("products")
         .select(
-          "id, created_at, name, description, price, category, image_url, stock, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider"
+          "id, created_at, name, description, price, category, image_url, stock, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider, archived_at"
         )
         .eq("seller_id", authData.user.id)
         .order("created_at", { ascending: false });
@@ -64,6 +67,27 @@ export default function SellerProductsPage() {
     loadProducts();
   }, [router]);
 
+  async function archiveProduct(product: Product) {
+    if (product.archived_at) return;
+    const confirmed = window.confirm(
+      "Una uhakika unataka ku-archive bidhaa: " + (product.name ?? "Bidhaa") + "? Bidhaa haitauzwa tena, lakini historia ya oda na mauzo itabaki salama."
+    );
+    if (!confirmed) return;
+    setArchivingId(product.id);
+    setError("");
+    setActionMessage("");
+    try {
+      const { data, error: archiveError } = await supabase.rpc("seller_archive_product", { p_product_id: product.id });
+      if (archiveError) throw archiveError;
+      if (!data || data.success !== true) throw new Error("Bidhaa haikuweza ku-archive.");
+      setProducts((current) => current.map((item) => item.id === product.id ? { ...item, archived_at: new Date().toISOString(), is_active: false } : item));
+      setActionMessage("Bidhaa imewekwa kwenye kumbukumbu. Historia ya oda haijafutwa.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Imeshindikana ku-archive bidhaa.");
+    } finally {
+      setArchivingId(null);
+    }
+  }
   function statusLabel(status: string) {
     const value = status.toLowerCase();
 
@@ -169,6 +193,10 @@ export default function SellerProductsPage() {
           </div>
         </div>
 
+        {actionMessage && (
+          <div role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{actionMessage}</div>
+        )}
+
         {loading ? (
           <div className="rounded-2xl border border-[#e9e1d4] bg-white p-12 text-center">
             <p className="font-semibold text-[#777168]">
@@ -245,19 +273,20 @@ export default function SellerProductsPage() {
                       </div>
 
                       <span
-                        className={`h-fit w-fit rounded-full px-3 py-1 text-xs font-bold ${statusColor(product.status)}`}
+                        className={`h-fit w-fit rounded-full px-3 py-1 text-xs font-bold ${product.archived_at ? "bg-gray-100 text-gray-700" : statusColor(product.status)}`}
                       >
-                        {statusLabel(product.status)}
+                        {product.archived_at ? "Archived" : statusLabel(product.status)}
                       </span>
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      <Link
-                        href={`/seller/products/${product.id}/edit`}
-                        className="rounded-lg border border-[#e9d1aa] px-3 py-2 text-xs font-bold text-[#875500] hover:bg-[#fff7e9]"
-                      >
-                        Hariri bidhaa
-                      </Link>
+                      {!product.archived_at && (
+                        <>
+                          <Link href={`/seller/products/${product.id}/edit`} className="rounded-lg border border-[#e9d1aa] px-3 py-2 text-xs font-bold text-[#875500] hover:bg-[#fff7e9]">Hariri bidhaa</Link>
+                          <button type="button" onClick={() => void archiveProduct(product)} disabled={archivingId === product.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">{archivingId === product.id ? "Ina-archive..." : "Archive bidhaa"}</button>
+                        </>
+                      )}
+                      {product.archived_at && <p className="text-xs text-gray-600">Imehifadhiwa kwenye kumbukumbu; haiwezi kununuliwa tena.</p>}
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">

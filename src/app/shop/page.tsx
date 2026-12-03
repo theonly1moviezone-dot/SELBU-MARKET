@@ -47,6 +47,9 @@ function ShopContent() {
   const [error, setError] = useState("");
 
   const loadProducts = useCallback(async (reset = false) => {
+    // Yield before updating React state so filter-driven effects do not
+    // synchronously cascade another render.
+    await Promise.resolve();
     if (reset) setLoading(true);
     else setLoadingMore(true);
     setError("");

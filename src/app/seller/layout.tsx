@@ -21,13 +21,31 @@ export default function SellerLayout({
         setChecking(true);
         setError("");
 
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
+        let authResult = await supabase.auth.getUser();
 
-        if (authError) throw authError;
+        // An expired access token may still have a valid refresh token.
+        // Refresh once before treating the session as invalid.
+        if (authResult.error && /expired|invalid jwt|signature|token/i.test(authResult.error.message)) {
+          const refreshed = await supabase.auth.refreshSession();
+          if (refreshed.error || !refreshed.data.user) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+            router.replace("/login?reason=session_expired");
+            return;
+          }
+          authResult = await supabase.auth.getUser();
+        }
 
+        if (authResult.error) {
+          const message = authResult.error.message;
+          if (/expired|invalid jwt|signature|token/i.test(message)) {
+            await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+            router.replace("/login?reason=session_expired");
+            return;
+          }
+          throw authResult.error;
+        }
+
+        const user = authResult.data.user;
         if (!user) {
           router.replace("/login");
           return;

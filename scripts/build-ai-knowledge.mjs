@@ -17,6 +17,7 @@ const required = [
   "PLANNED",
   "PARTIAL",
   "UNAVAILABLE",
+  "ACTIVE",
 ];
 
 const missing = required.filter((value) => !source.includes(value));

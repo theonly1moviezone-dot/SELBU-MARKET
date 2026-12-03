@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, sellerMoney, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 export default function SellerPayoutsPage() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function SellerPayoutsPage() {
     return () => { active = false; };
   }, [router]);
 
-  const deliveredValue = items.filter(item => item.status === "delivered").reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
+  const deliveredValue = items.filter(item => item.status === "delivered" && isSellerSaleItem(item)).reduce((sum, item) => sum + Number(item.seller_amount ?? 0), 0);
 
   return (
     <main className="min-h-screen bg-[#fffaf4] p-5 text-[#292622] md:p-8"><div className="mx-auto max-w-5xl">

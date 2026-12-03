@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import AdminItemRefundReview from "@/components/admin/AdminItemRefundReview";
 
 type RequestRow = {
   id: string;
@@ -172,6 +173,7 @@ export default function AdminCancellationsPage() {
             </div>
           </>
         )}
+        {authorized && <AdminItemRefundReview />}
       </div>
     </main>
   );

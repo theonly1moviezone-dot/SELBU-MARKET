@@ -235,6 +235,7 @@ export default function NewProductPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               required
+              minLength={20}
               maxLength={2000}
               rows={5}
               placeholder="Elezea hali na sifa za bidhaa yako..."

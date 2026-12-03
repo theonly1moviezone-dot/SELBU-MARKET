@@ -1024,6 +1024,7 @@ AS $function$
 DECLARE
   v_request record;
   v_payment record;
+  v_request_item_id uuid;
   v_existing record;
   v_refund_id uuid;
   v_total_refunded numeric(14,2);
@@ -1038,14 +1039,35 @@ BEGIN
     RAISE EXCEPTION 'Verified Mobile Money refund details are incomplete.';
   END IF;
 
+  SELECT order_item_id
+  INTO v_request_item_id
+  FROM public.order_item_refund_requests
+  WHERE id = p_refund_request_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Item refund request not found.';
+  END IF;
+
+  -- Match the item-first lock order used by buyer receipt confirmation and the
+  -- countdown worker, avoiding a request/payment/item lock inversion.
+  SELECT status
+  INTO v_old_item_status
+  FROM public.order_items
+  WHERE id = v_request_item_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Refund item no longer exists.';
+  END IF;
+
   SELECT *
   INTO v_request
   FROM public.order_item_refund_requests
   WHERE id = p_refund_request_id
   FOR UPDATE;
 
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Item refund request not found.';
+  IF NOT FOUND OR v_request.order_item_id <> v_request_item_id THEN
+    RAISE EXCEPTION 'Item refund request changed while being processed.';
   END IF;
 
   SELECT id, order_id, buyer_id, amount, currency
@@ -1106,11 +1128,6 @@ BEGIN
     p_amount, v_payment.currency, p_verified_at
   )
   RETURNING id INTO v_refund_id;
-
-  SELECT status INTO v_old_item_status
-  FROM public.order_items
-  WHERE id = v_request.order_item_id
-  FOR UPDATE;
 
   IF v_old_item_status IN ('pending', 'processing') THEN
     UPDATE public.products p

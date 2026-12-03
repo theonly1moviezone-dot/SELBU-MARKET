@@ -33,6 +33,13 @@ export default function SellerLayout({
           return;
         }
 
+        // Developer preview: allow signed-in developers to inspect the seller UI
+        // only on a local development server. Production still requires approval.
+        if (process.env.NODE_ENV === "development") {
+          if (active) setChecking(false);
+          return;
+        }
+
         const { data: application, error: applicationError } =
           await supabase
             .from("seller_applications")

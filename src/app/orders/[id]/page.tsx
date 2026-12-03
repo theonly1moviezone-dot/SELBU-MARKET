@@ -47,6 +47,7 @@ const paymentLabels: Record<string, string> = {
   shipped: "Malipo yamethibitishwa",
   delivered: "Malipo yamethibitishwa",
   cancelled: "Imeghairiwa",
+  expired: "Muda wa malipo umeisha",
   refunded: "Imerejeshwa",
 };
 
@@ -56,6 +57,7 @@ const fulfillmentLabels: Record<string, string> = {
   shipped: "Imesafirishwa",
   delivered: "Imepokelewa",
   cancelled: "Imeghairiwa",
+  expired: "Muda wa malipo umeisha",
   refunded: "Imerejeshwa",
 };
 

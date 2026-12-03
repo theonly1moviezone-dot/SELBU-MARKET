@@ -25,7 +25,12 @@ export default function OrderReceiptLink({ orderId }: { orderId: string }) {
     return () => { active = false; };
   }, [orderId]);
 
-  if (loading || !receiptId) return null;
+  if (loading) return <span className="text-xs text-[#827b72]">Inakagua risiti...</span>;
+  if (!receiptId) return (
+    <span className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
+      PAYMENT RECEIPT UNAVAILABLE — IT WILL APPEAR AFTER VERIFIED PAYMENT
+    </span>
+  );
   return (
     <Link href={`/account/payments/receipt/${receiptId}`} className="inline-flex rounded-xl bg-[#292622] px-4 py-2.5 text-sm font-black text-white hover:bg-black">
       VIEW PAYMENT RECEIPT

@@ -4,6 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
+type RequestHistoryRow = {
+  id: string;
+  old_status: string | null;
+  new_status: string;
+  note: string;
+  created_at: string;
+};
+
 type RequestRow = {
   id: string;
   request_reference: string;
@@ -47,6 +55,7 @@ export default function OrderCancellationPanel({
   const [reason, setReason] = useState("");
   const [explanation, setExplanation] = useState("");
   const [request, setRequest] = useState<RequestRow | null>(null);
+  const [history, setHistory] = useState<RequestHistoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -64,7 +73,15 @@ export default function OrderCancellationPanel({
         .limit(1)
         .maybeSingle();
       if (!active) return;
-      if (!queryError && data) setRequest(data as RequestRow);
+      if (!queryError && data) {
+        setRequest(data as RequestRow);
+        const { data: historyData } = await supabase
+          .from("order_cancellation_request_history")
+          .select("id, old_status, new_status, note, created_at")
+          .eq("request_id", data.id)
+          .order("created_at", { ascending: true });
+        if (active) setHistory((historyData ?? []) as RequestHistoryRow[]);
+      }
       setLoading(false);
     }
     void load();
@@ -104,7 +121,15 @@ export default function OrderCancellationPanel({
         .select("id, request_reference, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, created_at")
         .eq("id", data.request_id)
         .maybeSingle();
-      if (latest) setRequest(latest as RequestRow);
+      if (latest) {
+        setRequest(latest as RequestRow);
+        const { data: historyData } = await supabase
+          .from("order_cancellation_request_history")
+          .select("id, old_status, new_status, note, created_at")
+          .eq("request_id", latest.id)
+          .order("created_at", { ascending: true });
+        setHistory((historyData ?? []) as RequestHistoryRow[]);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kutuma ombi.");
     } finally {
@@ -163,6 +188,20 @@ export default function OrderCancellationPanel({
           <p className="mt-2 text-xs text-[#827b72]">Imetumwa: {new Date(request.created_at).toLocaleString("sw-TZ")}</p>
           {request.seller_response && <p className="mt-3 border-t border-[#e8dfd1] pt-3 text-sm"><strong>Jibu la seller:</strong> {request.seller_response}</p>}
           {request.appeal_explanation && <p className="mt-3 text-sm"><strong>Appeal yako:</strong> {request.appeal_explanation}</p>}
+          {history.length > 0 && (
+            <div className="mt-4 border-t border-[#e8dfd1] pt-3">
+              <p className="text-xs font-black uppercase tracking-wide text-[#827b72]">Request history</p>
+              <ol className="mt-2 space-y-3">
+                {history.map(entry => (
+                  <li key={entry.id} className="border-l-2 border-[#e79508] pl-3">
+                    <p className="text-xs font-bold">{entry.new_status.replaceAll("_", " ").toUpperCase()}</p>
+                    <p className="mt-1 text-xs text-[#625d55]">{entry.note}</p>
+                    <p className="mt-1 text-[11px] text-[#827b72]">{new Date(entry.created_at).toLocaleString("sw-TZ")}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           {request.request_status === "rejected_with_reason" && (
             <div className="mt-4 border-t border-[#e8dfd1] pt-4">
               <label htmlFor={`cancel-appeal-${request.id}`} className="text-sm font-bold">Appeal this decision</label>

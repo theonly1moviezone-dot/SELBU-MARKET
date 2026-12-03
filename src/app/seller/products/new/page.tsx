@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
+import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-TZ", {
@@ -299,15 +300,9 @@ export default function NewProductPage() {
               className="w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 outline-none focus:border-[#e79508]"
             >
               <option value="">Chagua category</option>
-              <option value="Electronics">Electronics</option>
-              <option value="Phones & Tablets">Phones & Tablets</option>
-              <option value="Fashion">Fashion</option>
-              <option value="Shoes">Shoes</option>
-              <option value="Bags & Accessories">Bags & Accessories</option>
-              <option value="Home & Furniture">Home & Furniture</option>
-              <option value="Beauty & Health">Beauty & Health</option>
-              <option value="Sports & Fitness">Sports & Fitness</option>
-              <option value="Other">Other</option>
+              {PRODUCT_CATEGORIES.map((item) => (
+                <option key={item.value} value={item.value}>{item.swahili}</option>
+              ))}
             </select>
           </div>
 

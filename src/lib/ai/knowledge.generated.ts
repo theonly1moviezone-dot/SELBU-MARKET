@@ -1,6 +1,6 @@
 // Generated automatically. Do not edit manually.
 const KNOWLEDGE = {
-  "generatedAt": "2026-12-03T12:30:37.779Z",
+  "generatedAt": "2026-12-03T12:34:30.510Z",
   "public": [
     {
       "file": "src/app/forgot-password/page.tsx",

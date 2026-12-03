@@ -32,17 +32,21 @@ export default function SelbuWalletPage() {
 
   const loadWallet = useCallback(async () => {
     if (!user) return;
-    const [accountResult, transactionResult] = await Promise.all([
-      supabase.from("selbu_wallet_accounts").select("id, balance, currency, updated_at").eq("user_id", user.id).maybeSingle(),
-      supabase.from("selbu_wallet_transactions").select("id, amount, currency, balance_after, description, transaction_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
-    ]);
-    setBusy(false);
-    if (accountResult.error) setError(accountResult.error.message);
-    else setError("");
-    else setAccount((accountResult.data as WalletAccount | null) ?? null);
-    if (transactionResult.error) setError(current => current || transactionResult.error.message);
-    else setTransactions((transactionResult.data ?? []) as WalletTransaction[]);
-    setBusy(false);
+    try {
+      const [accountResult, transactionResult] = await Promise.all([
+        supabase.from("selbu_wallet_accounts").select("id, balance, currency, updated_at").eq("user_id", user.id).maybeSingle(),
+        supabase.from("selbu_wallet_transactions").select("id, amount, currency, balance_after, description, transaction_type, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (accountResult.error) throw accountResult.error;
+      if (transactionResult.error) throw transactionResult.error;
+      setAccount((accountResult.data as WalletAccount | null) ?? null);
+      setTransactions((transactionResult.data ?? []) as WalletTransaction[]);
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia wallet.");
+    } finally {
+      setBusy(false);
+    }
   }, [user]);
 
   useEffect(() => {

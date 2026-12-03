@@ -118,7 +118,7 @@ export default function OrderCancellationPanel({
       setExplanation("");
       const { data: latest } = await supabase
         .from("order_cancellation_requests")
-        .select("id, request_reference, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, created_at")
+        .select("id, request_reference, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, appeal_explanation, created_at")
         .eq("id", data.request_id)
         .maybeSingle();
       if (latest) {
@@ -177,6 +177,8 @@ export default function OrderCancellationPanel({
           </button>
         )}
       </div>
+
+      {loading && <p className="mt-4 text-xs text-[#827b72]">Inapakia cancellation status...</p>}
 
       {request && (
         <div className="mt-4 rounded-xl bg-[#faf7f1] p-4">

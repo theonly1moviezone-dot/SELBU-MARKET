@@ -19,6 +19,23 @@ export type SellerOrderItem = {
   } | null;
 };
 
+type SellerOrderRpcRow = {
+  id: string;
+  order_id: string;
+  product_name: string;
+  quantity: number;
+  seller_amount: number | string | null;
+  created_at: string;
+  status: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  tracking_number: string | null;
+  delivery_provider: string | null;
+  order_number: string | null;
+  order_status: string | null;
+  order_created_at: string | null;
+};
+
 export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {
   // Buyer delivery address and phone are intentionally excluded. Seller order
   // summaries are returned by a narrowly scoped SECURITY DEFINER RPC.
@@ -28,7 +45,7 @@ export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {
 
   if (error) throw error;
 
-  return (data ?? []).map((row) => ({
+  const rows = (data ?? []) as SellerOrderRpcRow[];\n\n  return rows.map((row: SellerOrderRpcRow) => ({
     id: row.id,
     order_id: row.order_id,
     product_name: row.product_name,

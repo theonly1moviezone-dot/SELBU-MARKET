@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
@@ -182,8 +183,8 @@ function ShopContent() {
             <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {products.map((product) => (
                 <Link key={product.id} href={`/products/${product.id}`} className="group overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white transition hover:-translate-y-1 hover:shadow-lg">
-                  <div className="aspect-[4/5] overflow-hidden bg-[#f3ece3]">
-                    {product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#f3ece3]">
+                    {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" className="object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
                   </div>
                   <div className="p-3 sm:p-4">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>

@@ -33,21 +33,29 @@ export default function SellerCancellationRequests() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function load() {
+  async function load(): Promise<SellerRequest[]> {
     const { data, error: queryError } = await supabase
       .from("order_cancellation_requests")
       .select("id, request_reference, order_id, reason_code, explanation, order_stage, request_status, decision_reason, seller_response, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
     if (queryError) throw queryError;
-    setRows((data ?? []) as SellerRequest[]);
+    return (data ?? []) as SellerRequest[];
   }
 
   useEffect(() => {
     let active = true;
-    void load().catch(cause => {
-      if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia maombi.");
-    }).finally(() => { if (active) setLoading(false); });
+    async function initialize() {
+      try {
+        const nextRows = await load();
+        if (active) setRows(nextRows);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia maombi.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void initialize();
     return () => { active = false; };
   }, []);
 
@@ -61,7 +69,7 @@ export default function SellerCancellationRequests() {
     setError("");
     setMessage("");
     try {
-      const { error: rpcError } = await supabase.rpc("seller_respond_to_cancellation_request", {
+      const { error: rpcError } = await supabase.rpc("seller_respond_to_order_cancellation_request", {
         p_request_id: id,
         p_response: response,
       });

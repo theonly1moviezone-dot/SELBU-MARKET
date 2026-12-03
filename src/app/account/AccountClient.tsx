@@ -408,8 +408,8 @@ export default function AccountClient() {
                 ACCOUNT CENTER
               </div>
 
-              <h1 className="text-2xl font-black text-white sm:text-3xl">
-                Karibu, {firstName}
+              <h1 className="!text-white text-2xl font-black sm:text-3xl">
+                Karibu, <span className="!text-white" style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff", opacity: 1 }}>{firstName}</span>
               </h1>
 
               <p className="mt-2 break-all text-sm text-[#d5cec3]">
@@ -568,8 +568,8 @@ export default function AccountClient() {
           </div>
         </section>
 
-        <section className="relative isolate mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 text-[#292622] shadow-sm sm:p-6">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+        <section className="relative z-10 isolate mt-8 rounded-2xl border border-[#eee5d8] bg-white p-5 text-[#292622] shadow-sm sm:p-6">
+          <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="min-w-0">
               <p className="text-xs font-bold uppercase tracking-wider text-[#bd7900]">
                 SELLER CENTER

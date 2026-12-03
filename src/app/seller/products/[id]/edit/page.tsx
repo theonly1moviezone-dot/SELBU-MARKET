@@ -163,7 +163,7 @@ export default function EditSellerProductPage() {
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
             </label>
             <label className="block text-sm font-bold">Maelezo
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={2000} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} minLength={20} maxLength={2000} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-bold">Bei ya muuzaji (TSh)

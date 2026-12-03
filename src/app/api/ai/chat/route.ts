@@ -172,9 +172,12 @@ function isSellerApplicationQuestion(message: string) {
 }
 
 function isProductQuestion(message: string) {
-  return /\b(bidhaa|product|products|stock|bei|price|tafuta|search|nunua|available|inapatikana|category|kategoria)\b/i.test(message);
+  return /\\b(tafuta|search|find|bei|price|stock|available|inapatikana|bado ipo|still available|how much)\\b/i.test(message);
 }
 
+function isSellerInventoryQuestion(message: string) {
+  return /\\b(bidhaa zangu|stock yangu|inventory|my products|my stock|products zangu|bidhaa nilizoweka)\\b/i.test(message);
+}
 function isPaymentQuestion(message: string) {
   return /\b(payment|payments|malipo|lipa|kulipa|risiti|receipt|paid|pending|failed|muamala)\b/i.test(message);
 }

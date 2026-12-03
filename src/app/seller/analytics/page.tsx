@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchSellerOrderItems, sellerMoney, SELLER_PAID_ORDER_STATUSES, type SellerOrderItem } from "@/lib/seller-dashboard";
+import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 
 type ProductRow = { id: number; name: string | null; stock: number | null; is_active: boolean | null; status: string | null; moderation_status: string | null };
 
@@ -38,7 +38,7 @@ export default function SellerAnalyticsPage() {
     return () => { active = false; };
   }, [router]);
 
-  const paidItems = items.filter(item => SELLER_PAID_ORDER_STATUSES.has(item.order?.status ?? ""));
+  const paidItems = items.filter(isSellerSaleItem);
   const uniqueOrders = new Set(paidItems.map(item => item.order_id));
   const productPerformance = useMemo(() => {
     const map = new Map<string, { quantity: number; value: number }>();

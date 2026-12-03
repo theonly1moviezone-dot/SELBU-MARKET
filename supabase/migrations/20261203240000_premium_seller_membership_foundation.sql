@@ -136,10 +136,8 @@ DECLARE
   v_expiry timestamptz;
   v_event text;
 BEGIN
-  IF auth.role() <> 'service_role' THEN
-    RAISE EXCEPTION 'Trusted payment service required.';
-  END IF;
-
+  -- EXECUTE is granted only to service_role; provider signature/status verification
+  -- must happen in the trusted server adapter before this function is called.
   IF p_seller_id IS NULL
      OR NULLIF(trim(p_provider_name), '') IS NULL
      OR NULLIF(trim(p_payment_method), '') IS NULL
@@ -174,6 +172,8 @@ BEGIN
       'subscription_id', v_existing.subscription_id
     );
   END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_seller_id::text, 0));
 
   SELECT * INTO v_subscription
   FROM public.premium_subscriptions
@@ -265,10 +265,7 @@ AS $function$
 DECLARE
   v_count integer;
 BEGIN
-  IF auth.role() <> 'service_role' THEN
-    RAISE EXCEPTION 'Trusted scheduler required.';
-  END IF;
-
+  -- EXECUTE is granted only to postgres and service_role.
   WITH expired AS (
     UPDATE public.premium_subscriptions
     SET status = 'expired', updated_at = now()
@@ -288,7 +285,30 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.expire_due_premium_subscriptions() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.expire_due_premium_subscriptions() TO service_role;
+GRANT EXECUTE ON FUNCTION public.expire_due_premium_subscriptions() TO postgres, service_role;
+
+-- Expire memberships every 15 minutes. Expiration affects Premium privileges only;
+-- normal approved product listings are not changed.
+DO $cron$
+DECLARE
+  v_job_id bigint;
+BEGIN
+  SELECT jobid INTO v_job_id
+  FROM cron.job
+  WHERE jobname = 'selbu-expire-premium-memberships'
+  LIMIT 1;
+
+  IF v_job_id IS NOT NULL THEN
+    PERFORM cron.unschedule(v_job_id);
+  END IF;
+
+  PERFORM cron.schedule(
+    'selbu-expire-premium-memberships',
+    '*/15 * * * *',
+    'SELECT public.expire_due_premium_subscriptions();'
+  );
+END;
+$cron$;
 
 CREATE OR REPLACE FUNCTION public.admin_suspend_premium_seller(
   p_seller_id uuid,

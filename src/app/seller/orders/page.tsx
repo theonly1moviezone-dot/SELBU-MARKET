@@ -75,7 +75,7 @@ export default function SellerOrdersPage() {
       if (authError || !authData.user) throw authError ?? new Error("Session imeisha. Ingia tena.");
       const refreshed = await fetchSellerOrderItems(authData.user.id);
       setItems(refreshed);
-      setActionMessage(newStatus === "processing" ? "Oda imewekwa kwenye maandalizi." : "Oda imewekwa kuwa imesafirishwa.");
+      setActionMessage(newStatus === "processing" ? "Umeidhinisha oda iliyolipiwa. Bidhaa yako imeingia hatua ya maandalizi." : "Oda imewekwa kuwa imesafirishwa.");
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusasisha oda.");
     } finally {
@@ -240,10 +240,10 @@ export default function SellerOrdersPage() {
                         {new Date(item.created_at).toLocaleDateString("sw-TZ")}
                       </td>
                       <td className="min-w-[230px] px-3 py-4">
-                        {item.order?.status !== "paid" ? (
+                        {!["paid", "processing", "shipped"].includes(item.order?.status ?? "") ? (
                           <span className="text-xs text-[#8a8175]">{item.order?.status === "pending" ? "Subiri uthibitisho wa malipo" : "Hakuna hatua inayopatikana"}</span>
                         ) : item.status === "pending" ? (
-                          <button type="button" disabled={updatingId === item.id} onClick={() => void updateOrderItem(item, "processing")} className="rounded-lg bg-[#e79508] px-3 py-2 text-xs font-bold text-white disabled:opacity-60">{updatingId === item.id ? "Inasasisha..." : "Anza kuandaa"}</button>
+                          <button type="button" disabled={updatingId === item.id} onClick={() => void updateOrderItem(item, "processing")} className="rounded-lg bg-[#e79508] px-3 py-2 text-xs font-bold text-white disabled:opacity-60">{updatingId === item.id ? "Inasasisha..." : "Idhinisha oda iliyolipiwa"}</button>
                         ) : item.status === "processing" ? (
                           <div className="space-y-2">
                             <input value={trackingNumbers[item.id] ?? ""} onChange={event => setTrackingNumbers(current => ({...current, [item.id]: event.target.value}))} placeholder="Tracking number" className="w-full rounded-lg border border-[#e9e1d4] px-2 py-2 text-xs" />

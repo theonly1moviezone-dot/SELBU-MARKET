@@ -16,7 +16,7 @@ const categoryImages: Record<string, string> = {
   "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&q=85",
   "Phones & Tablets": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85",
   "Fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
-  "Shoes": "https://images.unsplash.com/photo-1542291026-7eec264f27ff?w=700&q=85",
+  "Shoes": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=85",
   "Bags & Accessories": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700&q=85",
   "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
   "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
@@ -547,7 +547,7 @@ export default function Home() {
           </div>
 
           <a
-            href="#products"
+            href="/shop"
             className="hidden whitespace-nowrap text-[12px] font-semibold text-[#292622] hover:text-[#e79508] sm:block"
           >
             {sw ? "Tazama bidhaa zote" : "View all products"} →
@@ -595,7 +595,7 @@ export default function Home() {
                 {sw ? "BIDHAA ZINAZOPATIKANA" : "DISCOVER OUR COLLECTION"}
               </p>
               <h2 className="mt-2 font-serif text-3xl font-bold text-[#211e1a] sm:text-4xl">
-                {sw ? "Bidhaa Zetu" : "Featured Products"}
+                {sw ? "Bidhaa Mpya" : "Latest Products"}
               </h2>
               <p className="mt-2 text-[13px] text-[#625b53]">
                 {sw
@@ -605,7 +605,7 @@ export default function Home() {
             </div>
 
             <a
-              href="#products"
+              href="/shop"
               className="hidden text-[12px] font-semibold text-[#292622] hover:text-[#e79508] sm:block"
             >
               {sw ? "Tazama zote" : "View all"} →

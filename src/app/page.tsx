@@ -10,6 +10,7 @@ import { useCart } from "@/components/cart/CartProvider";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import PremiumShowcase from "@/components/seller/PremiumShowcase";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
@@ -731,6 +732,9 @@ export default function Home() {
           />
         </div>
       </section>
+
+      {/* PREMIUM SHOWCASE — below the existing offers promotion */}
+      <PremiumShowcase />
 
       {/* SELLER SECTION */}
       <section className="bg-[#f5e7d7] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">

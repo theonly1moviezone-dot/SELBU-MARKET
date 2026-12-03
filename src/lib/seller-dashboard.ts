@@ -19,7 +19,7 @@ export type SellerOrderItem = {
   } | null;
 };
 
-export async function fetchSellerOrderItems(_sellerId: string): Promise<SellerOrderItem[]> {
+export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {
   // Buyer delivery address and phone are intentionally excluded. Seller order
   // summaries are returned by a narrowly scoped SECURITY DEFINER RPC.
   const { data, error } = await supabase.rpc(

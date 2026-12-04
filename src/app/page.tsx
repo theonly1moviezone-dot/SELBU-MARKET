@@ -34,7 +34,6 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number | null;
-  seller_id: string | null;
   is_active: boolean;
   status: string;
   moderation_status: string;
@@ -106,44 +105,19 @@ function ProfileIcon() {
   );
 }
 
-function balanceProductsBySeller(
+function prioritizeHomepageProducts(
   rows: Product[],
-  premiumIds: Set<number>
+  premiumIds: Set<number>,
+  representativePremiumIds: Set<number>
 ): Product[] {
-  const roundRobin = (items: Product[]) => {
-    const sellers = new Map<string, Product[]>();
-
-    for (const product of items) {
-      const sellerKey = product.seller_id ?? `unknown-${product.id}`;
-      const queue = sellers.get(sellerKey) ?? [];
-      queue.push(product);
-      sellers.set(sellerKey, queue);
-    }
-
-    const queues = Array.from(sellers.values());
-    const balanced: Product[] = [];
-    let remaining = true;
-
-    while (remaining) {
-      remaining = false;
-      for (const queue of queues) {
-        const next = queue.shift();
-        if (next) {
-          balanced.push(next);
-          remaining = true;
-        }
-      }
-    }
-
-    return balanced;
-  };
-
-  const premium = rows.filter((product) => premiumIds.has(product.id));
+  // Premium Showcase selects at most one product per Premium seller.
+  // Put those representatives first, then other Premium and regular listings.
+  const representatives = rows.filter((product) => representativePremiumIds.has(product.id));
+  const remainingPremium = rows.filter(
+    (product) => premiumIds.has(product.id) && !representativePremiumIds.has(product.id)
+  );
   const regular = rows.filter((product) => !premiumIds.has(product.id));
-
-  // Premium sellers receive priority, while round-robin selection prevents
-  // one seller with many listings from filling the whole homepage carousel.
-  return [...roundRobin(premium), ...roundRobin(regular)];
+  return [...representatives, ...remainingPremium, ...regular];
 }
 
 export default function Home() {
@@ -191,24 +165,6 @@ export default function Home() {
     };
   }, []);
 
-  useEffect(() => {
-    if (productsCarouselPaused || filteredProducts.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const timer = window.setInterval(() => {
-      const element = productsScrollRef.current;
-      if (!element) return;
-      const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 8;
-      if (atEnd) {
-        element.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        const card = element.querySelector<HTMLElement>("[data-home-product-card]");
-        element.scrollBy({ left: card ? card.offsetWidth + 16 : 280, behavior: "smooth" });
-      }
-    }, 5200);
-
-    return () => window.clearInterval(timer);
-  }, [productsCarouselPaused, filteredProducts.length]);
 
   useEffect(() => {
     let isMounted = true;
@@ -307,6 +263,26 @@ export default function Home() {
       .toLowerCase()
       .includes(term)
   );
+
+  useEffect(() => {
+    if (productsCarouselPaused || filteredProducts.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const timer = window.setInterval(() => {
+      const element = productsScrollRef.current;
+      if (!element) return;
+      const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 8;
+      if (atEnd) {
+        element.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        const card = element.querySelector<HTMLElement>("[data-home-product-card]");
+        element.scrollBy({ left: card ? card.offsetWidth + 16 : 280, behavior: "smooth" });
+      }
+    }, 5200);
+
+    return () => window.clearInterval(timer);
+  }, [productsCarouselPaused, filteredProducts.length]);
+
 
   // Bei inayoonekana kwa mteja: bei ya muuzaji + commission.
   // Bei halisi ya muuzaji haibadilishwi kwenye database au kikapu.

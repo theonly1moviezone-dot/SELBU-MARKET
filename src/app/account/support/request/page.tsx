@@ -120,6 +120,12 @@ export default function SupportRequestPage() {
 
     if (!user) return;
 
+    const requiresOrderNumber = ["Order Issues","Payment Problems","Delivery Problems","Refund Requests","Product Complaints"].includes(category);
+    if (requiresOrderNumber && !orderNumber.trim()) {
+      setError("Weka Parent Order ID ili Customer Care iweze kuchunguza oda husika.");
+      return;
+    }
+
     setBusy(true);
     setError("");
     setSuccess("");
@@ -143,6 +149,8 @@ export default function SupportRequestPage() {
         phone: phone.trim(),
         category,
         order_number: orderNumber.trim() || null,
+        channel: "website",
+        customer_initiated: true,
         subject: subject.trim(),
         description: description.trim(),
       });
@@ -277,9 +285,11 @@ export default function SupportRequestPage() {
             </label>
 
             <label className="text-sm font-bold">
-              Namba ya oda (hiari)
+              Parent Order ID {["Order Issues","Payment Problems","Delivery Problems","Refund Requests","Product Complaints"].includes(category) ? "(inahitajika)" : "(hiari)"}
 
               <input
+                required={["Order Issues","Payment Problems","Delivery Problems","Refund Requests","Product Complaints"].includes(category)}
+                placeholder="Mfano: SEL-20261204-XXXXXXXX"
                 className={input}
                 value={orderNumber}
                 onChange={(event) =>

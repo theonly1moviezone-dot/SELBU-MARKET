@@ -37,7 +37,6 @@ export default function PremiumShowcase() {
   const loadShowcase = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
-    setLoadError(false);
 
     try {
       // This is a public, security-definer RPC with explicit anon execution.
@@ -48,6 +47,7 @@ export default function PremiumShowcase() {
       if (error) throw error;
       if (requestId === requestIdRef.current) {
         setProducts((data ?? []) as PremiumShowcaseProduct[]);
+        setLoadError(false);
       }
     } catch (error) {
       const details = error && typeof error === "object"
@@ -131,14 +131,16 @@ export default function PremiumShowcase() {
               Discover products from SELBU MARKET Premium Sellers.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => move(-1)} aria-label="Previous Premium products" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#e7bd62] hover:text-[#e7bd62]">
-              <ChevronLeft size={20} />
-            </button>
-            <button type="button" onClick={() => move(1)} aria-label="Next Premium products" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#e7bd62] hover:text-[#e7bd62]">
-              <ChevronRight size={20} />
-            </button>
-          </div>
+          {!loadError && products.length > 1 && (
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => move(-1)} aria-label="Previous Premium products" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#e7bd62] hover:text-[#e7bd62]">
+                <ChevronLeft size={20} />
+              </button>
+              <button type="button" onClick={() => move(1)} aria-label="Next Premium products" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white transition hover:border-[#e7bd62] hover:text-[#e7bd62]">
+                <ChevronRight size={20} />
+              </button>
+            </div>
+          )}
         </div>
 
         {loadError ? (

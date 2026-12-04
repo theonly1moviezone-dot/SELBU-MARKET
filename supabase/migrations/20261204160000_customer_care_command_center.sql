@@ -90,6 +90,59 @@ alter table public.support_ticket_internal_notes enable row level security;
 revoke all on public.support_ticket_messages from public, anon, authenticated;
 revoke all on public.support_ticket_internal_notes from public, anon, authenticated;
 
+-- Expand the internal staff guard's action allowlist for the new audited workflows.
+create or replace function public.customer_care_assert_staff_access(
+  p_action text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_recent_count bigint;
+begin
+  if v_actor is null then
+    raise exception 'Customer Care staff access required' using errcode = '42501';
+  end if;
+  if coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+    raise exception 'MFA_REQUIRED: staff must complete MFA before accessing Customer Care'
+      using errcode = '42501';
+  end if;
+  select m.role into v_role
+  from public.support_staff_memberships m
+  where m.user_id = v_actor and m.is_active = true;
+  if not found then
+    raise exception 'Active Customer Care staff membership required' using errcode = '42501';
+  end if;
+  if p_action not in (
+    'list_requests','view_request_detail','update_request_status','claim_request',
+    'assign_ticket','add_internal_note','send_customer_reply','escalate_ticket'
+  ) or p_limit < 1 or p_window_seconds < 1 then
+    raise exception 'Invalid Customer Care access policy' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(v_actor::text),
+    pg_catalog.hashtext(p_action)
+  );
+  select count(*) into v_recent_count
+  from public.support_access_audit_logs l
+  where l.actor_user_id = v_actor
+    and l.action = p_action
+    and l.created_at >= pg_catalog.now() - pg_catalog.make_interval(secs => p_window_seconds);
+  if v_recent_count >= p_limit then
+    raise exception 'RATE_LIMITED: too many Customer Care actions; wait and retry'
+      using errcode = 'P4290';
+  end if;
+  return v_role;
+end;
+$;
+revoke all on function public.customer_care_assert_staff_access(text,integer,integer) from public,anon,authenticated;
+
 -- Expand the append-only audit vocabulary without exposing audit rows to browser roles.
 alter table public.support_access_audit_logs
   drop constraint if exists support_access_audit_logs_action_check;

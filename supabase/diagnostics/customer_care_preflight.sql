@@ -108,12 +108,3 @@ WHERE n.nspname = 'public'
     OR p.proname LIKE 'support_%'
   )
 ORDER BY p.proname, arguments;
-
--- 5) Check whether the Supabase migration history table exists and show recent entries.
-SELECT
-  to_regclass('supabase_migrations.schema_migrations') AS migration_history_table;
-
-SELECT *
-FROM supabase_migrations.schema_migrations
-ORDER BY version DESC
-LIMIT 30;

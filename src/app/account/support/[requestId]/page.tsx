@@ -77,7 +77,14 @@ export default function CustomerSupportConversationPage() {
   }, [requestId, router]);
 
   useEffect(() => {
-    void load();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) return load();
+      return undefined;
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   async function sendReply(event: FormEvent<HTMLFormElement>) {

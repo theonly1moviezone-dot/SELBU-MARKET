@@ -113,7 +113,8 @@ export default function PremiumShowcase() {
     return () => window.clearInterval(timer);
   }, [paused, products.length]);
 
-  if ((loading && products.length === 0) || (!loading && products.length === 0 && !loadError)) return null;
+  if (loading && products.length === 0 && !loadError) return null;
+  if (!loading && products.length === 0 && !loadError) return null;
 
   return (
     <section aria-labelledby="premium-showcase-title" className="bg-[#211f1b] py-14 text-white sm:py-16">

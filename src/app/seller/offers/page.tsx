@@ -15,6 +15,7 @@ export default function SellerOffersPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [originalPrice, setOriginalPrice] = useState("");
   const [offerPrice, setOfferPrice] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
@@ -52,15 +53,20 @@ export default function SellerOffersPage() {
     setMessage("");
     setError("");
     if (!selectedProduct) { setError("Chagua bidhaa yako kwanza."); return; }
+    const enteredOriginalPrice = Number(originalPrice);
     const amount = Number(offerPrice);
-    if (!Number.isFinite(amount) || amount <= 0 || amount >= Number(selectedProduct.price)) {
+    if (!Number.isFinite(enteredOriginalPrice) || enteredOriginalPrice !== Number(selectedProduct.price)) {
+      setError("Bei ya awali lazima ilingane na bei ya sasa ya bidhaa iliyosajiliwa SELBU.");
+      return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount >= enteredOriginalPrice) {
       setError("Bei ya ofa lazima iwe kubwa kuliko sifuri na iwe chini ya bei ya awali.");
       return;
     }
     setSaving(true);
     const { data, error: rpcError } = await supabase.rpc("seller_set_product_offer_v1", {
       p_product_id: selectedProduct.id,
-      p_original_price: Number(selectedProduct.price),
+      p_original_price: enteredOriginalPrice,
       p_offer_price: amount,
       p_starts_at: startsAt ? new Date(startsAt).toISOString() : new Date().toISOString(),
       p_ends_at: endsAt ? new Date(endsAt).toISOString() : null,
@@ -68,6 +74,7 @@ export default function SellerOffersPage() {
     setSaving(false);
     if (rpcError || !data?.success) { setError(rpcError?.message ?? "Imeshindikana kuhifadhi ofa."); return; }
     setMessage("OFA imehifadhiwa. Bei mpya itatumika kwenye checkout baada ya muda wa kuanza.");
+    setOriginalPrice("");
     setOfferPrice("");
     setSelectedId("");
     setStartsAt("");
@@ -101,7 +108,7 @@ export default function SellerOffersPage() {
           <form onSubmit={saveOffer} className="rounded-2xl border border-[#eadfce] bg-white p-5 sm:p-7">
             <h2 className="text-xl font-black">Tengeneza au badilisha ofa</h2>
             <label className="mt-5 block text-sm font-bold">Chagua bidhaa yako
-              <select required value={selectedId} onChange={(event) => { setSelectedId(event.target.value); setOfferPrice(""); }} className="mt-2 h-12 w-full rounded-xl border border-[#e6ddcf] bg-white px-3 text-sm">
+              <select required value={selectedId} onChange={(event) => { const nextId = event.target.value; setSelectedId(nextId); const nextProduct = products.find((item) => String(item.id) === nextId); setOriginalPrice(nextProduct ? String(nextProduct.price) : ""); setOfferPrice(""); }} className="mt-2 h-12 w-full rounded-xl border border-[#e6ddcf] bg-white px-3 text-sm">
                 <option value="">Chagua bidhaa...</option>
                 {eligibleProducts.map((product) => <option key={product.id} value={product.id}>{product.name} — {money(product.price)}</option>)}
               </select>
@@ -110,7 +117,11 @@ export default function SellerOffersPage() {
               <div className="relative h-16 w-16 overflow-hidden rounded-lg bg-[#f1e9de]">{selectedProduct.image_url && <Image src={selectedProduct.image_url} alt={selectedProduct.name} fill unoptimized className="object-cover" />}</div>
               <div><p className="font-bold">{selectedProduct.name}</p><p className="text-xs text-[#82796e]">Bei ya awali: {money(selectedProduct.price)}</p><p className="text-xs text-[#82796e]">Stock: {selectedProduct.stock}</p></div>
             </div>}
-            <label className="mt-5 block text-sm font-bold">Bei ya sasa ya ofa (TSh)
+            <label className="mt-5 block text-sm font-bold">Bei ya mwanzo (TSh)
+              <input required type="number" min="1" step="0.01" value={originalPrice} onChange={(event) => setOriginalPrice(event.target.value)} placeholder="Bei ya sasa ya bidhaa" className="mt-2 h-12 w-full rounded-xl border border-[#e6ddcf] px-3 text-sm" />
+              <span className="mt-1 block text-[11px] font-normal text-[#82796e]">Lazima ilingane na bei halisi iliyosajiliwa kwenye bidhaa yako.</span>
+            </label>
+            <label className="mt-4 block text-sm font-bold">Bei ya sasa ya ofa (TSh)
               <input required type="number" min="1" step="0.01" value={offerPrice} onChange={(event) => setOfferPrice(event.target.value)} placeholder="Mfano: 85000" className="mt-2 h-12 w-full rounded-xl border border-[#e6ddcf] px-3 text-sm" />
             </label>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">

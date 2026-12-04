@@ -9,6 +9,7 @@ import { useAuth } from "@/components/shared/AuthProvider";
 import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
+import { Copy, Check } from "lucide-react";
 
 type OrderItem = {
   id: string;
@@ -88,6 +89,7 @@ export default function OrderDetailsPage() {
   const [items, setItems] = useState<OrderItem[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [orderNumberCopied, setOrderNumberCopied] = useState(false);
   const [error, setError] = useState("");
   const [confirmingItemId, setConfirmingItemId] = useState<string | null>(
     null
@@ -324,9 +326,23 @@ export default function OrderDetailsPage() {
                 Namba ya oda
               </p>
 
-              <h1 className="mt-1 text-2xl font-bold">
-                {order.order_number}
-              </h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold">{order.order_number}</h1>
+                <button type="button" onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(order.order_number);
+                    setOrderNumberCopied(true);
+                  } catch {
+                    setError("Imeshindikana kunakili Order ID. Tafadhali ichague na kuinakili mwenyewe.");
+                  }
+                }} className="inline-flex items-center gap-1.5 rounded-lg border border-[#e9e1d4] px-2.5 py-1.5 text-xs font-bold text-[#665f55] hover:bg-[#fffaf4]" aria-label="Nakili Parent Order ID">
+                  {orderNumberCopied ? <Check size={14} /> : <Copy size={14} />}
+                  {orderNumberCopied ? "Imenakiliwa" : "Nakili Order ID"}
+                </button>
+              </div>
+              <Link href="/account/support/request" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#292622] px-3 py-2 text-xs font-bold text-white hover:bg-[#403a32]">
+                Pata msaada kuhusu oda hii
+              </Link>
 
               <p className="mt-2 text-sm text-[#77716a]">
                 Iliagizwa: {formatDate(order.created_at)}

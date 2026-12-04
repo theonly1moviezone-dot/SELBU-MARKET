@@ -44,7 +44,17 @@ export default function SellerOffersPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    const initialLoad = Promise.resolve().then(() => {
+      if (!cancelled) return load();
+      return undefined;
+    });
+    return () => {
+      cancelled = true;
+      void initialLoad;
+    };
+  }, [load]);
 
   async function saveOffer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

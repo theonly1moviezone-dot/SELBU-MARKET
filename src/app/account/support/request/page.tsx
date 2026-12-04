@@ -18,6 +18,9 @@ import {
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
 
+type OrderOption = { id: string; order_number: string };
+type OrderItemOption = { id: string; product_name: string; quantity: number };
+
 type RequestRow = {
   id: string;
   reference_number: string;
@@ -47,6 +50,9 @@ export default function SupportRequestPage() {
   const [phone, setPhone] = useState("");
   const [category, setCategory] = useState(categories[0]);
   const [orderNumber, setOrderNumber] = useState("");
+  const [orders, setOrders] = useState<OrderOption[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItemOption[]>([]);
+  const [selectedOrderItemId, setSelectedOrderItemId] = useState("");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [requests, setRequests] = useState<RequestRow[]>([]);
@@ -77,6 +83,14 @@ export default function SupportRequestPage() {
     } else {
       setRequests((data ?? []) as RequestRow[]);
     }
+
+    const { data: orderData } = await supabase
+      .from("orders")
+      .select("id,order_number")
+      .eq("buyer_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    setOrders((orderData ?? []) as OrderOption[]);
 
     setFetching(false);
   }, [user]);
@@ -115,6 +129,18 @@ export default function SupportRequestPage() {
     };
   }, [user, loadRequests]);
 
+  async function loadOrderItems() {
+    const selectedOrder = orders.find((item) => item.order_number.toLowerCase() === orderNumber.trim().toLowerCase());
+    setSelectedOrderItemId("");
+    if (!selectedOrder) { setOrderItems([]); return; }
+    const { data } = await supabase
+      .from("order_items")
+      .select("id,product_name,quantity")
+      .eq("order_id", selectedOrder.id)
+      .order("created_at", { ascending: true });
+    setOrderItems((data ?? []) as OrderItemOption[]);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -149,6 +175,7 @@ export default function SupportRequestPage() {
         phone: phone.trim(),
         category,
         order_number: orderNumber.trim() || null,
+        order_item_id: selectedOrderItemId || null,
         channel: "website",
         customer_initiated: true,
         subject: subject.trim(),
@@ -292,10 +319,19 @@ export default function SupportRequestPage() {
                 placeholder="Mfano: SEL-20261204-XXXXXXXX"
                 className={input}
                 value={orderNumber}
-                onChange={(event) =>
-                  setOrderNumber(event.target.value)
-                }
+                onBlur={() => void loadOrderItems()}
+                onChange={(event) => {
+                  setOrderNumber(event.target.value);
+                  setOrderItems([]);
+                  setSelectedOrderItemId("");
+                }}
               />
+              {orderItems.length > 0 && (
+                <select className={input} value={selectedOrderItemId} onChange={(event) => setSelectedOrderItemId(event.target.value)}>
+                  <option value="">Oda nzima (bidhaa zote)</option>
+                  {orderItems.map((item) => <option key={item.id} value={item.id}>{item.product_name} · Qty {item.quantity}</option>)}
+                </select>
+              )}
             </label>
 
             <label className="text-sm font-bold">

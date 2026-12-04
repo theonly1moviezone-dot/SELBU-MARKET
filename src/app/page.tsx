@@ -133,7 +133,7 @@ export default function Home() {
           .gt("stock", 0)
           .is("archived_at", null)
           .order("created_at", { ascending: false })
-          .limit(12);
+          .limit(24);
 
         if (!isMounted) return;
 

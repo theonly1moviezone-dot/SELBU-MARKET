@@ -1,9 +1,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
@@ -105,6 +105,21 @@ function ProfileIcon() {
   );
 }
 
+function prioritizeHomepageProducts(
+  rows: Product[],
+  premiumIds: Set<number>,
+  representativePremiumIds: Set<number>
+): Product[] {
+  // Premium Showcase selects at most one product per Premium seller.
+  // Put those representatives first, then other Premium and regular listings.
+  const representatives = rows.filter((product) => representativePremiumIds.has(product.id));
+  const remainingPremium = rows.filter(
+    (product) => premiumIds.has(product.id) && !representativePremiumIds.has(product.id)
+  );
+  const regular = rows.filter((product) => !premiumIds.has(product.id));
+  return [...representatives, ...remainingPremium, ...regular];
+}
+
 export default function Home() {
   const { language } = useLanguage();
   const { user, loading: authLoading } = useAuth();
@@ -118,6 +133,38 @@ export default function Home() {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const productsScrollRef = useRef<HTMLDivElement>(null);
+  const [productsCarouselPaused, setProductsCarouselPaused] = useState(false);
+  const productsResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pauseProductsCarouselTemporarily = () => {
+    setProductsCarouselPaused(true);
+    if (productsResumeTimerRef.current) {
+      clearTimeout(productsResumeTimerRef.current);
+    }
+    productsResumeTimerRef.current = setTimeout(() => {
+      setProductsCarouselPaused(false);
+      productsResumeTimerRef.current = null;
+    }, 7000);
+  };
+
+  const moveProductsCarousel = (direction: -1 | 1) => {
+    const element = productsScrollRef.current;
+    if (!element) return;
+    const card = element.querySelector<HTMLElement>("[data-home-product-card]");
+    const distance = card ? card.offsetWidth + 16 : Math.max(260, element.clientWidth * 0.8);
+    element.scrollBy({ left: direction * distance, behavior: "smooth" });
+    pauseProductsCarouselTemporarily();
+  };
+
+  useEffect(() => {
+    return () => {
+      if (productsResumeTimerRef.current) {
+        clearTimeout(productsResumeTimerRef.current);
+      }
+    };
+  }, []);
+
 
   useEffect(() => {
     let isMounted = true;
@@ -127,7 +174,9 @@ export default function Home() {
       setProductsError(null);
 
       try {
-        const { data, error } = await supabase
+        // Homepage catalog reads are intentionally anonymous/public. They must
+        // never inherit an expired buyer/seller JWT from the authenticated client.
+        const { data, error } = await publicSupabase
           .from("products")
           .select(
             "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
@@ -136,8 +185,9 @@ export default function Home() {
           .eq("status", "active")
           .eq("moderation_status", "approved")
           .gt("stock", 0)
+          .is("archived_at", null)
           .order("created_at", { ascending: false })
-          .limit(12);
+          .limit(48);
 
         if (!isMounted) return;
 
@@ -146,16 +196,74 @@ export default function Home() {
         }
 
         const rows = (data ?? []) as Product[];
-        setProducts(rows);
         const productIds = rows.map((product) => product.id);
+        let activePremiumIds = new Set<number>();
+        let representativePremiumIds = new Set<number>();
+
         if (productIds.length > 0) {
-          const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
-          if (!premiumResult.error && isMounted) setPremiumProductIds(new Set(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id)));
+          try {
+            const [premiumResult, showcaseResult] = await Promise.all([
+              publicSupabase.rpc("get_premium_product_badge_status", {
+                p_product_ids: productIds,
+              }),
+              publicSupabase.rpc("get_premium_showcase_products", { p_limit: 24 }),
+            ]);
+
+            if (premiumResult.error) {
+              console.error("HOMEPAGE PREMIUM BADGE LOOKUP ERROR", {
+                message: premiumResult.error.message,
+                code: premiumResult.error.code,
+                details: premiumResult.error.details,
+                hint: premiumResult.error.hint,
+              });
+            } else {
+              activePremiumIds = new Set(
+                ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[])
+                  .filter((row) => row.is_premium)
+                  .map((row) => row.product_id)
+              );
+            }
+
+            if (showcaseResult.error) {
+              console.error("HOMEPAGE PREMIUM ROTATION LOOKUP ERROR", {
+                message: showcaseResult.error.message,
+                code: showcaseResult.error.code,
+                details: showcaseResult.error.details,
+                hint: showcaseResult.error.hint,
+              });
+            } else {
+              representativePremiumIds = new Set(
+                ((showcaseResult.data ?? []) as { product_id: number }[]).map((row) => row.product_id)
+              );
+            }
+          } catch (premiumLookupError) {
+            // Premium lookup failure must never hide otherwise valid public products.
+            console.error("HOMEPAGE PREMIUM LOOKUP REQUEST FAILED", {
+              message: premiumLookupError instanceof Error
+                ? premiumLookupError.message
+                : String(premiumLookupError),
+            });
+          }
+        }
+
+        // The public showcase RPC confirms current Premium eligibility for its
+        // representative products, even if the badge-status RPC had a problem.
+        for (const productId of representativePremiumIds) {
+          activePremiumIds.add(productId);
+        }
+        if (isMounted) {
+          setPremiumProductIds(activePremiumIds);
+          setProducts(prioritizeHomepageProducts(rows, activePremiumIds, representativePremiumIds));
         }
       } catch (error) {
         if (!isMounted) return;
 
-        console.error("Supabase products error:", error);
+        console.error("HOMEPAGE PUBLIC PRODUCTS ERROR", {
+          message: error instanceof Error ? error.message : String(error),
+          code: typeof error === "object" && error !== null && "code" in error ? error.code : undefined,
+          details: typeof error === "object" && error !== null && "details" in error ? error.details : undefined,
+          hint: typeof error === "object" && error !== null && "hint" in error ? error.hint : undefined,
+        });
 
         setProductsError(
           sw
@@ -185,6 +293,26 @@ export default function Home() {
       .toLowerCase()
       .includes(term)
   );
+
+  useEffect(() => {
+    if (productsCarouselPaused || filteredProducts.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const timer = window.setInterval(() => {
+      const element = productsScrollRef.current;
+      if (!element) return;
+      const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 8;
+      if (atEnd) {
+        element.scrollTo({ left: 0, behavior: "smooth" });
+      } else {
+        const card = element.querySelector<HTMLElement>("[data-home-product-card]");
+        element.scrollBy({ left: card ? card.offsetWidth + 16 : 280, behavior: "smooth" });
+      }
+    }, 5200);
+
+    return () => window.clearInterval(timer);
+  }, [productsCarouselPaused, filteredProducts.length]);
+
 
   // Bei inayoonekana kwa mteja: bei ya muuzaji + commission.
   // Bei halisi ya muuzaji haibadilishwi kwenye database au kikapu.
@@ -598,7 +726,7 @@ export default function Home() {
       {/* PRODUCTS FROM SUPABASE */}
       <section id="products" className="bg-[#f8eadb] py-16 sm:py-20">
         <div className="mx-auto max-w-[1500px] px-5 sm:px-8 lg:px-12">
-          <div className="mb-9 flex items-end justify-between gap-4">
+          <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-bold tracking-[0.15em] text-[#d88a08]">
                 {sw ? "BIDHAA ZINAZOPATIKANA" : "DISCOVER OUR COLLECTION"}
@@ -613,12 +741,34 @@ export default function Home() {
               </p>
             </div>
 
-            <a
-              href="/shop"
-              className="hidden text-[12px] font-semibold text-[#292622] hover:text-[#e79508] sm:block"
-            >
-              {sw ? "Tazama zote" : "View all"} →
-            </a>
+            <div className="flex items-center gap-2">
+              {!loadingProducts && !productsError && filteredProducts.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => moveProductsCarousel(-1)}
+                    aria-label={sw ? "Bidhaa zilizopita" : "Previous products"}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ddc7ad] bg-white text-[#292622] transition hover:border-[#e79508] hover:text-[#c17b00]"
+                  >
+                    <span aria-hidden="true">←</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveProductsCarousel(1)}
+                    aria-label={sw ? "Bidhaa zinazofuata" : "Next products"}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-[#ddc7ad] bg-white text-[#292622] transition hover:border-[#e79508] hover:text-[#c17b00]"
+                  >
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </>
+              )}
+              <a
+                href="/shop"
+                className="hidden text-[12px] font-semibold text-[#292622] hover:text-[#e79508] sm:block"
+              >
+                {sw ? "Tazama zote" : "View all"} →
+              </a>
+            </div>
           </div>
 
           {loadingProducts ? (
@@ -647,11 +797,36 @@ export default function Home() {
                 : "No products found for your search."}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+            <div
+              ref={productsScrollRef}
+              className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-5 [scrollbar-width:thin] [scrollbar-color:#c49a60_transparent]"
+              onMouseEnter={() => setProductsCarouselPaused(true)}
+              onMouseLeave={() => setProductsCarouselPaused(false)}
+              onFocus={() => setProductsCarouselPaused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setProductsCarouselPaused(false);
+                }
+              }}
+              onTouchStart={() => setProductsCarouselPaused(true)}
+              onTouchEnd={pauseProductsCarouselTemporarily}
+              onTouchCancel={pauseProductsCarouselTemporarily}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight") moveProductsCarousel(1);
+                if (event.key === "ArrowLeft") moveProductsCarousel(-1);
+              }}
+              tabIndex={0}
+              aria-label={sw ? "Orodha ya bidhaa zinazopatikana" : "Available products carousel"}
+            >
               {filteredProducts.map((product) => (
-                <Link href={`/products/${product.id}`} key={product.id} className="group min-w-0 block">
-                  <div className="relative block overflow-hidden rounded-xl bg-white">
-                    <div className="aspect-[4/5] overflow-hidden">
+                <Link
+                  href={`/products/${product.id}`}
+                  key={product.id}
+                  data-home-product-card
+                  className="group block w-[min(74vw,230px)] shrink-0 snap-start sm:w-[220px] lg:w-[230px]"
+                >
+                  <div className="relative overflow-hidden rounded-xl bg-white">
+                    <div className="aspect-[4/5] overflow-hidden rounded-xl">
                       <div
                         className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-105"
                         style={{
@@ -662,7 +837,11 @@ export default function Home() {
                       />
                     </div>
 
-                    {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
+                    {premiumProductIds.has(product.id) && (
+                      <div className="absolute right-2 top-2 z-10">
+                        <PremiumSellerBadge />
+                      </div>
+                    )}
                     <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
                       {sw ? "BIDHAA" : "PRODUCT"}
                     </span>
@@ -672,20 +851,16 @@ export default function Home() {
                     <p className="text-[9px] font-bold tracking-[0.1em] text-[#746b61]">
                       {(product.category || (sw ? "BIDHAA" : "PRODUCT")).toUpperCase()}
                     </p>
-
-                    <h3 className="mt-2 line-clamp-2 text-[13px] font-semibold leading-5 text-[#25221f]">
+                    <h3 className="mt-2 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#25221f]">
                       {product.name}
                     </h3>
-
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] font-bold text-[#25221f]">
                         {formatPrice(product.price)}
                       </span>
                     </div>
-
                     <p className="mt-2 text-[10px] text-[#746b61]">
-                      {sw ? "Idadi iliyopo:" : "Available stock:"}{" "}
-                      {product.stock ?? 0}
+                      {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
                     </p>
                   </div>
                 </Link>

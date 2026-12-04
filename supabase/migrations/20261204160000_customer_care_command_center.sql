@@ -121,7 +121,8 @@ begin
   end if;
   if p_action not in (
     'list_requests','view_request_detail','update_request_status','claim_request',
-    'assign_ticket','add_internal_note','send_customer_reply','escalate_ticket'
+    'assign_ticket','add_internal_note','send_customer_reply','escalate_ticket',
+    'list_team','update_ticket_fields'
   ) or p_limit < 1 or p_window_seconds < 1 then
     raise exception 'Invalid Customer Care access policy' using errcode = '22023';
   end if;
@@ -157,7 +158,8 @@ alter table public.support_access_audit_logs
     'add_internal_note',
     'send_customer_reply',
     'customer_reply',
-    'escalate_ticket'
+    'escalate_ticket',
+    'update_ticket_fields'
   ));
 
 create or replace function public.customer_care_staff_list_requests_v4(
@@ -460,6 +462,79 @@ begin
 end;
 $$;
 
+create or replace function public.customer_care_staff_list_team_v1()
+returns table (
+  user_id uuid,
+  role text,
+  display_name text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_role text;
+begin
+  v_role := public.customer_care_assert_staff_access('list_team', 10, 60);
+  if v_role not in ('supervisor','support_admin') then
+    raise exception 'Supervisor permission required to view team roster' using errcode = '42501';
+  end if;
+  return query
+  select m.user_id, m.role,
+    coalesce(
+      nullif(pg_catalog.btrim(u.raw_user_meta_data ->> 'full_name'),''),
+      nullif(pg_catalog.btrim(u.raw_user_meta_data ->> 'name'),''),
+      'Support staff'
+    )::text
+  from public.support_staff_memberships m
+  join auth.users u on u.id = m.user_id
+  where m.is_active = true
+  order by m.role, 3;
+end;
+$;
+
+create or replace function public.customer_care_staff_update_ticket_fields_v1(
+  p_request_id uuid,
+  p_priority text,
+  p_department text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_old_priority text;
+  v_old_department text;
+begin
+  v_role := public.customer_care_assert_staff_access('update_ticket_fields', 15, 60);
+  if v_role not in ('senior_agent','supervisor','support_admin') then
+    raise exception 'Senior staff permission required to change ticket priority or department' using errcode = '42501';
+  end if;
+  if p_priority not in ('low','normal','high','urgent')
+     or p_department not in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical') then
+    raise exception 'Invalid ticket priority or department' using errcode = '22023';
+  end if;
+  select r.priority,r.department into v_old_priority,v_old_department
+  from public.customer_support_requests r
+  where r.id = p_request_id
+  for update;
+  if not found then
+    raise exception 'Support request not found' using errcode = 'P0002';
+  end if;
+  update public.customer_support_requests
+  set priority = p_priority, department = p_department, updated_at = pg_catalog.now()
+  where id = p_request_id;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'update_ticket_fields',p_request_id,jsonb_build_object(
+    'old_priority',v_old_priority,'new_priority',p_priority,
+    'old_department',v_old_department,'new_department',p_department
+  ));
+end;
+$;
+
 create or replace function public.customer_care_staff_escalate_ticket_v1(p_request_id uuid,p_reason text)
 returns void
 language plpgsql
@@ -559,6 +634,9 @@ revoke all on function public.customer_care_staff_get_conversation_v1(uuid) from
 revoke all on function public.customer_care_staff_add_internal_note_v1(uuid,text) from public,anon;
 revoke all on function public.customer_care_staff_send_reply_v1(uuid,text) from public,anon;
 revoke all on function public.customer_care_staff_assign_request_v1(uuid,uuid) from public,anon;
+
+revoke all on function public.customer_care_staff_list_team_v1() from public,anon;
+revoke all on function public.customer_care_staff_update_ticket_fields_v1(uuid,text,text) from public,anon;
 revoke all on function public.customer_care_staff_escalate_ticket_v1(uuid,text) from public,anon;
 revoke all on function public.customer_care_customer_get_conversation_v1(uuid) from public,anon;
 revoke all on function public.customer_care_customer_send_reply_v1(uuid,text) from public,anon;
@@ -569,6 +647,9 @@ grant execute on function public.customer_care_staff_get_conversation_v1(uuid) t
 grant execute on function public.customer_care_staff_add_internal_note_v1(uuid,text) to authenticated;
 grant execute on function public.customer_care_staff_send_reply_v1(uuid,text) to authenticated;
 grant execute on function public.customer_care_staff_assign_request_v1(uuid,uuid) to authenticated;
+
+grant execute on function public.customer_care_staff_list_team_v1() to authenticated;
+grant execute on function public.customer_care_staff_update_ticket_fields_v1(uuid,text,text) to authenticated;
 grant execute on function public.customer_care_staff_escalate_ticket_v1(uuid,text) to authenticated;
 grant execute on function public.customer_care_customer_get_conversation_v1(uuid) to authenticated;
 grant execute on function public.customer_care_customer_send_reply_v1(uuid,text) to authenticated;

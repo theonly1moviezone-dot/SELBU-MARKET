@@ -903,8 +903,8 @@ export default function Home() {
                 : "Check out discounted products and special offers available in the marketplace."}
             </p>
 
-            <a
-              href="#products"
+            <Link
+              href="/offers"
               style={whiteButtonText}
               className="mt-8 inline-flex min-h-12 w-fit items-center gap-5 rounded-full bg-[#25221f] px-7 text-[11px] font-bold !text-white transition hover:bg-[#e79508]"
             >
@@ -912,7 +912,7 @@ export default function Home() {
                 {sw ? "ANGALIA OFA" : "SHOP OFFERS"}
               </span>
               →
-            </a>
+            </Link>
           </div>
 
           <div

@@ -14,6 +14,7 @@ export type CartProduct = {
   id: number;
   name: string;
   price: number;
+  original_price?: number;
   image_url?: string | null;
   category?: string | null;
   stock?: number | null;

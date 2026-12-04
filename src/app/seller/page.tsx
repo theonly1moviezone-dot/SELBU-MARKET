@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   Activity,
   Crown,
+  Tag,
 } from "lucide-react";
 
 const menuItems = [

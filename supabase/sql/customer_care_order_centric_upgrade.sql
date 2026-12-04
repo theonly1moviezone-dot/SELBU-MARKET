@@ -273,7 +273,7 @@ begin
           then 'Hidden'
           else '***' || pg_catalog.right(pg_catalog.regexp_replace(coalesce(v_order.delivery_phone,''),'[^0-9]','','g'),4) end
     ),
-    'buyer', (
+    'buyer', coalesce((
       select pg_catalog.jsonb_build_object(
         'user_id', u.id,
         'full_name', coalesce(nullif(u.raw_user_meta_data->>'full_name',''), nullif(u.raw_user_meta_data->>'name',''), 'Mteja'),
@@ -283,7 +283,7 @@ begin
           else '***' || pg_catalog.right(pg_catalog.regexp_replace(coalesce(u.phone,v_order.delivery_phone,''),'[^0-9]','','g'),4) end
       )
       from auth.users u where u.id = v_order.buyer_id
-    ),
+    ), pg_catalog.jsonb_build_object('user_id',null,'full_name','Mteja','email_masked','Hidden','phone_masked','Hidden')),
     'items', coalesce((
       select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
         'order_item_id', oi.id,
@@ -513,6 +513,8 @@ $$;
 
 -- 8) Staff intake for customer-initiated WhatsApp/phone/email complaints.
 --    Staff records the request only after verifying the customer's account and confirming the customer initiated contact.
+drop function if exists public.customer_care_staff_record_inbound_request_v1(uuid,text,text,text,text,text,text,text);
+
 create or replace function public.customer_care_staff_record_inbound_request_v1(
   p_buyer_id uuid,
   p_order_number text,
@@ -520,6 +522,7 @@ create or replace function public.customer_care_staff_record_inbound_request_v1(
   p_subject text,
   p_description text,
   p_channel text,
+  p_customer_confirmed boolean,
   p_verification_method text,
   p_intake_note text default null
 )
@@ -537,6 +540,11 @@ declare
   v_request_id uuid;
 begin
   v_role := public.customer_care_assert_staff_access('record_inbound_request', 15, 60);
+
+  if p_customer_confirmed is not true then
+    raise exception 'CUSTOMER_CONFIRMATION_REQUIRED: Record only complaints initiated and confirmed by the customer.'
+      using errcode = '42501';
+  end if;
 
   if p_channel not in ('whatsapp','phone','email')
      or p_category not in ('Order Issues','Payment Problems','Delivery Problems','Refund Requests','Product Complaints','Account Problems','Technical Issues','Other Inquiries')
@@ -600,11 +608,11 @@ revoke all on function public.customer_care_validate_ticket_order_link_v1() from
 revoke all on function public.customer_care_staff_lookup_order_v1(text) from public, anon;
 revoke all on function public.customer_care_staff_reveal_order_contacts_v1(text) from public, anon;
 revoke all on function public.customer_care_staff_get_analytics_v1(timestamptz,timestamptz) from public, anon;
-revoke all on function public.customer_care_staff_record_inbound_request_v1(uuid,text,text,text,text,text,text,text) from public, anon;
+revoke all on function public.customer_care_staff_record_inbound_request_v1(uuid,text,text,text,text,text,boolean,text,text) from public, anon;
 
 grant execute on function public.customer_care_staff_lookup_order_v1(text) to authenticated;
 grant execute on function public.customer_care_staff_reveal_order_contacts_v1(text) to authenticated;
 grant execute on function public.customer_care_staff_get_analytics_v1(timestamptz,timestamptz) to authenticated;
-grant execute on function public.customer_care_staff_record_inbound_request_v1(uuid,text,text,text,text,text,text,text) to authenticated;
+grant execute on function public.customer_care_staff_record_inbound_request_v1(uuid,text,text,text,text,text,boolean,text,text) to authenticated;
 
 commit;

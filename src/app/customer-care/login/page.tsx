@@ -66,10 +66,11 @@ export default function CustomerCareLoginPage() {
       );
 
       if (!verifiedFactor) {
-        await supabase.auth.signOut();
-        throw new Error(
-          "Akaunti hii bado haina MFA iliyosajiliwa. Msimamizi anatakiwa kukuwekea authenticator kabla ya kutumia Customer Care.",
-        );
+        // Keep the authenticated AAL1 session so the staff member can enroll
+        // their own TOTP factor on the protected setup page.
+        router.replace("/customer-care/mfa-setup");
+        router.refresh();
+        return;
       }
 
       const { data: challenge, error: challengeError } =

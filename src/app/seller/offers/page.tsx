@@ -27,8 +27,6 @@ export default function SellerOffersPage() {
   const selectedProduct = useMemo(() => products.find((product) => String(product.id) === selectedId) ?? null, [products, selectedId]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       setError(authError?.message ?? "Ingia kwenye akaunti ya muuzaji.");
@@ -92,8 +90,6 @@ export default function SellerOffersPage() {
   }
 
   const eligibleProducts = products.filter((product) => product.is_active && product.status === "active" && product.moderation_status === "approved" && product.stock > 0);
-  const offerMap = new Map(offers.map((offer) => [offer.product_id, offer]));
-
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-8">
       <div className="mx-auto max-w-6xl">

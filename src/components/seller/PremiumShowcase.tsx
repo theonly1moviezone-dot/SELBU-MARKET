@@ -28,6 +28,7 @@ function money(value: number | string) {
 export default function PremiumShowcase() {
   const [products, setProducts] = useState<PremiumShowcaseProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [paused, setPaused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -39,10 +40,20 @@ export default function PremiumShowcase() {
           p_limit: 12,
         });
         if (error) throw error;
-        if (active) setProducts((data ?? []) as PremiumShowcaseProduct[]);
+        if (active) {
+          setProducts((data ?? []) as PremiumShowcaseProduct[]);
+          setLoadError(false);
+        }
       } catch (error) {
-        console.error("Premium Showcase could not load:", error);
-        if (active) setProducts([]);
+        const safeError =
+          error && typeof error === "object" && "code" in error
+            ? String((error as { code?: unknown }).code ?? "UNKNOWN")
+            : "UNKNOWN";
+        console.error("Premium Showcase request failed:", safeError);
+        if (active) {
+          setProducts([]);
+          setLoadError(true);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -81,7 +92,27 @@ export default function PremiumShowcase() {
     return () => window.clearInterval(timer);
   }, [paused, products.length]);
 
-  if (loading || products.length === 0) return null;
+  if (loading) return null;
+
+  if (loadError) {
+    return (
+      <section
+        aria-labelledby="premium-showcase-title"
+        className="bg-[#211f1b] py-10 text-white sm:py-12"
+      >
+        <div className="mx-auto max-w-[1500px] px-5 sm:px-8 lg:px-12">
+          <h2 id="premium-showcase-title" className="font-serif text-2xl font-bold sm:text-3xl">
+            PREMIUM SHOWCASE
+          </h2>
+          <p role="alert" className="mt-3 text-sm text-white/70">
+            Premium products are temporarily unavailable. Please try again later.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  if (products.length === 0) return null;
 
   return (
     <section aria-labelledby="premium-showcase-title" className="bg-[#211f1b] py-14 text-white sm:py-16">

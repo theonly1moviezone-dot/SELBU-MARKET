@@ -37,6 +37,7 @@ export default function ProductDetailsPage() {
   useEffect(() => {
     let active = true;
     async function load() {
+      setOffer(null);
       if (!Number.isSafeInteger(productId) || productId <= 0) {
         setError("Bidhaa haijapatikana.");
         setLoading(false);

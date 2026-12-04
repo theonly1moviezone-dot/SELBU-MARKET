@@ -40,9 +40,9 @@ export default function CustomerSupportConversationPage() {
   const [success, setSuccess] = useState("");
 
   const load = useCallback(async () => {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
     setLoading(true);
     setError("");
-    const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
       router.replace("/login");
       setLoading(false);

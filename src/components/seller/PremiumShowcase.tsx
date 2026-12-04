@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Crown, Sparkles } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
@@ -35,7 +35,7 @@ export default function PremiumShowcase() {
     let active = true;
     async function loadShowcase() {
       try {
-        const { data, error } = await supabase.rpc("get_premium_showcase_products", {
+        const { data, error } = await publicSupabase.rpc("get_premium_showcase_products", {
           p_limit: 12,
         });
         if (error) throw error;

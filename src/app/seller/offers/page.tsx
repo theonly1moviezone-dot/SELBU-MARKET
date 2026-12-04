@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, BadgePercent, CalendarClock, LoaderCircle, PauseCircle, Save, Tag } from "lucide-react";
@@ -26,7 +26,7 @@ export default function SellerOffersPage() {
 
   const selectedProduct = useMemo(() => products.find((product) => String(product.id) === selectedId) ?? null, [products, selectedId]);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -44,9 +44,9 @@ export default function SellerOffersPage() {
     if (offerResult.error) setError((current) => current || offerResult.error!.message);
     else setOffers((offerResult.data ?? []) as Offer[]);
     setLoading(false);
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function saveOffer(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

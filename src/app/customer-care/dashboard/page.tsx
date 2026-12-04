@@ -232,7 +232,11 @@ export default function CustomerCareDashboardPage() {
 
     if (updateError) {
       setError(
-        "Imeshindikana kubadilisha hali ya ombi. Huenda role yako haina ruhusa ya hatua hiyo.",
+        updateError.message.includes("MFA_REQUIRED")
+          ? "MFA inahitajika kabla ya kubadilisha hali ya ombi."
+          : updateError.message.includes("RATE_LIMITED")
+            ? "Umefanya maombi mengi. Subiri kidogo ujaribu tena."
+            : "Imeshindikana kubadilisha hali ya ombi. Huenda role yako haina ruhusa au ombi halijakabidhiwa kwako.",
       );
     } else {
       if (detail?.id === id) {

@@ -166,6 +166,7 @@ export default function CustomerCareDashboardPage() {
   const [inboundDescription, setInboundDescription] = useState("");
   const [verificationMethod, setVerificationMethod] = useState("Account ownership + order details");
   const [intakeNote, setIntakeNote] = useState("");
+  const [customerConfirmed, setCustomerConfirmed] = useState(false);
 
   const load = useCallback(async () => {
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -313,6 +314,10 @@ export default function CustomerCareDashboardPage() {
 
   async function recordInboundComplaint() {
     if (!orderContext?.buyer?.user_id || !orderContext?.order?.order_number) return;
+    if (!customerConfirmed) {
+      setError("Thibitisha kuwa mteja ndiye aliyeanzisha mawasiliano na amekubali ombi lirekodiwe.");
+      return;
+    }
     if (inboundSubject.trim().length < 4 || inboundDescription.trim().length < 15 || verificationMethod.trim().length < 3) {
       setError("Jaza mada, maelezo ya kutosha na njia ya kuthibitisha mteja.");
       return;
@@ -325,6 +330,7 @@ export default function CustomerCareDashboardPage() {
       p_subject: inboundSubject.trim(),
       p_description: inboundDescription.trim(),
       p_channel: inboundChannel,
+      p_customer_confirmed: customerConfirmed,
       p_verification_method: verificationMethod.trim(),
       p_intake_note: intakeNote.trim() || null,
     });
@@ -577,7 +583,8 @@ export default function CustomerCareDashboardPage() {
                 <label className="text-xs font-bold">Njia ya verification<input value={verificationMethod} onChange={e=>setVerificationMethod(e.target.value)} className="mt-1 w-full rounded-lg border border-[#e9e5dd] bg-white p-2.5" /></label>
                 <label className="text-xs font-bold">Internal intake note (hiari)<input value={intakeNote} onChange={e=>setIntakeNote(e.target.value)} className="mt-1 w-full rounded-lg border border-[#e9e5dd] bg-white p-2.5" /></label>
               </div>
-              <button type="button" onClick={()=>void recordInboundComplaint()} disabled={saving} className="mt-3 rounded-xl bg-[#292622] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{saving?"Inahifadhi...":"Hifadhi complaint kama ticket"}</button>
+              <label className="mt-3 flex items-start gap-2 text-xs text-[#514a40]"><input type="checkbox" checked={customerConfirmed} onChange={e=>setCustomerConfirmed(e.target.checked)} className="mt-0.5" /><span>Nimethibitisha kuwa mteja mwenye akaunti hii ndiye aliyeanzisha mawasiliano na amethibitisha kuwa malalamiko yake yarekodiwe.</span></label>
+              <button type="button" onClick={()=>void recordInboundComplaint()} disabled={saving || !customerConfirmed} className="mt-3 rounded-xl bg-[#292622] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{saving?"Inahifadhi...":"Hifadhi complaint kama ticket"}</button>
             </article>
           </div>}
         </section>

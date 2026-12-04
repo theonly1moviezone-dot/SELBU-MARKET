@@ -66,6 +66,8 @@ type ConversationEntry = {
   created_at: string;
 };
 type TeamMember = { user_id: string; role: StaffRole; display_name: string };
+type JsonRecord = Record<string, unknown>;
+type OrderContext = { order: JsonRecord; buyer: JsonRecord; items: JsonRecord[]; payments: JsonRecord[]; refunds: JsonRecord[]; refund_requests: JsonRecord[]; cancellation_requests: JsonRecord[]; payouts: JsonRecord[] };
 
 const statuses: TicketStatus[] = [
   "Open",
@@ -153,6 +155,11 @@ export default function CustomerCareDashboardPage() {
   const [selectedAssignee, setSelectedAssignee] = useState("");
   const [selectedPriority, setSelectedPriority] = useState<Priority>("normal");
   const [selectedDepartment, setSelectedDepartment] = useState<Department>("general");
+  const [orderLookupInput, setOrderLookupInput] = useState("");
+  const [orderContext, setOrderContext] = useState<OrderContext | null>(null);
+  const [orderLookupBusy, setOrderLookupBusy] = useState(false);
+  const [revealedContacts, setRevealedContacts] = useState<JsonRecord | null>(null);
+  const [analytics, setAnalytics] = useState<JsonRecord | null>(null);
 
   const load = useCallback(async () => {
     const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -205,6 +212,8 @@ export default function CustomerCareDashboardPage() {
     } else {
       setRows((data ?? []) as Ticket[]);
     }
+    const { data: analyticsData, error: analyticsError } = await supabase.rpc("customer_care_staff_get_analytics_v1", { p_from: null, p_to: null });
+    if (!analyticsError && analyticsData) setAnalytics(analyticsData as JsonRecord);
     setLoading(false);
   }, [router, search, statusFilter, priorityFilter, departmentFilter]);
 
@@ -268,6 +277,32 @@ export default function CustomerCareDashboardPage() {
     }
     setMessage("");
     setLoadingDetail(false);
+  }
+
+  async function lookupOrder() {
+    const orderNumber = orderLookupInput.trim();
+    if (!orderNumber) return;
+    setOrderLookupBusy(true); setError(""); setSuccess(""); setRevealedContacts(null);
+    const { data, error: lookupError } = await supabase.rpc("customer_care_staff_lookup_order_v1", { p_order_number: orderNumber });
+    if (lookupError) {
+      setOrderContext(null);
+      setError(lookupError.message.includes("MFA_REQUIRED") ? "MFA AAL2 inahitajika kabla ya kutafuta oda." :
+        lookupError.message.includes("ORDER_NOT_FOUND") ? "Order ID haijapatikana. Hakiki namba uliyoingiza." :
+        lookupError.message.includes("RATE_LIMITED") ? "Umefanya utafutaji mwingi. Subiri kidogo." :
+        "Imeshindikana kufungua taarifa za oda. Hakikisha SQL mpya ya Order-Centric Customer Care ime-run.");
+    } else setOrderContext(data as OrderContext);
+    setOrderLookupBusy(false);
+  }
+
+  async function revealOrderContacts() {
+    if (!orderContext?.order?.order_number) return;
+    setSaving(true); setError("");
+    const { data, error: revealError } = await supabase.rpc("customer_care_staff_reveal_order_contacts_v1", { p_order_number: String(orderContext.order.order_number) });
+    if (revealError) setError(revealError.message.includes("CONTACT_REVEAL_REQUIRES_SENIOR_ROLE")
+      ? "Senior Agent, Supervisor au Support Admin pekee ndiye anayeruhusiwa kufungua mawasiliano."
+      : revealError.message.includes("MFA_REQUIRED") ? "MFA AAL2 inahitajika." : "Imeshindikana kufungua mawasiliano.");
+    else setRevealedContacts(data as JsonRecord);
+    setSaving(false);
   }
 
   async function claimTicket(ticketId: string) {
@@ -481,6 +516,25 @@ export default function CustomerCareDashboardPage() {
         </section>
         <p className="mt-2 text-[11px] text-[#8b8479]">Takwimu hizi zinahesabu tickets zinazoonekana kwenye foleni yako na filters ulizochagua; si hesabu ya tickets zote za mfumo.</p>
 
+        <section className="mt-7 rounded-[26px] border border-[#e9e5dd] bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#a16b17]">Order investigation</p><h2 className="mt-1 text-xl font-black">Chunguza oda kwa Parent Order ID</h2><p className="mt-1 text-sm text-[#777168]">Buyer, sellers, bidhaa, malipo, delivery, refunds na payout.</p></div><span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">MFA + Audit protected</span></div>
+          <form onSubmit={(event) => { event.preventDefault(); void lookupOrder(); }} className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <input value={orderLookupInput} onChange={(event) => setOrderLookupInput(event.target.value)} placeholder="Ingiza Parent Order ID" className="min-w-0 flex-1 rounded-xl border border-[#e9e5dd] bg-[#fcfbf9] px-4 py-3 text-sm outline-none focus:border-[#d89a35]" />
+            <button type="submit" disabled={orderLookupBusy || !orderLookupInput.trim()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-sm font-bold text-white disabled:opacity-50"><Search size={16} />{orderLookupBusy ? "Inatafuta..." : "Tafuta oda"}</button>
+          </form>
+          {orderContext && <div className="mt-5 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["Parent Order ID",orderContext.order.order_number],["Hali ya oda",orderContext.order.status],["Jumla (TZS)",orderContext.order.total_amount],["Tarehe",orderContext.order.created_at]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-[#f8f6f2] p-3"><p className="text-[11px] text-[#777168]">{label}</p><p className="mt-1 break-all text-sm font-black">{String(value??"—")}</p></div>)}</div>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <article className="rounded-xl border border-[#eee9e1] p-4"><h3 className="font-black">Buyer</h3><p className="mt-2 text-sm">{String(orderContext.buyer.full_name??"Mteja")}</p><p className="text-sm text-[#777168]">{String(orderContext.buyer.email_masked??"Hidden")} · {String(orderContext.buyer.phone_masked??"Hidden")}</p><p className="mt-2 text-xs text-[#777168]">Delivery: {String(orderContext.order.delivery_address??"Haijawekwa")} · {String(orderContext.order.delivery_phone_masked??"Hidden")}</p></article>
+              <article className="rounded-xl border border-[#eee9e1] p-4"><h3 className="font-black">Mawasiliano binafsi</h3><p className="mt-2 text-xs text-[#777168]">Namba kamili hazionekani moja kwa moja. Senior Agent, Supervisor au Support Admin anaweza kuzifungua; kila ufunguzi unaandikwa kwenye audit log.</p>{(role==="senior_agent"||role==="supervisor"||role==="support_admin")&&<button type="button" onClick={()=>void revealOrderContacts()} disabled={saving} className="mt-3 rounded-lg border border-[#d9c9a8] bg-[#fff8e9] px-3 py-2 text-xs font-bold text-[#80520c] disabled:opacity-50">{saving?"Inafungua...":"Fungua mawasiliano (audit)"}</button>}
+                {revealedContacts&&<div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs"><p className="font-black">Buyer</p><p>{String((revealedContacts.buyer as JsonRecord|undefined)?.name??"—")} · {String((revealedContacts.buyer as JsonRecord|undefined)?.email??"—")}</p><p>Account: {String((revealedContacts.buyer as JsonRecord|undefined)?.account_phone??"—")} · Delivery: {String((revealedContacts.buyer as JsonRecord|undefined)?.delivery_phone??"—")}</p><p className="mt-2 font-black">Sellers</p>{Array.isArray(revealedContacts.sellers)&&revealedContacts.sellers.map((seller,index)=>{const item=seller as JsonRecord;return <p key={String(item.seller_id??index)}>{String(item.business_name??"Seller")} ({String(item.sub_order_number??"—")}): {String(item.phone??"Hakuna simu")}</p>;})}</div>}</article>
+            </div>
+            <div><h3 className="mb-2 font-black">Bidhaa na Seller Sub-Orders ({orderContext.items.length})</h3><div className="space-y-2">{orderContext.items.map((item,index)=><article key={String(item.order_item_id??index)} className="rounded-xl border border-[#eee9e1] p-4"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-bold">{String(item.product_name??"Bidhaa")}</p><p className="text-xs text-[#777168]">{String(item.seller_name??"Seller")} · {String(item.sub_order_number??"Sub-order haipo")}</p></div><span className="rounded-full bg-[#f8f6f2] px-3 py-1 text-xs font-bold">{String(item.status??"—")}</span></div><p className="mt-2 text-xs text-[#777168]">Qty: {String(item.quantity??"—")} · Bei: TSh {String(item.unit_price??"—")} · Delivery: {String(item.delivery_provider??"Haijawekwa")} · Tracking: {String(item.tracking_number??"—")}</p><p className="mt-1 text-xs text-[#777168]">Seller: {String(item.seller_phone_masked??"Hidden")} · Commission: TSh {String(item.commission_amount??"—")}</p></article>)}</div></div>
+            <div className="grid gap-3 lg:grid-cols-2"><article className="rounded-xl border border-[#eee9e1] p-4"><h3 className="font-black">Malipo ({orderContext.payments.length})</h3>{orderContext.payments.length===0?<p className="mt-2 text-xs text-[#777168]">Hakuna payment transaction iliyorekodiwa.</p>:orderContext.payments.map((payment,index)=><p key={index} className="mt-2 text-xs">{String(payment.provider_name??"Provider")} · {String(payment.payment_method??"—")} · TSh {String(payment.amount??"—")} · {String(payment.payment_status??"—")} · Ref: {String(payment.provider_transaction_reference??"—")}</p>)}</article>
+              <article className="rounded-xl border border-[#eee9e1] p-4"><h3 className="font-black">Refunds, cancellation na payout</h3><p className="mt-2 text-xs">Refunds: {orderContext.refunds.length} · Maombi ya refund: {orderContext.refund_requests.length} · Cancellation: {orderContext.cancellation_requests.length}</p>{[...orderContext.refund_requests,...orderContext.cancellation_requests].map((request,index)=><p key={index} className="mt-1 text-xs">{String(request.request_reference??"Request")} · {String(request.reason_code??"—")} · {String(request.request_status??"—")}</p>)}<p className="mt-2 text-xs text-[#777168]">Payout records: {orderContext.payouts.length}</p>{orderContext.payouts.map((payout,index)=><p key={index} className="mt-1 text-xs">{String(payout.seller_id??"—")} · {String(payout.eligibility_status??"—")} · Net TSh {String(payout.net_amount??"—")}</p>)}</article></div>
+          </div>}
+        </section>
+        {analytics&&<section className="mt-5 rounded-[26px] border border-[#e9e5dd] bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#a16b17]">System-wide analytics</p><h2 className="mt-1 text-xl font-black">Customer Care · siku 30 zilizopita</h2></div><span className="text-xs text-[#777168]">Database nzima, si tickets 150</span></div><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">{[["Tickets",analytics.tickets_total],["Orders zilizoathirika",analytics.affected_orders],["Mpya",analytics.open_tickets],["Zinashughulikiwa",analytics.in_progress_tickets],["Follow-up",analytics.follow_up_required],["Resolved/Closed",analytics.resolved_or_closed]].map(([label,value])=><div key={String(label)} className="rounded-xl bg-[#f8f6f2] p-3"><p className="text-xs text-[#777168]">{label}</p><p className="mt-1 text-2xl font-black tabular-nums">{String(value??0)}</p></div>)}</div><div className="mt-4 grid gap-4 sm:grid-cols-2"><div><h3 className="text-sm font-black">Channels</h3><div className="mt-2 flex flex-wrap gap-2">{Array.isArray(analytics.channels)&&analytics.channels.map((entry,index)=>{const item=entry as JsonRecord;return <span key={index} className="rounded-lg bg-[#f8f6f2] px-3 py-2 text-xs">{String(item.channel)}: <b>{String(item.count)}</b></span>;})}</div></div><div><h3 className="text-sm font-black">Categories</h3><div className="mt-2 flex flex-wrap gap-2">{Array.isArray(analytics.categories)&&analytics.categories.map((entry,index)=>{const item=entry as JsonRecord;return <span key={index} className="rounded-lg bg-[#f8f6f2] px-3 py-2 text-xs">{String(item.category)}: <b>{String(item.count)}</b></span>;})}</div></div></div></section>}
         <section className="mt-7 overflow-hidden rounded-[26px] border border-[#e9e5dd] bg-white shadow-[0_5px_24px_rgba(30,25,15,.035)]">
           <div className="border-b border-[#eeeae4] px-5 py-5 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">

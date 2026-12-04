@@ -77,6 +77,13 @@ begin
       using errcode = '22023';
   end if;
 
+  -- Serialize concurrent calls for the same actor/action so parallel
+  -- requests cannot all pass the same rate-limit count simultaneously.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtext(v_actor::text),
+    pg_catalog.hashtext(p_action)
+  );
+
   select count(*)
     into v_recent_count
   from public.support_access_audit_logs l

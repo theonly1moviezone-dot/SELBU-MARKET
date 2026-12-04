@@ -179,7 +179,7 @@ export default function Home() {
         const { data, error } = await publicSupabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, seller_id, is_active, status, moderation_status, created_at"
+            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
@@ -198,12 +198,15 @@ export default function Home() {
         const rows = (data ?? []) as Product[];
         const productIds = rows.map((product) => product.id);
         let activePremiumIds = new Set<number>();
+        let representativePremiumIds = new Set<number>();
 
         if (productIds.length > 0) {
-          const premiumResult = await publicSupabase.rpc(
-            "get_premium_product_badge_status",
-            { p_product_ids: productIds }
-          );
+          const [premiumResult, showcaseResult] = await Promise.all([
+            publicSupabase.rpc("get_premium_product_badge_status", {
+              p_product_ids: productIds,
+            }),
+            publicSupabase.rpc("get_premium_showcase_products", { p_limit: 24 }),
+          ]);
 
           if (premiumResult.error) {
             console.error("HOMEPAGE PREMIUM BADGE LOOKUP ERROR", {
@@ -219,11 +222,24 @@ export default function Home() {
                 .map((row) => row.product_id)
             );
           }
+
+          if (showcaseResult.error) {
+            console.error("HOMEPAGE PREMIUM ROTATION LOOKUP ERROR", {
+              message: showcaseResult.error.message,
+              code: showcaseResult.error.code,
+              details: showcaseResult.error.details,
+              hint: showcaseResult.error.hint,
+            });
+          } else {
+            representativePremiumIds = new Set(
+              ((showcaseResult.data ?? []) as { product_id: number }[]).map((row) => row.product_id)
+            );
+          }
         }
 
         if (isMounted) {
           setPremiumProductIds(activePremiumIds);
-          setProducts(balanceProductsBySeller(rows, activePremiumIds));
+          setProducts(prioritizeHomepageProducts(rows, activePremiumIds, representativePremiumIds));
         }
       } catch (error) {
         if (!isMounted) return;

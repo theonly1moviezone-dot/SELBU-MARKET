@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
@@ -147,7 +147,7 @@ export default function Home() {
         setProducts(rows);
         const productIds = rows.map((product) => product.id);
         if (productIds.length > 0) {
-          const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
+          const premiumResult = await publicSupabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
           if (!premiumResult.error && isMounted) setPremiumProductIds(new Set(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id)));
         }
       } catch (error) {
@@ -188,7 +188,7 @@ export default function Home() {
     return () => {
       isMounted = false;
       document.removeEventListener("visibilitychange", refreshWhenVisible);
-      void supabase.removeChannel(productChannel);
+      void publicSupabase.removeChannel(productChannel);
     };
   }, [sw]);
 

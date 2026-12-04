@@ -281,9 +281,12 @@ export default function CheckoutPage() {
                   >
                     <span className="min-w-0 text-[#777168]">
                       {item.name} × {item.quantity}
+                      {item.original_price && item.original_price > item.price ? (
+                        <span className="mt-1 block text-[11px] text-[#928779] line-through">{money(getCustomerPrice(item.original_price) * item.quantity)}</span>
+                      ) : null}
                     </span>
 
-                    <span className="shrink-0 font-bold text-[#292622]">
+                    <span className={`shrink-0 font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#292622]"}`}>
                       {money(customerPrice * item.quantity)}
                     </span>
                   </div>

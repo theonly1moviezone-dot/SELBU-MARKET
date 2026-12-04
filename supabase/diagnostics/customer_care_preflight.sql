@@ -65,7 +65,7 @@ SELECT
     WHEN '*' THEN 'ALL'
     ELSE pol.polcmd::text
   END AS command,
-  pg_get_userbyid(pol.polroles[1]) AS first_policy_role,
+  pol.polroles::text AS policy_roles,
   pg_get_expr(pol.polqual, pol.polrelid) AS using_expression,
   pg_get_expr(pol.polwithcheck, pol.polrelid) AS with_check_expression
 FROM pg_class cls

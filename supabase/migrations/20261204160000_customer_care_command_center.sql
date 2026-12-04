@@ -100,7 +100,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $cc$
 declare
   v_actor uuid := auth.uid();
   v_role text;
@@ -141,7 +141,7 @@ begin
   end if;
   return v_role;
 end;
-$;
+$cc$;
 revoke all on function public.customer_care_assert_staff_access(text,integer,integer) from public,anon,authenticated;
 
 -- Expand the append-only audit vocabulary without exposing audit rows to browser roles.
@@ -471,7 +471,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $cc$
 declare
   v_role text;
 begin
@@ -491,7 +491,7 @@ begin
   where m.is_active = true
   order by m.role, 3;
 end;
-$;
+$cc$;
 
 create or replace function public.customer_care_staff_update_ticket_fields_v1(
   p_request_id uuid,
@@ -502,7 +502,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $cc$
 declare
   v_actor uuid := auth.uid();
   v_role text;
@@ -533,7 +533,7 @@ begin
     'old_department',v_old_department,'new_department',p_department
   ));
 end;
-$;
+$cc$;
 
 create or replace function public.customer_care_staff_escalate_ticket_v1(p_request_id uuid,p_reason text)
 returns void
@@ -575,7 +575,7 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $cc$
 declare
   v_actor uuid := auth.uid();
 begin
@@ -594,7 +594,7 @@ begin
   where m.request_id = p_request_id
   order by m.created_at asc;
 end;
-$;
+$cc$;
 
 create or replace function public.customer_care_customer_send_reply_v1(p_request_id uuid,p_body text)
 returns uuid

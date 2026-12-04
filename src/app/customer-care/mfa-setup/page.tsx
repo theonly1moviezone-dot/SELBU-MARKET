@@ -80,7 +80,7 @@ export default function CustomerCareMfaSetupPage() {
 
         if (active) {
           setHasUnverifiedFactor(
-            factors.totp.some((factor) => factor.status === "unverified"),
+            factors.totp.some((factor) => isUnverifiedFactorStatus(factor.status)),
           );
           setReady(true);
         }

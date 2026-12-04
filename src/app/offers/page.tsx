@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useCart, getCustomerPrice } from "@/components/cart/CartProvider";
 
 type Offer = { id: string; product_id: number; original_price: number; offer_price: number; starts_at: string; ends_at: string | null };
-type Product = { id: number; name: string; description: string | null; price: number; category: string | null; image_url: string | null; stock: number };
+type Product = { id: number; name: string; description: string | null; price: number; originalPrice?: number; category: string | null; image_url: string | null; stock: number };
 
 const money = (value: number) => `TSh ${getCustomerPrice(value).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 const discountPercent = (original: number, offer: number) => Math.max(0, Math.round((1 - offer / original) * 100));
@@ -60,7 +60,7 @@ export default function OffersPage() {
         setProducts(((productRows ?? []) as Product[]).filter((product) => {
           const offer = offerMap.get(product.id);
           return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price);
-        }).map((product) => ({ ...product, price: Number(offerMap.get(product.id)!.offer_price), originalPrice: Number(offerMap.get(product.id)!.original_price) })) as (Product & { originalPrice: number })[]);
+        }).map((product) => ({ ...product, price: Number(offerMap.get(product.id)!.offer_price), originalPrice: Number(offerMap.get(product.id)!.original_price) })));
       }
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export default function OffersPage() {
         ) : (
           <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {products.map((product) => {
-              const original = Number((product as Product & { originalPrice: number }).originalPrice);
+              const original = Number(product.originalPrice);
               const offer = Number(product.price);
               return (
                 <article key={product.id} className="overflow-hidden rounded-2xl border border-[#eadfce] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">

@@ -7,9 +7,9 @@ import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import LatestProductsCarousel from "@/components/home/LatestProductsCarousel";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
@@ -36,10 +36,8 @@ type Product = {
   status: string;
   moderation_status: string;
   created_at?: string;
+  archived_at?: string | null;
 };
-
-const fallbackProductImage =
-  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=700&q=85";
 
 const whiteButtonText = {
   color: "#ffffff",
@@ -127,12 +125,13 @@ export default function Home() {
         const { data, error } = await supabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
+            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at, archived_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
           .eq("moderation_status", "approved")
           .gt("stock", 0)
+          .is("archived_at", null)
           .order("created_at", { ascending: false })
           .limit(12);
 
@@ -176,24 +175,6 @@ export default function Home() {
       .toLowerCase()
       .includes(term)
   );
-
-  // Bei inayoonekana kwa mteja: bei ya muuzaji + commission.
-  // Bei halisi ya muuzaji haibadilishwi kwenye database au kikapu.
-  const formatPrice = (price: number | null) => {
-    if (
-      price === null ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0
-    ) {
-      return sw ? "Bei haijawekwa" : "Price not set";
-    }
-
-    const customerPrice = getCustomerPrice(Number(price));
-
-    return `TSh ${customerPrice.toLocaleString("en-US", {
-      maximumFractionDigits: 0,
-    })}`;
-  };
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#fffaf4] text-[#25221f]">
@@ -638,49 +619,7 @@ export default function Home() {
                 : "No products found for your search."}
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
-              {filteredProducts.map((product) => (
-                <Link href={`/products/${product.id}`} key={product.id} className="group min-w-0 block">
-                  <div className="relative block overflow-hidden rounded-xl bg-white">
-                    <div className="aspect-[4/5] overflow-hidden">
-                      <div
-                        className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-105"
-                        style={{
-                          backgroundImage: `url('${product.image_url || fallbackProductImage}')`,
-                        }}
-                        role="img"
-                        aria-label={product.name}
-                      />
-                    </div>
-
-                    <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
-                      {sw ? "BIDHAA" : "PRODUCT"}
-                    </span>
-                  </div>
-
-                  <div className="pt-4">
-                    <p className="text-[9px] font-bold tracking-[0.1em] text-[#746b61]">
-                      {(product.category || (sw ? "BIDHAA" : "PRODUCT")).toUpperCase()}
-                    </p>
-
-                    <h3 className="mt-2 line-clamp-2 text-[13px] font-semibold leading-5 text-[#25221f]">
-                      {product.name}
-                    </h3>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-[12px] font-bold text-[#25221f]">
-                        {formatPrice(product.price)}
-                      </span>
-                    </div>
-
-                    <p className="mt-2 text-[10px] text-[#746b61]">
-                      {sw ? "Idadi iliyopo:" : "Available stock:"}{" "}
-                      {product.stock ?? 0}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <LatestProductsCarousel products={filteredProducts} sw={sw} />
           )}
         </div>
       </section>

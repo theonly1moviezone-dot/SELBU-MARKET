@@ -810,6 +810,7 @@ export default function Home() {
               }}
               onTouchStart={() => setProductsCarouselPaused(true)}
               onTouchEnd={pauseProductsCarouselTemporarily}
+              onTouchCancel={pauseProductsCarouselTemporarily}
               onKeyDown={(event) => {
                 if (event.key === "ArrowRight") moveProductsCarousel(1);
                 if (event.key === "ArrowLeft") moveProductsCarousel(-1);

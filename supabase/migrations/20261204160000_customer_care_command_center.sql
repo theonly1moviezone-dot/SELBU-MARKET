@@ -159,6 +159,7 @@ alter table public.support_access_audit_logs
     'send_customer_reply',
     'customer_reply',
     'escalate_ticket',
+    'list_team',
     'update_ticket_fields'
   ));
 
@@ -479,6 +480,8 @@ begin
   if v_role not in ('supervisor','support_admin') then
     raise exception 'Supervisor permission required to view team roster' using errcode = '42501';
   end if;
+  insert into public.support_access_audit_logs(actor_user_id,action,details)
+  values(auth.uid(),'list_team',jsonb_build_object('source','customer_care_team_roster'));
   return query
   select m.user_id, m.role,
     coalesce(

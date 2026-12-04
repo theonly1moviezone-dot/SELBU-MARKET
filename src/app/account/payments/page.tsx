@@ -135,7 +135,7 @@ export default function AccountPaymentsPage() {
           )}
         </section>
 
-        <div className="mt-5"><Link href="/account/payments/wallet" className="inline-flex items-center gap-2 rounded-xl bg-[#292622] px-5 py-3 text-sm font-bold text-white"><CreditCard size={17} /> Fungua SELBU Wallet</Link></div>
+        <div className="mt-5"><Link href="/account/payments/wallet" className="inline-flex items-center gap-2 rounded-xl bg-[#d98b00] px-5 py-3 text-sm font-bold !text-white shadow-sm transition-colors hover:bg-[#bd7900] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d98b00]"><CreditCard size={17} /> Fungua SELBU Wallet</Link></div>
 
         <div className="mt-5"><Link href="/orders" className="inline-flex items-center gap-2 rounded-xl border border-[#e9e1d4] bg-white px-5 py-3 text-sm font-bold"><ClipboardList size={17} /> Angalia oda zangu <ArrowRight size={16} /></Link></div>
       </div>

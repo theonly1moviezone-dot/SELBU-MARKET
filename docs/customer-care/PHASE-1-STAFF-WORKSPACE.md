@@ -28,3 +28,10 @@ Apply `supabase/migrations/20261204120000_customer_care_security_hardening.sql` 
 9. Run project lint, typecheck, and production build.
 
 No staff account is provisioned by this migration. No migration is applied to Supabase by this repository commit alone.
+
+
+## Phase 1.2 superseding controls
+
+The Phase 1.1 v2 RPCs are retained in migration history for traceability but are revoked from browser roles by the Phase 1.2 migration. The current dashboard uses v3 RPCs, which add mandatory AAL2 MFA, ticket claiming/assignment, case-scoped detail/status access, and per-action rate limits.
+
+See `PHASE-1.2-SECURITY-VALIDATION.md` for the migration, controls, and required non-production test matrix. Do not apply the Phase 1.2 migration until it has been reviewed and tested in a non-production Supabase project.

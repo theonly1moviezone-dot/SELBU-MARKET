@@ -39,6 +39,8 @@ type Ticket = {
   status: TicketStatus;
   created_at: string;
   updated_at: string;
+  assigned_to_me: boolean;
+  unassigned: boolean;
 };
 
 type TicketDetail = {
@@ -124,12 +126,17 @@ export default function CustomerCareDashboardPage() {
     setRole(staff.role as StaffRole);
 
     const { data, error: listError } = await supabase.rpc(
-      "customer_care_staff_list_requests_v2",
+      "customer_care_staff_list_requests_v3",
     );
 
     if (listError) {
+      const message = listError.message ?? "";
       setError(
-        "Imeshindikana kupakia maombi. Hakikisha migration ya Customer Care Security Hardening imewekwa.",
+        message.includes("MFA_REQUIRED")
+          ? "MFA inahitajika. Toka kisha ingia tena na uthibitishe code ya authenticator."
+          : message.includes("RATE_LIMITED")
+            ? "Umefanya maombi mengi kwa muda mfupi. Subiri kidogo kisha jaribu tena."
+            : "Imeshindikana kupakia maombi. Hakikisha migration ya Customer Care Security Hardening 1.2 imewekwa.",
       );
     } else {
       setRows((data ?? []) as Ticket[]);
@@ -163,18 +170,48 @@ export default function CustomerCareDashboardPage() {
     setError("");
 
     const { data, error: detailError } = await supabase.rpc(
-      "customer_care_staff_get_request_detail_v2",
+      "customer_care_staff_get_request_detail_v3",
       { p_request_id: id },
     );
 
     if (detailError) {
-      setError("Imeshindikana kufungua maelezo ya ombi.");
+      setError(
+        detailError.message.includes("MFA_REQUIRED")
+          ? "MFA inahitajika kabla ya kuona taarifa za wateja."
+          : detailError.message.includes("RATE_LIMITED")
+            ? "Umefanya maombi mengi. Subiri kidogo ujaribu tena."
+            : "Chukua ombi kwanza kabla ya kufungua maelezo, au hakikisha una ruhusa.",
+      );
     } else {
       const record = Array.isArray(data) ? data[0] : null;
       setDetail((record as TicketDetail | undefined) ?? null);
     }
 
     setLoadingDetail(null);
+  }
+
+  async function claimRequest(id: string) {
+    setSaving(id);
+    setError("");
+
+    const { error: claimError } = await supabase.rpc(
+      "customer_care_staff_claim_request_v3",
+      { p_request_id: id },
+    );
+
+    if (claimError) {
+      setError(
+        claimError.message.includes("MFA_REQUIRED")
+          ? "MFA inahitajika kabla ya kuchukua ombi."
+          : claimError.message.includes("RATE_LIMITED")
+            ? "Umefanya maombi mengi. Subiri kidogo ujaribu tena."
+            : "Ombi hili limechukuliwa na staff mwingine au huna ruhusa.",
+      );
+    } else {
+      await refresh();
+    }
+
+    setSaving(null);
   }
 
   // Update ticket status using the role-protected server RPC.
@@ -186,7 +223,7 @@ export default function CustomerCareDashboardPage() {
     setError("");
 
     const { error: updateError } = await supabase.rpc(
-      "customer_care_staff_update_request_status_v2",
+      "customer_care_staff_update_request_status_v3",
       {
         p_request_id: id,
         p_status: status,
@@ -195,7 +232,11 @@ export default function CustomerCareDashboardPage() {
 
     if (updateError) {
       setError(
-        "Imeshindikana kubadilisha hali ya ombi. Huenda role yako haina ruhusa ya hatua hiyo.",
+        updateError.message.includes("MFA_REQUIRED")
+          ? "MFA inahitajika kabla ya kubadilisha hali ya ombi."
+          : updateError.message.includes("RATE_LIMITED")
+            ? "Umefanya maombi mengi. Subiri kidogo ujaribu tena."
+            : "Imeshindikana kubadilisha hali ya ombi. Huenda role yako haina ruhusa au ombi halijakabidhiwa kwako.",
       );
     } else {
       if (detail?.id === id) {
@@ -377,22 +418,34 @@ export default function CustomerCareDashboardPage() {
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {row.unassigned && (
+                      <button
+                        onClick={() => void claimRequest(row.id)}
+                        disabled={saving === row.id}
+                        className="rounded-lg bg-[#292622] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                      >
+                        {saving === row.id ? "Inachukua..." : "Chukua ombi"}
+                      </button>
+                    )}
+
                     <button
                       onClick={() => void openDetail(row.id)}
-                      disabled={loadingDetail === row.id}
+                      disabled={loadingDetail === row.id || (row.unassigned && role !== "supervisor")}
                       className="inline-flex items-center gap-2 rounded-lg border border-[#e9e1d4] px-3 py-2 text-xs font-bold disabled:opacity-50"
                     >
                       <Eye size={14} />
                       {loadingDetail === row.id
                         ? "Inafungua..."
-                        : "Maelezo"}
+                        : row.unassigned && role !== "supervisor"
+                          ? "Chukua kwanza"
+                          : "Maelezo"}
                     </button>
 
                     <label className="flex items-center gap-2 text-xs font-bold">
                       Badilisha hali
 
                       <select
-                        disabled={saving === row.id}
+                        disabled={saving === row.id || (row.unassigned && role !== "supervisor") || (!row.assigned_to_me && role !== "supervisor")}
                         value={row.status}
                         onChange={(event) =>
                           void updateStatus(

@@ -123,7 +123,8 @@ function prioritizeHomepageProducts(
 export default function Home() {
   const { language } = useLanguage();
   const { user, loading: authLoading } = useAuth();
-  const { itemCount } = useCart();
+  const { itemCount, addItem } = useCart();
+  const [addedHomeProductId, setAddedHomeProductId] = useState<number | null>(null);
   const router = useRouter();
   const sw = language === "sw";
 
@@ -819,51 +820,60 @@ export default function Home() {
               aria-label={sw ? "Orodha ya bidhaa zinazopatikana" : "Available products carousel"}
             >
               {filteredProducts.map((product) => (
-                <Link
-                  href={`/products/${product.id}`}
+                <article
                   key={product.id}
                   data-home-product-card
-                  className="group block w-[min(74vw,230px)] shrink-0 snap-start sm:w-[220px] lg:w-[230px]"
+                  className="w-[min(74vw,230px)] shrink-0 snap-start sm:w-[220px] lg:w-[230px]"
                 >
-                  <div className="relative overflow-hidden rounded-xl bg-white">
-                    <div className="aspect-[4/5] overflow-hidden rounded-xl">
-                      <div
-                        className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-105"
-                        style={{
-                          backgroundImage: `url('${product.image_url || fallbackProductImage}')`,
-                        }}
-                        role="img"
-                        aria-label={product.name}
-                      />
-                    </div>
-
-                    {premiumProductIds.has(product.id) && (
-                      <div className="absolute right-2 top-2 z-10">
-                        <PremiumSellerBadge />
+                  <Link href={`/products/${product.id}`} className="group block">
+                    <div className="relative overflow-hidden rounded-xl bg-white">
+                      <div className="aspect-[4/5] overflow-hidden rounded-xl">
+                        <div
+                          className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-105"
+                          style={{
+                            backgroundImage: `url('${product.image_url || fallbackProductImage}')`,
+                          }}
+                          role="img"
+                          aria-label={product.name}
+                        />
                       </div>
-                    )}
-                    <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
-                      {sw ? "BIDHAA" : "PRODUCT"}
-                    </span>
-                  </div>
 
-                  <div className="pt-4">
-                    <p className="text-[9px] font-bold tracking-[0.1em] text-[#746b61]">
-                      {(product.category || (sw ? "BIDHAA" : "PRODUCT")).toUpperCase()}
-                    </p>
-                    <h3 className="mt-2 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#25221f]">
-                      {product.name}
-                    </h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-[12px] font-bold text-[#25221f]">
-                        {formatPrice(product.price)}
+                      {premiumProductIds.has(product.id) && (
+                        <div className="absolute right-2 top-2 z-10">
+                          <PremiumSellerBadge />
+                        </div>
+                      )}
+                      <span className="absolute left-3 top-3 rounded-full bg-[#e79508] px-3 py-1.5 text-[9px] font-bold text-white">
+                        {sw ? "BIDHAA" : "PRODUCT"}
                       </span>
                     </div>
-                    <p className="mt-2 text-[10px] text-[#746b61]">
-                      {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
-                    </p>
+
+                    <div className="pt-4">
+                      <p className="text-[9px] font-bold tracking-[0.1em] text-[#746b61]">
+                        {(product.category || (sw ? "BIDHAA" : "PRODUCT")).toUpperCase()}
+                      </p>
+                      <h3 className="mt-2 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#25221f]">
+                        {product.name}
+                      </h3>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="text-[12px] font-bold text-[#25221f]">
+                          {formatPrice(product.price)}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[10px] text-[#746b61]">
+                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
+                      </p>
+                    </div>
+                  </Link>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                      {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
+                    </button>
+                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
+                      {sw ? "Nunua sasa" : "Buy now"}
+                    </button>
                   </div>
-                </Link>
+                </article>
               ))}
             </div>
           )}

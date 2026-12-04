@@ -1,13 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
   ArrowUpRight,
-  CheckCircle2,
   Clock3,
   Headset,
   LogOut,
@@ -157,9 +155,9 @@ export default function CustomerCareDashboardPage() {
   const [selectedDepartment, setSelectedDepartment] = useState<Department>("general");
 
   const load = useCallback(async () => {
+    const { data: authData, error: authError } = await supabase.auth.getUser();
     setLoading(true);
     setError("");
-    const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
       router.replace("/customer-care/login");
       setLoading(false);

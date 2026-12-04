@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Crown, Sparkles } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
@@ -29,28 +29,60 @@ export default function PremiumShowcase() {
   const [products, setProducts] = useState<PremiumShowcaseProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const requestIdRef = useRef(0);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const loadShowcase = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    setLoading(true);
+    setLoadError(false);
+
+    try {
+      // This is a public, security-definer RPC with explicit anon execution.
+      // Use a session-free client so an expired customer JWT cannot break it.
+      const { data, error } = await publicSupabase.rpc("get_premium_showcase_products", {
+        p_limit: 12,
+      });
+      if (error) throw error;
+      if (requestId === requestIdRef.current) {
+        setProducts((data ?? []) as PremiumShowcaseProduct[]);
+      }
+    } catch (error) {
+      const details = error && typeof error === "object"
+        ? error as Record<string, unknown>
+        : { message: String(error) };
+      console.error("PREMIUM SHOWCASE SUPABASE ERROR DETAILS", {
+        message: details.message ?? "Unknown Supabase error",
+        code: details.code,
+        details: details.details,
+        hint: details.hint,
+      });
+      if (requestId === requestIdRef.current) {
+        setProducts([]);
+        setLoadError(true);
+      }
+    } finally {
+      if (requestId === requestIdRef.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    async function loadShowcase() {
-      try {
-        const { data, error } = await supabase.rpc("get_premium_showcase_products", {
-          p_limit: 12,
-        });
-        if (error) throw error;
-        if (active) setProducts((data ?? []) as PremiumShowcaseProduct[]);
-      } catch (error) {
-        console.error("Premium Showcase could not load:", error);
-        if (active) setProducts([]);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
     void loadShowcase();
     return () => {
-      active = false;
+      requestIdRef.current += 1;
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
     };
+  }, [loadShowcase]);
+
+  const pauseTemporarily = useCallback(() => {
+    setPaused(true);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      setPaused(false);
+      resumeTimerRef.current = null;
+    }, 7000);
   }, []);
 
   const move = useCallback((direction: -1 | 1) => {
@@ -59,8 +91,8 @@ export default function PremiumShowcase() {
     const card = element.querySelector<HTMLElement>("[data-premium-card]");
     const distance = card ? card.offsetWidth + 16 : Math.max(260, element.clientWidth * 0.8);
     element.scrollBy({ left: direction * distance, behavior: "smooth" });
-    setPaused(true);
-  }, []);
+    pauseTemporarily();
+  }, [pauseTemporarily]);
 
   useEffect(() => {
     if (paused || products.length < 2) return;
@@ -81,7 +113,7 @@ export default function PremiumShowcase() {
     return () => window.clearInterval(timer);
   }, [paused, products.length]);
 
-  if (loading || products.length === 0) return null;
+  if ((loading && products.length === 0) || (!loading && products.length === 0 && !loadError)) return null;
 
   return (
     <section aria-labelledby="premium-showcase-title" className="bg-[#211f1b] py-14 text-white sm:py-16">
@@ -108,6 +140,21 @@ export default function PremiumShowcase() {
           </div>
         </div>
 
+        {loadError ? (
+          <div className="rounded-2xl border border-white/15 bg-white/5 px-5 py-8 text-center">
+            <p className="text-sm text-white/75">
+              Premium Showcase haikuweza kupakia kwa sasa. Bidhaa za kawaida zinaendelea kupatikana kwenye SELBU MARKET.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadShowcase()}
+              disabled={loading}
+              className="mt-4 rounded-full bg-[#e7bd62] px-5 py-2.5 text-xs font-bold text-[#211f1b] transition hover:bg-[#f1ce7a] disabled:opacity-60"
+            >
+              {loading ? "Inapakia..." : "Jaribu tena"}
+            </button>
+          </div>
+        ) : (
         <div
           ref={scrollRef}
           className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:thin] [scrollbar-color:#8c713d_transparent]"
@@ -117,7 +164,7 @@ export default function PremiumShowcase() {
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
           }}
-          onTouchStart={() => setPaused(true)}
+          onTouchStart={pauseTemporarily}
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") move(1);
             if (event.key === "ArrowLeft") move(-1);
@@ -157,6 +204,7 @@ export default function PremiumShowcase() {
             </Link>
           ))}
         </div>
+        )}
         <p className="mt-1 text-[10px] text-white/40">
           Premium status represents a paid membership, not independent identity or product verification.
         </p>

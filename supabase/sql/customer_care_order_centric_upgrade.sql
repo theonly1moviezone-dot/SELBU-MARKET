@@ -249,6 +249,17 @@ begin
     raise exception 'ORDER_NOT_FOUND: No order matches this Parent Order ID.' using errcode = 'P0002';
   end if;
 
+  if v_role not in ('supervisor','support_admin') and not exists (
+    select 1
+    from public.customer_support_requests r
+    join public.support_ticket_assignments a on a.request_id = r.id
+    where pg_catalog.upper(r.order_number) = pg_catalog.upper(v_order.order_number)
+      and a.assigned_to = v_actor
+  ) then
+    raise exception 'ORDER_SCOPE_REQUIRED: Claim a ticket linked to this order before investigating it.'
+      using errcode = '42501';
+  end if;
+
   select pg_catalog.jsonb_build_object(
     'order', pg_catalog.jsonb_build_object(
       'id', v_order.id,
@@ -398,6 +409,17 @@ begin
 
   if not found then
     raise exception 'ORDER_NOT_FOUND: No order matches this Parent Order ID.' using errcode = 'P0002';
+  end if;
+
+  if v_role = 'senior_agent' and not exists (
+    select 1
+    from public.customer_support_requests r
+    join public.support_ticket_assignments a on a.request_id = r.id
+    where pg_catalog.upper(r.order_number) = pg_catalog.upper(v_order.order_number)
+      and a.assigned_to = v_actor
+  ) then
+    raise exception 'ORDER_SCOPE_REQUIRED: Claim a ticket linked to this order before revealing contacts.'
+      using errcode = '42501';
   end if;
 
   select pg_catalog.jsonb_build_object(

@@ -135,7 +135,7 @@ begin
     r.reference_number,
     r.full_name,
     case
-      when r.email is null or pg_catalog.position('@' in r.email) = 0 then 'Hidden'
+      when r.email is null or pg_catalog.strpos(r.email, '@') = 0 then 'Hidden'
       else pg_catalog.left(r.email, 1) || '***@' || pg_catalog.split_part(r.email, '@', 2)
     end,
     case
@@ -201,11 +201,11 @@ begin
       using errcode = '42501';
   end if;
 
-  if v_inserted > 0 then
-    insert into public.support_access_audit_logs(actor_user_id, action, request_id, details)
-    values (v_actor, 'claim_request', p_request_id,
-      jsonb_build_object('assigned_to', v_actor));
-  end if;
+  -- Log every successful claim call, including an idempotent repeat,
+  -- so repeated requests remain covered by the per-action rate limit.
+  insert into public.support_access_audit_logs(actor_user_id, action, request_id, details)
+  values (v_actor, 'claim_request', p_request_id,
+    jsonb_build_object('assigned_to', v_actor, 'new_assignment', v_inserted > 0));
 end;
 $$;
 
@@ -319,15 +319,17 @@ begin
     update public.customer_support_requests
       set status = p_status, updated_at = pg_catalog.now()
     where id = p_request_id;
-
-    insert into public.support_access_audit_logs(actor_user_id, action, request_id, details)
-    values (v_actor, 'update_request_status', p_request_id,
-      jsonb_build_object(
-        'old_status', v_old_status,
-        'new_status', p_status,
-        'staff_role', v_role
-      ));
   end if;
+
+  -- Record successful attempts even when the selected status was unchanged.
+  insert into public.support_access_audit_logs(actor_user_id, action, request_id, details)
+  values (v_actor, 'update_request_status', p_request_id,
+    jsonb_build_object(
+      'old_status', v_old_status,
+      'new_status', p_status,
+      'changed', v_old_status is distinct from p_status,
+      'staff_role', v_role
+    ));
 end;
 $$;
 

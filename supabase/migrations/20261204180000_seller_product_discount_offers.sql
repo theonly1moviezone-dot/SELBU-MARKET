@@ -87,6 +87,13 @@ BEGIN
     RAISE EXCEPTION 'Ni bidhaa zilizoidhinishwa na zinazouzwa pekee zinazoweza kuwekwa kwenye ofa.';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.seller_applications
+    WHERE user_id = v_user_id AND status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Akaunti ya muuzaji haijaidhinishwa kwa sasa.';
+  END IF;
+
   IF round(v_product.price::numeric, 2) <> round(p_original_price, 2) THEN
     RAISE EXCEPTION 'Bei ya awali lazima ilingane na bei ya sasa iliyohifadhiwa kwenye bidhaa.';
   END IF;

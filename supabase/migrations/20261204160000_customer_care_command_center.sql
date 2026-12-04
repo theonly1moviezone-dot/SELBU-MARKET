@@ -59,6 +59,30 @@ begin
 end;
 $$;
 
+-- Set first-response SLA targets from ticket priority.
+create or replace function public.customer_care_set_ticket_sla()
+returns trigger
+language plpgsql
+set search_path = ''
+as $sla$
+begin
+  if tg_op = 'INSERT' or new.priority is distinct from old.priority or new.sla_due_at is null then
+    new.sla_due_at := pg_catalog.now() + case new.priority
+      when 'urgent' then interval '15 minutes'
+      when 'high' then interval '1 hour'
+      when 'normal' then interval '4 hours'
+      else interval '24 hours'
+    end;
+  end if;
+  return new;
+end;
+$sla$;
+
+drop trigger if exists customer_care_ticket_sla_trigger on public.customer_support_requests;
+create trigger customer_care_ticket_sla_trigger
+before insert or update of priority on public.customer_support_requests
+for each row execute function public.customer_care_set_ticket_sla();
+
 create table if not exists public.support_ticket_messages (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references public.customer_support_requests(id) on delete cascade,
@@ -267,6 +291,59 @@ begin
   limit p_limit;
 end;
 $$;
+
+create or replace function public.customer_care_staff_update_request_status_v4(
+  p_request_id uuid,
+  p_status text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $status$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_old_status text;
+  v_assigned_to uuid;
+begin
+  v_role := public.customer_care_assert_staff_access('update_request_status', 10, 60);
+  if p_request_id is null or p_status is null
+     or p_status not in ('Open','In Progress','Awaiting Customer Response','Resolved','Closed') then
+    raise exception 'Valid support request ID and status are required' using errcode = '22023';
+  end if;
+  if v_role = 'agent' and p_status not in ('Open','In Progress','Awaiting Customer Response') then
+    raise exception 'Your staff role cannot set this status' using errcode = '42501';
+  elsif v_role = 'senior_agent' and p_status not in ('Open','In Progress','Awaiting Customer Response','Resolved') then
+    raise exception 'Your staff role cannot set this status' using errcode = '42501';
+  elsif v_role not in ('agent','senior_agent','supervisor','support_admin') then
+    raise exception 'Invalid Customer Care staff role' using errcode = '42501';
+  end if;
+  select r.status,a.assigned_to into v_old_status,v_assigned_to
+  from public.customer_support_requests r
+  left join public.support_ticket_assignments a on a.request_id = r.id
+  where r.id = p_request_id
+  for update of r;
+  if not found then
+    raise exception 'Support request not found' using errcode = 'P0002';
+  end if;
+  if v_assigned_to is distinct from v_actor and v_role not in ('supervisor','support_admin') then
+    raise exception 'Claim this request before changing its status' using errcode = '42501';
+  end if;
+  update public.customer_support_requests
+  set status = p_status,
+      updated_at = pg_catalog.now(),
+      resolved_at = case when p_status = 'Resolved' then coalesce(resolved_at,pg_catalog.now()) when p_status in ('Open','In Progress','Awaiting Customer Response') then null else resolved_at end,
+      closed_at = case when p_status = 'Closed' then coalesce(closed_at,pg_catalog.now()) when p_status <> 'Closed' then null else closed_at end
+  where id = p_request_id;
+  if v_old_status is distinct from p_status then
+    insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+    values(v_actor,'update_request_status',p_request_id,jsonb_build_object(
+      'old_status',v_old_status,'new_status',p_status,'staff_role',v_role
+    ));
+  end if;
+end;
+$status$;
 
 create or replace function public.customer_care_staff_get_request_detail_v4(p_request_id uuid)
 returns table (
@@ -516,7 +593,8 @@ begin
   if v_role not in ('senior_agent','supervisor','support_admin') then
     raise exception 'Senior staff permission required to change ticket priority or department' using errcode = '42501';
   end if;
-  if p_priority not in ('low','normal','high','urgent')
+  if p_priority is null or p_department is null
+     or p_priority not in ('low','normal','high','urgent')
      or p_department not in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical') then
     raise exception 'Invalid ticket priority or department' using errcode = '22023';
   end if;
@@ -622,7 +700,7 @@ begin
   insert into public.support_ticket_messages(request_id,sender_user_id,sender_kind,body)
   values(p_request_id,v_actor,'customer',pg_catalog.btrim(p_body)) returning id into v_id;
   update public.customer_support_requests
-  set status = 'Open', last_message_at = pg_catalog.now(), updated_at = pg_catalog.now()
+  set status = 'Open', resolved_at = null, last_message_at = pg_catalog.now(), updated_at = pg_catalog.now()
   where id = p_request_id;
   insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
   values(v_actor,'customer_reply',p_request_id,jsonb_build_object('message_id',v_id));
@@ -633,6 +711,7 @@ $$;
 -- No browser role receives direct table access. All staff reads/writes go through audited RPCs.
 revoke all on function public.customer_care_staff_list_requests_v4(text,text,text,text,integer) from public,anon;
 revoke all on function public.customer_care_staff_get_request_detail_v4(uuid) from public,anon;
+revoke all on function public.customer_care_staff_update_request_status_v4(uuid,text) from public,anon;
 revoke all on function public.customer_care_staff_get_conversation_v1(uuid) from public,anon;
 revoke all on function public.customer_care_staff_add_internal_note_v1(uuid,text) from public,anon;
 revoke all on function public.customer_care_staff_send_reply_v1(uuid,text) from public,anon;
@@ -646,6 +725,7 @@ revoke all on function public.customer_care_customer_send_reply_v1(uuid,text) fr
 
 grant execute on function public.customer_care_staff_list_requests_v4(text,text,text,text,integer) to authenticated;
 grant execute on function public.customer_care_staff_get_request_detail_v4(uuid) to authenticated;
+grant execute on function public.customer_care_staff_update_request_status_v4(uuid,text) to authenticated;
 grant execute on function public.customer_care_staff_get_conversation_v1(uuid) to authenticated;
 grant execute on function public.customer_care_staff_add_internal_note_v1(uuid,text) to authenticated;
 grant execute on function public.customer_care_staff_send_reply_v1(uuid,text) to authenticated;

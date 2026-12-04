@@ -209,7 +209,14 @@ export default function CustomerCareDashboardPage() {
   }, [router, search, statusFilter, priorityFilter, departmentFilter]);
 
   useEffect(() => {
-    void load();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) return load();
+      return undefined;
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   const stats = useMemo(() => ({

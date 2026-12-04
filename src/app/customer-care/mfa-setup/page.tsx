@@ -6,6 +6,14 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
+function isVerifiedFactorStatus(status: string): boolean {
+  return status === "verified";
+}
+
+function isUnverifiedFactorStatus(status: string): boolean {
+  return status === "unverified";
+}
+
 export default function CustomerCareMfaSetupPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
@@ -62,7 +70,7 @@ export default function CustomerCareMfaSetupPage() {
         if (factorsError) throw factorsError;
 
         const verifiedFactor = factors.totp.find(
-          (factor) => factor.status === "verified",
+          (factor) => isVerifiedFactorStatus(factor.status),
         );
 
         if (verifiedFactor) {
@@ -131,7 +139,7 @@ export default function CustomerCareMfaSetupPage() {
       if (listError) throw listError;
 
       if (
-        existingFactors.totp.some((factor) => factor.status === "verified")
+        existingFactors.totp.some((factor) => isVerifiedFactorStatus(factor.status))
       ) {
         router.replace("/customer-care/login");
         return;
@@ -140,7 +148,7 @@ export default function CustomerCareMfaSetupPage() {
       // An unverified factor cannot be completed after its original QR secret
       // is lost. Remove only abandoned, unverified TOTP factors before a retry.
       for (const factor of existingFactors.totp) {
-        if (factor.status === "unverified") {
+        if (isUnverifiedFactorStatus(factor.status)) {
           const { error: removeError } = await supabase.auth.mfa.unenroll({
             factorId: factor.id,
           });

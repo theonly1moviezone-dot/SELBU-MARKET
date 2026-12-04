@@ -567,7 +567,7 @@ begin
     where pg_catalog.upper(o.order_number) = pg_catalog.upper(pg_catalog.btrim(p_order_number))
       and o.buyer_id = p_buyer_id;
     if not found then
-      raise exception 'ORDER_NOT_FOUND_OR_BUYER_MISMATCH: Verify the customer's account and Parent Order ID.'
+      raise exception 'ORDER_NOT_FOUND_OR_BUYER_MISMATCH: Verify the customer''s account and Parent Order ID.'
         using errcode = '42501';
     end if;
   end if;

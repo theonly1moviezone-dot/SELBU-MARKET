@@ -109,15 +109,16 @@ export default function LatestProductsCarousel({ products, sw }: Props) {
     const styles = window.getComputedStyle(track);
     const gap = Number.parseFloat(styles.columnGap || styles.gap || "16") || 16;
     const distance = (cardWidth + gap) * (direction > 0 ? 2 : -2);
+    const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
     const atStart = track.scrollLeft <= 8;
 
     if (direction > 0 && atEnd) {
-      track.scrollTo({ left: 0, behavior: "smooth" });
+      track.scrollTo({ left: 0, behavior });
     } else if (direction < 0 && atStart) {
-      track.scrollTo({ left: track.scrollWidth, behavior: "smooth" });
+      track.scrollTo({ left: track.scrollWidth, behavior });
     } else {
-      track.scrollBy({ left: distance, behavior: "smooth" });
+      track.scrollBy({ left: distance, behavior });
     }
   }, []);
 

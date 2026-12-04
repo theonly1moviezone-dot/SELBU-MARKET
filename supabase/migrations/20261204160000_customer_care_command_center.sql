@@ -349,6 +349,9 @@ begin
     raise exception 'Claim this request before viewing its conversation' using errcode = '42501';
   end if;
 
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'view_request_detail',p_request_id,jsonb_build_object('source','conversation_v1'));
+
   return query
   select m.id, 'message'::text, m.sender_user_id, m.body, m.created_at
   from public.support_ticket_messages m
@@ -487,6 +490,37 @@ begin
 end;
 $$;
 
+create or replace function public.customer_care_customer_get_conversation_v1(p_request_id uuid)
+returns table (
+  id uuid,
+  sender_kind text,
+  body text,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_actor uuid := auth.uid();
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.customer_support_requests r
+    where r.id = p_request_id and r.user_id = v_actor
+  ) then
+    raise exception 'Support request not found' using errcode = 'P0002';
+  end if;
+  return query
+  select m.id,m.sender_kind,m.body,m.created_at
+  from public.support_ticket_messages m
+  where m.request_id = p_request_id
+  order by m.created_at asc;
+end;
+$;
+
 create or replace function public.customer_care_customer_send_reply_v1(p_request_id uuid,p_body text)
 returns uuid
 language plpgsql
@@ -526,6 +560,7 @@ revoke all on function public.customer_care_staff_add_internal_note_v1(uuid,text
 revoke all on function public.customer_care_staff_send_reply_v1(uuid,text) from public,anon;
 revoke all on function public.customer_care_staff_assign_request_v1(uuid,uuid) from public,anon;
 revoke all on function public.customer_care_staff_escalate_ticket_v1(uuid,text) from public,anon;
+revoke all on function public.customer_care_customer_get_conversation_v1(uuid) from public,anon;
 revoke all on function public.customer_care_customer_send_reply_v1(uuid,text) from public,anon;
 
 grant execute on function public.customer_care_staff_list_requests_v4(text,text,text,text,integer) to authenticated;
@@ -535,4 +570,5 @@ grant execute on function public.customer_care_staff_add_internal_note_v1(uuid,t
 grant execute on function public.customer_care_staff_send_reply_v1(uuid,text) to authenticated;
 grant execute on function public.customer_care_staff_assign_request_v1(uuid,uuid) to authenticated;
 grant execute on function public.customer_care_staff_escalate_ticket_v1(uuid,text) to authenticated;
+grant execute on function public.customer_care_customer_get_conversation_v1(uuid) to authenticated;
 grant execute on function public.customer_care_customer_send_reply_v1(uuid,text) to authenticated;

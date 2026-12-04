@@ -84,6 +84,11 @@ export default function LatestProductsCarousel({ products, sw }: Props) {
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [paused, setPaused] = useState(false);
   const [canMove, setCanMove] = useState(false);
+  const cardSizing = products.length === 1
+    ? "basis-[70%] sm:basis-[42%] lg:basis-[24%]"
+    : products.length === 2
+      ? "basis-[48%] sm:basis-[48%] lg:basis-[32%]"
+      : "basis-[44%] sm:basis-[29%] lg:basis-[19%]";
 
   const updateOverflow = useCallback(() => {
     const track = trackRef.current;
@@ -167,7 +172,7 @@ export default function LatestProductsCarousel({ products, sw }: Props) {
           onScroll={updateOverflow}
         >
           {products.map((product) => (
-            <div key={product.id} className="min-w-0 shrink-0 basis-[44%] snap-start sm:basis-[29%] lg:basis-[19%]">
+            <div key={product.id} className={`min-w-0 shrink-0 snap-start ${cardSizing}`}>
               <ProductCard product={product} sw={sw} />
             </div>
           ))}

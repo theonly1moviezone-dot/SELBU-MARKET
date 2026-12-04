@@ -1,0 +1,485 @@
+-- SELBU MARKET Customer Care Command Center - phase 1.3
+-- DEPENDENCY: apply 20261204140000_customer_care_mfa_assignment_rate_limits.sql first.
+-- Additive only: preserves existing customer requests, orders, payments and seller records.
+-- All staff operations require an active staff membership and an AAL2 MFA session.
+
+alter table public.customer_support_requests
+  add column if not exists priority text not null default 'normal',
+  add column if not exists department text not null default 'general',
+  add column if not exists escalation_level integer not null default 0,
+  add column if not exists sla_due_at timestamptz,
+  add column if not exists first_response_at timestamptz,
+  add column if not exists resolved_at timestamptz,
+  add column if not exists closed_at timestamptz,
+  add column if not exists last_message_at timestamptz,
+  add column if not exists satisfaction_rating integer,
+  add column if not exists satisfaction_feedback text;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_support_requests'::regclass
+      and conname = 'customer_support_requests_priority_check'
+  ) then
+    alter table public.customer_support_requests
+      add constraint customer_support_requests_priority_check
+      check (priority in ('low','normal','high','urgent'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_support_requests'::regclass
+      and conname = 'customer_support_requests_department_check'
+  ) then
+    alter table public.customer_support_requests
+      add constraint customer_support_requests_department_check
+      check (department in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_support_requests'::regclass
+      and conname = 'customer_support_requests_escalation_level_check'
+  ) then
+    alter table public.customer_support_requests
+      add constraint customer_support_requests_escalation_level_check
+      check (escalation_level between 0 and 5);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_support_requests'::regclass
+      and conname = 'customer_support_requests_satisfaction_rating_check'
+  ) then
+    alter table public.customer_support_requests
+      add constraint customer_support_requests_satisfaction_rating_check
+      check (satisfaction_rating is null or satisfaction_rating between 1 and 5);
+  end if;
+end;
+$$;
+
+create table if not exists public.support_ticket_messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.customer_support_requests(id) on delete cascade,
+  sender_user_id uuid not null references auth.users(id) on delete restrict,
+  sender_kind text not null check (sender_kind in ('customer','staff')),
+  body text not null check (char_length(btrim(body)) between 1 and 10000),
+  created_at timestamptz not null default pg_catalog.now()
+);
+
+create table if not exists public.support_ticket_internal_notes (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.customer_support_requests(id) on delete cascade,
+  author_user_id uuid not null references auth.users(id) on delete restrict,
+  body text not null check (char_length(btrim(body)) between 1 and 10000),
+  created_at timestamptz not null default pg_catalog.now()
+);
+
+create index if not exists support_ticket_messages_request_created_idx
+  on public.support_ticket_messages(request_id, created_at);
+create index if not exists support_ticket_internal_notes_request_created_idx
+  on public.support_ticket_internal_notes(request_id, created_at);
+create index if not exists customer_support_requests_dashboard_idx
+  on public.customer_support_requests(status, priority, created_at desc);
+create index if not exists customer_support_requests_department_idx
+  on public.customer_support_requests(department, created_at desc);
+
+alter table public.support_ticket_messages enable row level security;
+alter table public.support_ticket_internal_notes enable row level security;
+revoke all on public.support_ticket_messages from public, anon, authenticated;
+revoke all on public.support_ticket_internal_notes from public, anon, authenticated;
+
+-- Expand the append-only audit vocabulary without exposing audit rows to browser roles.
+alter table public.support_access_audit_logs
+  drop constraint if exists support_access_audit_logs_action_check;
+alter table public.support_access_audit_logs
+  add constraint support_access_audit_logs_action_check
+  check (action in (
+    'list_requests',
+    'view_request_detail',
+    'update_request_status',
+    'claim_request',
+    'assign_ticket',
+    'add_internal_note',
+    'send_customer_reply',
+    'customer_reply',
+    'escalate_ticket'
+  ));
+
+create or replace function public.customer_care_staff_list_requests_v4(
+  p_search text default null,
+  p_status text default null,
+  p_priority text default null,
+  p_department text default null,
+  p_limit integer default 100
+)
+returns table (
+  id uuid,
+  reference_number text,
+  full_name text,
+  email_masked text,
+  phone_masked text,
+  category text,
+  order_number text,
+  subject text,
+  status text,
+  created_at timestamptz,
+  updated_at timestamptz,
+  priority text,
+  department text,
+  escalation_level integer,
+  sla_due_at timestamptz,
+  last_message_at timestamptz,
+  assigned_to uuid,
+  assigned_to_me boolean,
+  unassigned boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_search text := nullif(pg_catalog.btrim(coalesce(p_search,'')), '');
+begin
+  v_role := public.customer_care_assert_staff_access('list_requests', 20, 60);
+
+  if p_limit is null or p_limit < 1 or p_limit > 200 then
+    raise exception 'Invalid page size' using errcode = '22023';
+  end if;
+
+  if p_status is not null and p_status not in ('Open','In Progress','Awaiting Customer Response','Resolved','Closed') then
+    raise exception 'Invalid status filter' using errcode = '22023';
+  end if;
+  if p_priority is not null and p_priority not in ('low','normal','high','urgent') then
+    raise exception 'Invalid priority filter' using errcode = '22023';
+  end if;
+  if p_department is not null and p_department not in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical') then
+    raise exception 'Invalid department filter' using errcode = '22023';
+  end if;
+
+  insert into public.support_access_audit_logs(actor_user_id, action, details)
+  values (v_actor, 'list_requests', jsonb_build_object('source','customer_care_command_center_v4'));
+
+  return query
+  select
+    r.id,
+    r.reference_number,
+    case when a.request_id is null and v_role not in ('supervisor','support_admin') then 'Mteja' else r.full_name end,
+    case
+      when a.request_id is null and v_role not in ('supervisor','support_admin') then 'Hidden'
+      when r.email is null or pg_catalog.strpos(r.email,'@') = 0 then 'Hidden'
+      else pg_catalog.left(r.email,1) || '***@' || pg_catalog.split_part(r.email,'@',2)
+    end,
+    case
+      when a.request_id is null and v_role not in ('supervisor','support_admin') then 'Hidden'
+      when pg_catalog.length(pg_catalog.regexp_replace(coalesce(r.phone,''),'[^0-9]','','g')) < 4 then 'Hidden'
+      else '***' || pg_catalog.right(pg_catalog.regexp_replace(coalesce(r.phone,''),'[^0-9]','','g'),4)
+    end,
+    r.category,
+    case when a.request_id is null and v_role not in ('supervisor','support_admin') then null else r.order_number end,
+    r.subject,
+    r.status,
+    r.created_at,
+    r.updated_at,
+    r.priority,
+    r.department,
+    r.escalation_level,
+    r.sla_due_at,
+    r.last_message_at,
+    a.assigned_to,
+    (a.assigned_to = v_actor),
+    (a.request_id is null)
+  from public.customer_support_requests r
+  left join public.support_ticket_assignments a on a.request_id = r.id
+  where
+    (a.request_id is null or a.assigned_to = v_actor or v_role in ('supervisor','support_admin'))
+    and (p_status is null or r.status = p_status)
+    and (p_priority is null or r.priority = p_priority)
+    and (p_department is null or r.department = p_department)
+    and (
+      v_search is null
+      or r.reference_number ilike '%' || v_search || '%'
+      or r.subject ilike '%' || v_search || '%'
+      or r.order_number ilike '%' || v_search || '%'
+    )
+  order by
+    case r.priority when 'urgent' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,
+    r.created_at desc
+  limit p_limit;
+end;
+$$;
+
+create or replace function public.customer_care_staff_get_request_detail_v4(p_request_id uuid)
+returns table (
+  id uuid,
+  reference_number text,
+  full_name text,
+  email_masked text,
+  phone_masked text,
+  category text,
+  order_number text,
+  subject text,
+  description text,
+  status text,
+  created_at timestamptz,
+  updated_at timestamptz,
+  priority text,
+  department text,
+  escalation_level integer,
+  sla_due_at timestamptz,
+  assigned_to uuid
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_assigned_to uuid;
+begin
+  v_role := public.customer_care_assert_staff_access('view_request_detail', 30, 60);
+
+  select a.assigned_to into v_assigned_to
+  from public.support_ticket_assignments a
+  where a.request_id = p_request_id;
+
+  if v_assigned_to is distinct from v_actor and v_role not in ('supervisor','support_admin') then
+    raise exception 'Claim this request before viewing its details' using errcode = '42501';
+  end if;
+
+  return query
+  select r.id, r.reference_number, r.full_name,
+    case when r.email is null or pg_catalog.strpos(r.email,'@') = 0 then 'Hidden'
+      else pg_catalog.left(r.email,1) || '***@' || pg_catalog.split_part(r.email,'@',2) end,
+    case when pg_catalog.length(pg_catalog.regexp_replace(coalesce(r.phone,''),'[^0-9]','','g')) < 4 then 'Hidden'
+      else '***' || pg_catalog.right(pg_catalog.regexp_replace(coalesce(r.phone,''),'[^0-9]','','g'),4) end,
+    r.category, r.order_number, r.subject, r.description, r.status, r.created_at,
+    r.updated_at, r.priority, r.department, r.escalation_level, r.sla_due_at, v_assigned_to
+  from public.customer_support_requests r
+  where r.id = p_request_id;
+
+  if not found then
+    raise exception 'Support request not found' using errcode = 'P0002';
+  end if;
+
+  insert into public.support_access_audit_logs(actor_user_id, action, request_id, details)
+  values (v_actor, 'view_request_detail', p_request_id, jsonb_build_object('source','detail_v4'));
+end;
+$$;
+
+create or replace function public.customer_care_staff_get_conversation_v1(p_request_id uuid)
+returns table (
+  id uuid,
+  entry_type text,
+  sender_user_id uuid,
+  body text,
+  created_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_assigned_to uuid;
+begin
+  v_role := public.customer_care_assert_staff_access('view_request_detail', 30, 60);
+  select a.assigned_to into v_assigned_to
+  from public.support_ticket_assignments a where a.request_id = p_request_id;
+
+  if v_assigned_to is distinct from v_actor and v_role not in ('supervisor','support_admin') then
+    raise exception 'Claim this request before viewing its conversation' using errcode = '42501';
+  end if;
+
+  return query
+  select m.id, 'message'::text, m.sender_user_id, m.body, m.created_at
+  from public.support_ticket_messages m
+  where m.request_id = p_request_id
+  union all
+  select n.id, 'internal_note'::text, n.author_user_id, n.body, n.created_at
+  from public.support_ticket_internal_notes n
+  where n.request_id = p_request_id
+  order by created_at asc;
+end;
+$$;
+
+create or replace function public.customer_care_staff_add_internal_note_v1(p_request_id uuid, p_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_assigned_to uuid;
+  v_id uuid;
+begin
+  v_role := public.customer_care_assert_staff_access('add_internal_note', 20, 60);
+  if p_body is null or pg_catalog.char_length(pg_catalog.btrim(p_body)) not between 1 and 10000 then
+    raise exception 'Note must contain 1 to 10000 characters' using errcode = '22023';
+  end if;
+  select a.assigned_to into v_assigned_to from public.support_ticket_assignments a where a.request_id = p_request_id;
+  if v_assigned_to is distinct from v_actor and v_role not in ('supervisor','support_admin') then
+    raise exception 'Claim this request before adding an internal note' using errcode = '42501';
+  end if;
+  insert into public.support_ticket_internal_notes(request_id,author_user_id,body)
+  values(p_request_id,v_actor,pg_catalog.btrim(p_body)) returning id into v_id;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'add_internal_note',p_request_id,jsonb_build_object('note_id',v_id));
+  return v_id;
+end;
+$$;
+
+create or replace function public.customer_care_staff_send_reply_v1(p_request_id uuid, p_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_assigned_to uuid;
+  v_id uuid;
+begin
+  v_role := public.customer_care_assert_staff_access('send_customer_reply', 20, 60);
+  if p_body is null or pg_catalog.char_length(pg_catalog.btrim(p_body)) not between 1 and 10000 then
+    raise exception 'Reply must contain 1 to 10000 characters' using errcode = '22023';
+  end if;
+  select a.assigned_to into v_assigned_to from public.support_ticket_assignments a where a.request_id = p_request_id;
+  if v_assigned_to is distinct from v_actor and v_role not in ('supervisor','support_admin') then
+    raise exception 'Claim this request before replying' using errcode = '42501';
+  end if;
+  insert into public.support_ticket_messages(request_id,sender_user_id,sender_kind,body)
+  values(p_request_id,v_actor,'staff',pg_catalog.btrim(p_body)) returning id into v_id;
+  update public.customer_support_requests
+  set last_message_at = pg_catalog.now(),
+      first_response_at = coalesce(first_response_at,pg_catalog.now()),
+      updated_at = pg_catalog.now()
+  where id = p_request_id;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'send_customer_reply',p_request_id,jsonb_build_object('message_id',v_id));
+  return v_id;
+end;
+$$;
+
+create or replace function public.customer_care_staff_assign_request_v1(p_request_id uuid,p_assignee uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+begin
+  v_role := public.customer_care_assert_staff_access('assign_ticket', 20, 60);
+  if v_role not in ('supervisor','support_admin') then
+    raise exception 'Supervisor permission required to assign tickets' using errcode = '42501';
+  end if;
+  if p_assignee is not null and not exists (
+    select 1 from public.support_staff_memberships m
+    where m.user_id = p_assignee and m.is_active = true
+  ) then
+    raise exception 'Assignee must be an active Customer Care staff member' using errcode = '22023';
+  end if;
+  if p_assignee is null then
+    delete from public.support_ticket_assignments where request_id = p_request_id;
+  else
+    insert into public.support_ticket_assignments(request_id,assigned_to,assigned_by)
+    values(p_request_id,p_assignee,v_actor)
+    on conflict(request_id) do update
+      set assigned_to = excluded.assigned_to,
+          assigned_by = excluded.assigned_by,
+          assigned_at = pg_catalog.now();
+  end if;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'assign_ticket',p_request_id,jsonb_build_object('assigned_to',p_assignee));
+end;
+$$;
+
+create or replace function public.customer_care_staff_escalate_ticket_v1(p_request_id uuid,p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_role text;
+  v_level integer;
+begin
+  v_role := public.customer_care_assert_staff_access('escalate_ticket', 10, 60);
+  if v_role not in ('senior_agent','supervisor','support_admin') then
+    raise exception 'Senior staff permission required to escalate tickets' using errcode = '42501';
+  end if;
+  if p_reason is null or pg_catalog.char_length(pg_catalog.btrim(p_reason)) not between 5 and 1000 then
+    raise exception 'Escalation reason must contain 5 to 1000 characters' using errcode = '22023';
+  end if;
+  update public.customer_support_requests
+  set escalation_level = least(escalation_level + 1,5),
+      priority = case when priority in ('low','normal') then 'high' else priority end,
+      updated_at = pg_catalog.now()
+  where id = p_request_id
+  returning escalation_level into v_level;
+  if not found then raise exception 'Support request not found' using errcode = 'P0002'; end if;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'escalate_ticket',p_request_id,jsonb_build_object('reason',pg_catalog.btrim(p_reason),'escalation_level',v_level));
+end;
+$$;
+
+create or replace function public.customer_care_customer_send_reply_v1(p_request_id uuid,p_body text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_id uuid;
+begin
+  if v_actor is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  if p_body is null or pg_catalog.char_length(pg_catalog.btrim(p_body)) not between 1 and 10000 then
+    raise exception 'Reply must contain 1 to 10000 characters' using errcode = '22023';
+  end if;
+  if not exists (
+    select 1 from public.customer_support_requests r
+    where r.id = p_request_id and r.user_id = v_actor and r.status <> 'Closed'
+  ) then
+    raise exception 'Support request not found or closed' using errcode = 'P0002';
+  end if;
+  insert into public.support_ticket_messages(request_id,sender_user_id,sender_kind,body)
+  values(p_request_id,v_actor,'customer',pg_catalog.btrim(p_body)) returning id into v_id;
+  update public.customer_support_requests
+  set status = 'Open', last_message_at = pg_catalog.now(), updated_at = pg_catalog.now()
+  where id = p_request_id;
+  insert into public.support_access_audit_logs(actor_user_id,action,request_id,details)
+  values(v_actor,'customer_reply',p_request_id,jsonb_build_object('message_id',v_id));
+  return v_id;
+end;
+$$;
+
+-- No browser role receives direct table access. All staff reads/writes go through audited RPCs.
+revoke all on function public.customer_care_staff_list_requests_v4(text,text,text,text,integer) from public,anon;
+revoke all on function public.customer_care_staff_get_request_detail_v4(uuid) from public,anon;
+revoke all on function public.customer_care_staff_get_conversation_v1(uuid) from public,anon;
+revoke all on function public.customer_care_staff_add_internal_note_v1(uuid,text) from public,anon;
+revoke all on function public.customer_care_staff_send_reply_v1(uuid,text) from public,anon;
+revoke all on function public.customer_care_staff_assign_request_v1(uuid,uuid) from public,anon;
+revoke all on function public.customer_care_staff_escalate_ticket_v1(uuid,text) from public,anon;
+revoke all on function public.customer_care_customer_send_reply_v1(uuid,text) from public,anon;
+
+grant execute on function public.customer_care_staff_list_requests_v4(text,text,text,text,integer) to authenticated;
+grant execute on function public.customer_care_staff_get_request_detail_v4(uuid) to authenticated;
+grant execute on function public.customer_care_staff_get_conversation_v1(uuid) to authenticated;
+grant execute on function public.customer_care_staff_add_internal_note_v1(uuid,text) to authenticated;
+grant execute on function public.customer_care_staff_send_reply_v1(uuid,text) to authenticated;
+grant execute on function public.customer_care_staff_assign_request_v1(uuid,uuid) to authenticated;
+grant execute on function public.customer_care_staff_escalate_ticket_v1(uuid,text) to authenticated;
+grant execute on function public.customer_care_customer_send_reply_v1(uuid,text) to authenticated;

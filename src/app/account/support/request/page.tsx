@@ -395,9 +395,12 @@ export default function SupportRequestPage() {
                   className="rounded-2xl border border-[#eee5d8] bg-white p-5"
                 >
                   <div className="flex flex-wrap justify-between gap-2">
-                    <h3 className="font-black">
+                    <Link
+                      href={`/account/support/${request.id}`}
+                      className="font-black transition hover:text-[#a16b17]"
+                    >
                       {request.subject}
-                    </h3>
+                    </Link>
 
                     <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
                       {request.status}

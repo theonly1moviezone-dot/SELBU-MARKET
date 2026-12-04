@@ -19,6 +19,8 @@ type Product = {
   image_url: string | null;
   stock: number;
   created_at: string;
+  offer_price?: number;
+  original_price?: number;
 };
 
 const PAGE_SIZE = 24;
@@ -90,8 +92,30 @@ function ShopContent() {
       const { data, error: queryError, count } = await query.range(start, start + PAGE_SIZE - 1);
       if (queryError) throw queryError;
 
-      const rows = (data ?? []) as Product[];
-      const productIds = rows.map((product) => product.id);
+      const baseRows = (data ?? []) as Product[];
+      const productIds = baseRows.map((product) => product.id);
+      let rows = baseRows;
+      if (productIds.length > 0) {
+        const now = new Date().toISOString();
+        const { data: offerRows, error: offerError } = await supabase
+          .from("product_price_offers")
+          .select("product_id, original_price, offer_price")
+          .in("product_id", productIds)
+          .eq("is_active", true)
+          .lte("starts_at", now)
+          .or(`ends_at.is.null,ends_at.gt.${now}`);
+        if (!offerError && offerRows) {
+          const offerMap = new Map(offerRows.map((offer) => [Number(offer.product_id), offer]));
+          rows = baseRows.map((product) => {
+            const offer = offerMap.get(product.id);
+            return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price)
+              ? { ...product, original_price: Number(offer.original_price), offer_price: Number(offer.offer_price) }
+              : product;
+          });
+        } else if (offerError) {
+          console.error("SHOP PRODUCT OFFERS LOOKUP ERROR", offerError.message);
+        }
+      }
       if (productIds.length > 0) {
         const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
         if (!premiumResult.error) {
@@ -204,12 +228,12 @@ function ShopContent() {
                     <div className="p-3 pb-2 sm:p-4 sm:pb-2">
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
                       <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
-                      <p className="mt-2 text-sm font-black">{money(product.price)}</p>
+                      {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.offer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.price)}</p>}
                       <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
                     </div>
                   </Link>
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
-                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedProductId === product.id ? "Imeongezwa ✓" : "＋ Kikapuni"}
                     </button>
                     <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} disabled={product.stock < 1} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

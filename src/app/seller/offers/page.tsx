@@ -46,13 +46,11 @@ export default function SellerOffersPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const initialLoad = Promise.resolve().then(() => {
-      if (!cancelled) return load();
-      return undefined;
+    Promise.resolve().then(() => {
+      if (!cancelled) void load();
     });
     return () => {
       cancelled = true;
-      void initialLoad;
     };
   }, [load]);
 

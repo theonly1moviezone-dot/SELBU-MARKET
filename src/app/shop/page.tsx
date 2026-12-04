@@ -1,16 +1,14 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
+import { getCustomerPrice, useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
-import { useCart } from "@/components/cart/CartProvider";
 
 type Product = {
   id: number;

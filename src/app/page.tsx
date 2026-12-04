@@ -201,42 +201,56 @@ export default function Home() {
         let representativePremiumIds = new Set<number>();
 
         if (productIds.length > 0) {
-          const [premiumResult, showcaseResult] = await Promise.all([
-            publicSupabase.rpc("get_premium_product_badge_status", {
-              p_product_ids: productIds,
-            }),
-            publicSupabase.rpc("get_premium_showcase_products", { p_limit: 24 }),
-          ]);
+          try {
+            const [premiumResult, showcaseResult] = await Promise.all([
+              publicSupabase.rpc("get_premium_product_badge_status", {
+                p_product_ids: productIds,
+              }),
+              publicSupabase.rpc("get_premium_showcase_products", { p_limit: 24 }),
+            ]);
 
-          if (premiumResult.error) {
-            console.error("HOMEPAGE PREMIUM BADGE LOOKUP ERROR", {
-              message: premiumResult.error.message,
-              code: premiumResult.error.code,
-              details: premiumResult.error.details,
-              hint: premiumResult.error.hint,
-            });
-          } else {
-            activePremiumIds = new Set(
-              ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[])
-                .filter((row) => row.is_premium)
-                .map((row) => row.product_id)
-            );
-          }
+            if (premiumResult.error) {
+              console.error("HOMEPAGE PREMIUM BADGE LOOKUP ERROR", {
+                message: premiumResult.error.message,
+                code: premiumResult.error.code,
+                details: premiumResult.error.details,
+                hint: premiumResult.error.hint,
+              });
+            } else {
+              activePremiumIds = new Set(
+                ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[])
+                  .filter((row) => row.is_premium)
+                  .map((row) => row.product_id)
+              );
+            }
 
-          if (showcaseResult.error) {
-            console.error("HOMEPAGE PREMIUM ROTATION LOOKUP ERROR", {
-              message: showcaseResult.error.message,
-              code: showcaseResult.error.code,
-              details: showcaseResult.error.details,
-              hint: showcaseResult.error.hint,
+            if (showcaseResult.error) {
+              console.error("HOMEPAGE PREMIUM ROTATION LOOKUP ERROR", {
+                message: showcaseResult.error.message,
+                code: showcaseResult.error.code,
+                details: showcaseResult.error.details,
+                hint: showcaseResult.error.hint,
+              });
+            } else {
+              representativePremiumIds = new Set(
+                ((showcaseResult.data ?? []) as { product_id: number }[]).map((row) => row.product_id)
+              );
+            }
+          } catch (premiumLookupError) {
+            // Premium lookup failure must never hide otherwise valid public products.
+            console.error("HOMEPAGE PREMIUM LOOKUP REQUEST FAILED", {
+              message: premiumLookupError instanceof Error
+                ? premiumLookupError.message
+                : String(premiumLookupError),
             });
-          } else {
-            representativePremiumIds = new Set(
-              ((showcaseResult.data ?? []) as { product_id: number }[]).map((row) => row.product_id)
-            );
           }
         }
 
+        // The public showcase RPC confirms current Premium eligibility for its
+        // representative products, even if the badge-status RPC had a problem.
+        for (const productId of representativePremiumIds) {
+          activePremiumIds.add(productId);
+        }
         if (isMounted) {
           setPremiumProductIds(activePremiumIds);
           setProducts(prioritizeHomepageProducts(rows, activePremiumIds, representativePremiumIds));

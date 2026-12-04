@@ -67,6 +67,7 @@ type ConversationEntry = {
   body: string;
   created_at: string;
 };
+type TeamMember = { user_id: string; role: StaffRole; display_name: string };
 
 const statuses: TicketStatus[] = [
   "Open",
@@ -150,6 +151,10 @@ export default function CustomerCareDashboardPage() {
   const [message, setMessage] = useState("");
   const [escalationReason, setEscalationReason] = useState("");
   const [showEscalation, setShowEscalation] = useState(false);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [selectedAssignee, setSelectedAssignee] = useState("");
+  const [selectedPriority, setSelectedPriority] = useState<Priority>("normal");
+  const [selectedDepartment, setSelectedDepartment] = useState<Department>("general");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -238,7 +243,17 @@ export default function CustomerCareDashboardPage() {
       setDetail(null);
     } else {
       const record = Array.isArray(detailResult.data) ? detailResult.data[0] : null;
-      setDetail((record as TicketDetail | undefined) ?? null);
+      const ticket = (record as TicketDetail | undefined) ?? null;
+      setDetail(ticket);
+      if (ticket) {
+        setSelectedAssignee(ticket.assigned_to ?? "");
+        setSelectedPriority(ticket.priority);
+        setSelectedDepartment(ticket.department);
+      }
+      if (role === "supervisor" || role === "support_admin") {
+        const { data: teamData, error: teamError } = await supabase.rpc("customer_care_staff_list_team_v1");
+        if (!teamError) setTeam((teamData ?? []) as TeamMember[]);
+      }
     }
     if (conversationResult.error) {
       setConversation([]);
@@ -331,6 +346,50 @@ export default function CustomerCareDashboardPage() {
       setShowEscalation(false);
       setSuccess("Ticket ime-escalate kwa ngazi ya juu.");
       await openTicket(detail.id);
+      await load();
+    }
+    setSaving(false);
+  }
+
+  async function assignTicket() {
+    if (!detail) return;
+    setSaving(true);
+    setError("");
+    const { error: actionError } = await supabase.rpc(
+      "customer_care_staff_assign_request_v1",
+      { p_request_id: detail.id, p_assignee: selectedAssignee || null },
+    );
+    if (actionError) {
+      setError(actionError.message.includes("MFA_REQUIRED")
+        ? "MFA inahitajika."
+        : "Imeshindikana kukabidhi ticket. Hakikisha una role ya supervisor/admin.");
+    } else {
+      setSuccess(selectedAssignee ? "Ticket imekabidhiwa kwa staff aliyechaguliwa." : "Ticket imeondolewa kwenye assignment.");
+      await openTicket(detail.id);
+      await load();
+    }
+    setSaving(false);
+  }
+
+  async function saveTicketFields() {
+    if (!detail) return;
+    setSaving(true);
+    setError("");
+    const { error: actionError } = await supabase.rpc(
+      "customer_care_staff_update_ticket_fields_v1",
+      {
+        p_request_id: detail.id,
+        p_priority: selectedPriority,
+        p_department: selectedDepartment,
+      },
+    );
+    if (actionError) {
+      setError(actionError.message.includes("MFA_REQUIRED")
+        ? "MFA inahitajika."
+        : "Huna ruhusa ya kubadilisha priority au department.");
+    } else {
+      setDetail({ ...detail, priority: selectedPriority, department: selectedDepartment });
+      setSuccess("Priority na department zimesasishwa.");
       await load();
     }
     setSaving(false);
@@ -556,6 +615,31 @@ export default function CustomerCareDashboardPage() {
                     <div className="rounded-xl bg-[#f7f5f0] p-3"><span className="text-[#8a8378]">Priority</span><p className="mt-1 font-black">{priorityLabel[detail.priority]}</p></div>
                     <div className="rounded-xl bg-[#f7f5f0] p-3"><span className="text-[#8a8378]">Escalation</span><p className="mt-1 font-black">Level {detail.escalation_level}</p></div>
                   </div>
+                  {(role === "senior_agent" || role === "supervisor" || role === "support_admin") && (
+                    <div className="mt-4 border-t border-[#eeeae4] pt-4">
+                      <h4 className="text-xs font-black uppercase tracking-wide text-[#71695e]">Ticket classification</h4>
+                      <label className="mt-3 block text-xs font-bold text-[#6e675c]">Priority</label>
+                      <select value={selectedPriority} onChange={(event) => setSelectedPriority(event.target.value as Priority)} className="mt-1 w-full rounded-xl border border-[#e8e3da] bg-white px-3 py-2.5 text-sm">
+                        {priorities.map((item) => <option key={item} value={item}>{priorityLabel[item]}</option>)}
+                      </select>
+                      <label className="mt-3 block text-xs font-bold text-[#6e675c]">Department</label>
+                      <select value={selectedDepartment} onChange={(event) => setSelectedDepartment(event.target.value as Department)} className="mt-1 w-full rounded-xl border border-[#e8e3da] bg-white px-3 py-2.5 text-sm">
+                        {departments.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                      </select>
+                      <button onClick={() => void saveTicketFields()} disabled={saving || (selectedPriority === detail.priority && selectedDepartment === detail.department)} className="mt-3 w-full rounded-xl bg-[#28251f] px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40">Hifadhi mabadiliko</button>
+                    </div>
+                  )}
+                  {(role === "supervisor" || role === "support_admin") && (
+                    <div className="mt-4 border-t border-[#eeeae4] pt-4">
+                      <h4 className="text-xs font-black uppercase tracking-wide text-[#71695e]">Assign ticket</h4>
+                      <label className="mt-3 block text-xs font-bold text-[#6e675c]">Mkabidhi kwa staff</label>
+                      <select value={selectedAssignee} onChange={(event) => setSelectedAssignee(event.target.value)} className="mt-1 w-full rounded-xl border border-[#e8e3da] bg-white px-3 py-2.5 text-sm">
+                        <option value="">Ondoa assignment</option>
+                        {team.map((member) => <option key={member.user_id} value={member.user_id}>{member.display_name} · {member.role.replace("_", " ")}</option>)}
+                      </select>
+                      <button onClick={() => void assignTicket()} disabled={saving || selectedAssignee === (detail.assigned_to ?? "")} className="mt-3 w-full rounded-xl border border-[#e8e3da] px-3 py-2.5 text-xs font-bold disabled:opacity-40">Hifadhi assignment</button>
+                    </div>
+                  )}
                 </div>
                 {(role === "senior_agent" || role === "supervisor" || role === "support_admin") && (
                   <div className="rounded-2xl border border-[#e5e0d7] bg-white p-5">

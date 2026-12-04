@@ -140,17 +140,25 @@ begin
   select
     r.id,
     r.reference_number,
-    r.full_name,
     case
+      when a.request_id is null and v_role <> 'supervisor' then 'Mteja'
+      else r.full_name
+    end,
+    case
+      when a.request_id is null and v_role <> 'supervisor' then 'Hidden'
       when r.email is null or pg_catalog.strpos(r.email, '@') = 0 then 'Hidden'
       else pg_catalog.left(r.email, 1) || '***@' || pg_catalog.split_part(r.email, '@', 2)
     end,
     case
+      when a.request_id is null and v_role <> 'supervisor' then 'Hidden'
       when pg_catalog.length(pg_catalog.regexp_replace(coalesce(r.phone, ''), '[^0-9]', '', 'g')) < 4 then 'Hidden'
       else '***' || pg_catalog.right(pg_catalog.regexp_replace(coalesce(r.phone, ''), '[^0-9]', '', 'g'), 4)
     end,
     r.category,
-    r.order_number,
+    case
+      when a.request_id is null and v_role <> 'supervisor' then null
+      else r.order_number
+    end,
     r.subject,
     r.status,
     r.created_at,

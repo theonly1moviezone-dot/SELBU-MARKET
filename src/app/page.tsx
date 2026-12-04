@@ -117,8 +117,8 @@ export default function Home() {
   useEffect(() => {
     let isMounted = true;
 
-    async function loadProducts() {
-      setLoadingProducts(true);
+    async function loadProducts(showLoading = true) {
+      if (showLoading) setLoadingProducts(true);
       setProductsError(null);
 
       try {
@@ -161,10 +161,26 @@ export default function Home() {
       }
     }
 
-    loadProducts();
+    const productChannel = supabase
+      .channel("homepage-product-showcase")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "products" },
+        () => { void loadProducts(false); }
+      )
+      .subscribe();
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadProducts(false);
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    void loadProducts();
 
     return () => {
       isMounted = false;
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      void supabase.removeChannel(productChannel);
     };
   }, [sw]);
 

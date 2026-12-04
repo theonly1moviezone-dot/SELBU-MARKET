@@ -31,6 +31,11 @@ USING (
   AND (ends_at IS NULL OR ends_at > now())
 );
 
+DROP POLICY IF EXISTS "Sellers can read their own product offers" ON public.product_price_offers;
+CREATE POLICY "Sellers can read their own product offers"
+ON public.product_price_offers FOR SELECT TO authenticated
+USING (seller_id = (SELECT auth.uid()));
+
 ALTER TABLE public.order_items
   ADD COLUMN IF NOT EXISTS original_unit_price numeric(14,2),
   ADD COLUMN IF NOT EXISTS discount_amount numeric(14,2) NOT NULL DEFAULT 0;

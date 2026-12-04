@@ -123,7 +123,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         saveCart(
           current.map((item) =>
             item.id === product.id
-              ? { ...item, quantity: nextQuantity }
+              ? { ...item, ...product, quantity: nextQuantity }
               : item
           )
         );

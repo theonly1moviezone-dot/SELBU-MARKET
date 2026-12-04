@@ -38,6 +38,8 @@ type Product = {
   status: string;
   moderation_status: string;
   created_at?: string;
+  offer_price?: number;
+  original_price?: number;
 };
 
 const fallbackProductImage =
@@ -196,8 +198,30 @@ export default function Home() {
           throw error;
         }
 
-        const rows = (data ?? []) as Product[];
-        const productIds = rows.map((product) => product.id);
+        const baseRows = (data ?? []) as Product[];
+        const productIds = baseRows.map((product) => product.id);
+        let rows = baseRows;
+        if (productIds.length > 0) {
+          const now = new Date().toISOString();
+          const { data: offerRows, error: offerError } = await publicSupabase
+            .from("product_price_offers")
+            .select("product_id, original_price, offer_price")
+            .in("product_id", productIds)
+            .eq("is_active", true)
+            .lte("starts_at", now)
+            .or(`ends_at.is.null,ends_at.gt.${now}`);
+          if (!offerError && offerRows) {
+            const offerMap = new Map(offerRows.map((offer) => [Number(offer.product_id), offer]));
+            rows = baseRows.map((product) => {
+              const offer = offerMap.get(product.id);
+              return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price)
+                ? { ...product, original_price: Number(offer.original_price), offer_price: Number(offer.offer_price) }
+                : product;
+            });
+          } else if (offerError) {
+            console.error("HOMEPAGE PRODUCT OFFERS LOOKUP ERROR", offerError.message);
+          }
+        }
         let activePremiumIds = new Set<number>();
         let representativePremiumIds = new Set<number>();
 
@@ -856,9 +880,7 @@ export default function Home() {
                         {product.name}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        <span className="text-[12px] font-bold text-[#25221f]">
-                          {formatPrice(product.price)}
-                        </span>
+                        {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_price ?? product.price)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.offer_price)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.price)}</span>}
                       </div>
                       <p className="mt-2 text-[10px] text-[#746b61]">
                         {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
@@ -866,7 +888,7 @@ export default function Home() {
                     </div>
                   </Link>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
                     </button>
                     <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

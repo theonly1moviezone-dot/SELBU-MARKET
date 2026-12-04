@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Crown } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 
 export type ShowcaseProduct = {
@@ -37,7 +37,7 @@ function ProductCard({ product, sw }: { product: ShowcaseProduct; sw: boolean })
   const [imageSrc, setImageSrc] = useState(product.image_url || fallbackImage);
 
   return (
-    <article className="min-w-0 shrink-0 basis-[44%] sm:basis-[29%] lg:basis-[19%]">
+    <article className="h-full w-full">
       <Link
         href={`/products/${product.id}`}
         className="group block h-full overflow-hidden rounded-2xl border border-[#ead9c5] bg-white shadow-[0_3px_12px_rgba(70,48,25,0.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(70,48,25,0.13)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e79508] focus-visible:ring-offset-2"
@@ -166,7 +166,7 @@ export default function LatestProductsCarousel({ products, sw }: Props) {
           onScroll={updateOverflow}
         >
           {products.map((product) => (
-            <div key={product.id} className="snap-start">
+            <div key={product.id} className="min-w-0 shrink-0 basis-[44%] snap-start sm:basis-[29%] lg:basis-[19%]">
               <ProductCard product={product} sw={sw} />
             </div>
           ))}

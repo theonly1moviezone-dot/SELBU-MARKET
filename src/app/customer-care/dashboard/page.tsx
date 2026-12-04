@@ -287,7 +287,7 @@ export default function CustomerCareDashboardPage() {
     setSaving(true);
     setError("");
     const { error: actionError } = await supabase.rpc(
-      "customer_care_staff_update_request_status_v3",
+      "customer_care_staff_update_request_status_v4",
       { p_request_id: ticketId, p_status: nextStatus },
     );
     if (actionError) {

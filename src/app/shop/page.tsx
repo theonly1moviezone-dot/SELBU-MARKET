@@ -3,12 +3,14 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getCustomerPrice } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
+import { useCart } from "@/components/cart/CartProvider";
 
 type Product = {
   id: number;
@@ -33,6 +35,9 @@ export default function ShopPage() {
 
 function ShopContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const { addItem } = useCart();
+  const [addedProductId, setAddedProductId] = useState<number | null>(null);
   const initialCategory = searchParams.get("category") ?? "";
   const initialSearch = searchParams.get("search") ?? "";
   const [category, setCategory] = useState(initialCategory);
@@ -192,18 +197,28 @@ function ShopContent() {
           <>
             <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {products.map((product) => (
-                <Link key={product.id} href={`/products/${product.id}`} className="group overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white transition hover:-translate-y-1 hover:shadow-lg">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#f3ece3]">
-                    {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
-                    {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" className="object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
+                <article key={product.id} className="group overflow-hidden rounded-2xl border border-[#e9e1d4] bg-white transition hover:-translate-y-1 hover:shadow-lg">
+                  <Link href={`/products/${product.id}`} className="block">
+                    <div className="relative aspect-[4/5] overflow-hidden bg-[#f3ece3]">
+                      {premiumProductIds.has(product.id) && <div className="absolute right-2 top-2 z-10"><PremiumSellerBadge /></div>}
+                      {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw" className="object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center text-4xl">📦</div>}
+                    </div>
+                    <div className="p-3 pb-2 sm:p-4 sm:pb-2">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
+                      <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
+                      <p className="mt-2 text-sm font-black">{money(product.price)}</p>
+                      <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
+                    </div>
+                  </Link>
+                  <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
+                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                      {addedProductId === product.id ? "Imeongezwa ✓" : "＋ Kikapuni"}
+                    </button>
+                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: Number(product.price), image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} disabled={product.stock < 1} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
+                      Nunua sasa
+                    </button>
                   </div>
-                  <div className="p-3 sm:p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
-                    <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
-                    <p className="mt-2 text-sm font-black">{money(product.price)}</p>
-                    <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
-                  </div>
-                </Link>
+                </article>
               ))}
             </div>
             {hasMore && <div className="mt-9 text-center"><button type="button" disabled={loadingMore} onClick={() => void loadProducts(false)} className="inline-flex items-center rounded-xl border border-[#d9cbb9] bg-white px-7 py-3 text-sm font-bold hover:border-[#e79508] disabled:opacity-60">{loadingMore ? "Inapakia..." : "Pakia bidhaa zaidi"}</button></div>}

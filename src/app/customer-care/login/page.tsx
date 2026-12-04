@@ -204,7 +204,7 @@ export default function CustomerCareLoginPage() {
                   maxLength={6}
                   value={code}
                   onChange={(event) =>
-                    setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))
+                    setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 text-center text-2xl tracking-[0.4em] outline-none focus:border-[#e79508]"
                 />

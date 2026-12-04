@@ -108,7 +108,10 @@ export default function CartPage() {
                         {item.name}
                       </h2>
 
-                      <p className="mt-1 text-sm text-[#777168]">
+                      {item.original_price && item.original_price > item.price ? (
+                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(getCustomerPrice(item.original_price))}</p>
+                      ) : null}
+                      <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
                         {money(customerPrice)} kwa bidhaa
                       </p>
 

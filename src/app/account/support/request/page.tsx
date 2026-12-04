@@ -200,6 +200,8 @@ export default function SupportRequestPage() {
     setSubject("");
     setDescription("");
     setOrderNumber("");
+    setOrderItems([]);
+    setSelectedOrderItemId("");
 
     await loadRequests();
 

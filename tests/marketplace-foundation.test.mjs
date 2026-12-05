@@ -11,7 +11,7 @@ test("Animals & Plants supports the expanded unit vocabulary without changing st
     assert.match(sql, new RegExp(`'${unit}'`));
   }
   assert.match(sql, /Stock remains an integer/);
-  assert.doesNotMatch(sql, /ALTER\\s+COLUMN\\s+stock\\s+TYPE/i);
+  assert.doesNotMatch(sql, /ALTER\s+COLUMN\s+stock\s+TYPE/i);
 });
 
 test("service booking expiry has separate provider and payment deadlines", async () => {
@@ -29,7 +29,7 @@ test("service booking expiry never marks payments paid or issues money movement"
   const end = sql.indexOf("$function$;", start) + "$function$;".length;
   const body = sql.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(body, /payment_status\\s*=\\s*'paid'/i);
+  assert.doesNotMatch(body, /payment_status\s*=\s*'paid'/i);
   assert.doesNotMatch(body, /refund|payout|transfer|ledger/i);
   assert.match(body, /status = 'cancelled'/);
 });

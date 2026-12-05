@@ -369,7 +369,7 @@ export default function EditSellerProductPage() {
             {category === "Animals & Plants" && (
               <label className="block rounded-xl border border-[#e9e1d4] bg-[#fffaf4] p-4 text-sm font-bold">Kipimo cha stock / bidhaa *
                 <select value={quantityUnit} onChange={(e) => setQuantityUnit(e.target.value)} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 font-normal">
-                  <option value="piece">Idadi (mnyama / bidhaa moja)</option><option value="pair">Jozi</option><option value="dozen">Dazeni</option><option value="kg">Kilo (kg)</option><option value="gram">Gramu (g)</option><option value="litre">Lita (L)</option><option value="bag">Mfuko</option><option value="crate">Kreti</option><option value="bunch">Fungu</option><option value="seedling">Mche</option><option value="tree">Mti</option><option value="ton">Tani</option>
+                  <option value="piece">Idadi (mnyama / bidhaa moja)</option><option value="animal">Mnyama</option><option value="plant">Mmea</option><option value="pair">Jozi</option><option value="dozen">Dazeni</option><option value="kg">Kilo (kg)</option><option value="gram">Gramu (g)</option><option value="litre">Lita (L)</option><option value="bag">Mfuko</option><option value="sack">Gunia</option><option value="crate">Kreti</option><option value="bunch">Fungu</option><option value="bundle">Mafungu</option><option value="seedling">Mche</option><option value="tree">Mti</option><option value="ton">Tani</option><option value="other">Kipimo kingine</option>
                 </select>
               </label>
             )}

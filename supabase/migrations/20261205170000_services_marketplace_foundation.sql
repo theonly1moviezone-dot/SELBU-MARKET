@@ -260,6 +260,19 @@ BEGIN
   WHERE s.id = p_service_id AND s.status = 'approved' AND s.is_active = true;
   IF NOT FOUND THEN RAISE EXCEPTION 'Service is unavailable' USING ERRCODE = 'P0002'; END IF;
   IF v_service.provider_id = v_buyer THEN RAISE EXCEPTION 'You cannot book your own service' USING ERRCODE = '42501'; END IF;
+  -- Serialize booking requests for this provider, then reject overlapping active appointments.
+  PERFORM 1 FROM auth.users WHERE id = v_service.provider_id FOR UPDATE;
+  IF EXISTS (
+    SELECT 1
+    FROM public.service_bookings b
+    JOIN public.marketplace_services existing_service ON existing_service.id = b.service_id
+    WHERE b.provider_id = v_service.provider_id
+      AND b.status IN ('pending_provider_approval','awaiting_payment','paid','in_progress')
+      AND b.scheduled_at < p_scheduled_at + pg_catalog.make_interval(mins => v_service.duration_minutes)
+      AND b.scheduled_at + pg_catalog.make_interval(mins => existing_service.duration_minutes) > p_scheduled_at
+  ) THEN
+    RAISE EXCEPTION 'The selected time overlaps another active booking' USING ERRCODE = '23P01';
+  END IF;
   INSERT INTO public.service_bookings (
     service_id, buyer_id, provider_id, scheduled_at, buyer_notes,
     service_price_snapshot, advance_amount_snapshot
@@ -307,7 +320,9 @@ DECLARE
   v_service public.marketplace_services%ROWTYPE;
 BEGIN
   SELECT * INTO v_booking FROM public.service_bookings WHERE id = p_booking_id FOR UPDATE;
-  IF NOT FOUND OR v_booking.status <> 'awaiting_payment' OR v_booking.payment_status <> 'pending' THEN RETURN false; END IF;
+  IF NOT FOUND THEN RETURN false; END IF;
+  IF v_booking.payment_status = 'paid' AND v_booking.payment_reference = btrim(coalesce(p_provider_reference, '')) THEN RETURN true; END IF;
+  IF v_booking.status <> 'awaiting_payment' OR v_booking.payment_status <> 'pending' THEN RETURN false; END IF;
   IF p_provider_reference IS NULL OR length(btrim(p_provider_reference)) < 4 OR length(btrim(p_provider_reference)) > 200 THEN
     RAISE EXCEPTION 'Verified payment reference is required' USING ERRCODE = '22023';
   END IF;

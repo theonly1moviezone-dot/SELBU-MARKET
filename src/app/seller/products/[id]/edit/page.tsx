@@ -219,6 +219,7 @@ export default function EditSellerProductPage() {
         throw updateCause;
       }
 
+      let galleryWarning = "";
       if (additionalImages.length > 0) {
         const uploaded: { path: string; media_url: string; sort_order: number }[] = [];
         try {
@@ -242,7 +243,7 @@ export default function EditSellerProductPage() {
           setAdditionalImages([]);
         } catch (galleryCause) {
           if (uploaded.length) await supabase.storage.from("product-images").remove(uploaded.map((item) => item.path));
-          throw new Error(galleryCause instanceof Error ? galleryCause.message : "Picha za ziada hazikuhifadhiwa.");
+          galleryWarning = galleryCause instanceof Error ? galleryCause.message : "Picha za ziada hazikuhifadhiwa.";
         }
       }
 
@@ -265,7 +266,7 @@ export default function EditSellerProductPage() {
       setCurrentImage(imageUrl);
       setNewImage(null);
       setAdditionalImages([]);
-      setMessage("Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.");
+      setMessage(`Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.${galleryWarning ? ` Hata hivyo, picha za ziada hazikuhifadhiwa: ${galleryWarning}` : ""}`);
       window.setTimeout(() => router.push("/seller/products"), 1400);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kuhifadhi mabadiliko.");

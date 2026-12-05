@@ -29,6 +29,9 @@ export default function StaffManagementClient() {
   const [notice, setNotice] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
+  const [accountUserId, setAccountUserId] = useState("");
+  const [accountStatus, setAccountStatus] = useState<"active" | "suspended">("suspended");
+  const [accountReason, setAccountReason] = useState("");
 
   const loadStaff = useCallback(async () => {
     setBusy(true);
@@ -99,6 +102,22 @@ export default function StaffManagementClient() {
     setBusy(false);
   }
 
+  async function updateAccountStatus(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    const { error: statusError } = await supabase.rpc("platform_admin_set_account_status_v1", {
+      p_user_id: accountUserId.trim(),
+      p_status: accountStatus,
+      p_reason: accountReason.trim() || null,
+    });
+    if (statusError) setError(statusError.message);
+    else {
+      setNotice(accountStatus === "suspended" ? "Akaunti imesimamishwa." : "Akaunti imerudishwa kwenye hali ya kawaida.");
+      setAccountUserId(""); setAccountReason("");
+    }
+    setBusy(false);
+  }
+
   async function revokeStaff(targetUserId: string) {
     if (!window.confirm("Una uhakika unataka kufuta ruhusa za staff huyu?")) return;
     setBusy(true); setError(""); setNotice("");
@@ -151,6 +170,17 @@ export default function StaffManagementClient() {
           <button disabled={busy} className="rounded-xl border border-[#d7a34a] px-5 py-3 text-sm font-bold text-[#8b5b09] disabled:opacity-50">Tengeneza invitation</button>
         </form>
         {inviteLink && <div className="mt-4 rounded-xl bg-[#fff8ec] p-3"><p className="break-all text-xs text-[#514b43]">{inviteLink}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(inviteLink)} className="mt-2 text-xs font-bold text-[#9a6508] underline">Copy invitation link</button></div>}
+      </section>
+
+      <section className="rounded-2xl border border-[#e8e1d6] bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="font-bold text-[#292622]">Account access control</h2>
+        <p className="mt-1 text-xs leading-5 text-[#777168]">Simamisha au rejesha akaunti kwa kutumia Auth User UUID iliyothibitishwa. Sababu itaingia kwenye audit log.</p>
+        <form onSubmit={updateAccountStatus} className="mt-4 grid gap-3 md:grid-cols-2">
+          <input required value={accountUserId} onChange={(e)=>setAccountUserId(e.target.value)} placeholder="Auth User UUID" className="rounded-xl border border-[#e8e1d6] px-3 py-3 text-sm"/>
+          <select value={accountStatus} onChange={(e)=>setAccountStatus(e.target.value as "active" | "suspended")} className="rounded-xl border border-[#e8e1d6] px-3 py-3 text-sm"><option value="suspended">Suspend account</option><option value="active">Restore account</option></select>
+          <input value={accountReason} onChange={(e)=>setAccountReason(e.target.value)} maxLength={1000} placeholder="Sababu (hiari)" className="rounded-xl border border-[#e8e1d6] px-3 py-3 text-sm md:col-span-2"/>
+          <button disabled={busy} className="rounded-xl border border-red-200 px-5 py-3 text-sm font-bold text-red-700 disabled:opacity-50 md:col-span-2">Hifadhi account status</button>
+        </form>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#e8e1d6] bg-white shadow-sm">

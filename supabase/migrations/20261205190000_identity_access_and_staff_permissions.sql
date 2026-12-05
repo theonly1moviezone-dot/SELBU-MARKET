@@ -523,3 +523,44 @@ revoke all on function public.platform_admin_revoke_staff_invite_v1(uuid) from p
 grant execute on function public.platform_admin_create_staff_invite_v1(text,text,text,jsonb) to authenticated;
 grant execute on function public.platform_accept_staff_invite_v1(uuid) to authenticated;
 grant execute on function public.platform_admin_revoke_staff_invite_v1(uuid) to authenticated;
+
+
+-- Optional one-time buyer GPS capture. Existing manual address fields remain
+-- unchanged and usable. Coordinates are protected by the existing owner-only
+-- customer_addresses RLS policies; this migration grants no seller read access.
+alter table public.customer_addresses
+  add column if not exists latitude double precision,
+  add column if not exists longitude double precision,
+  add column if not exists location_captured_at timestamptz,
+  add column if not exists location_consent_at timestamptz;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_addresses'::regclass
+      and conname = 'customer_addresses_gps_coordinate_pair_check'
+  ) then
+    alter table public.customer_addresses
+      add constraint customer_addresses_gps_coordinate_pair_check
+      check (
+        (latitude is null and longitude is null)
+        or
+        (latitude between -90 and 90 and longitude between -180 and 180)
+      );
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.customer_addresses'::regclass
+      and conname = 'customer_addresses_gps_consent_check'
+  ) then
+    alter table public.customer_addresses
+      add constraint customer_addresses_gps_consent_check
+      check (
+        (latitude is null and longitude is null and location_captured_at is null and location_consent_at is null)
+        or
+        (latitude is not null and longitude is not null and location_captured_at is not null and location_consent_at is not null)
+      );
+  end if;
+end;
+$$;

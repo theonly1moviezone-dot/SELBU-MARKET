@@ -10,53 +10,6 @@ type IncomingCartItem = {
   quantity: number;
 };
 
-// Calculate the customer-facing price using SELBU MARKET commission tiers.
-// The seller price remains the original database price.
-function getCustomerPricing(
-  sellerPrice: number,
-  quantity = 1
-) {
-  const commissionRate =
-    sellerPrice <= 50000
-      ? 12
-      : sellerPrice <= 200000
-        ? 15
-        : 20;
-
-  // Match the backend calculation:
-  // seller amount + commission amount = customer total.
-  const sellerAmount =
-    Math.round(sellerPrice * quantity * 100) / 100;
-
-  const commissionAmount =
-    Math.round(
-      (sellerPrice * commissionRate / 100) *
-        quantity *
-        100
-    ) / 100;
-
-  const customerLineTotal =
-    Math.round(
-      (sellerAmount + commissionAmount) * 100
-    ) / 100;
-
-  // Customer-facing unit price for one product.
-  const unitCommission =
-    Math.round(
-      (sellerPrice * commissionRate / 100) * 100
-    ) / 100;
-
-  const customerPrice =
-    Math.round(
-      (sellerPrice + unitCommission) * 100
-    ) / 100;
-
-  return {
-    customer_price: customerPrice,
-    customer_line_total: customerLineTotal,
-  };
-}
-
 const SYSTEM_PROMPT = `
 Wewe ni SELBU AI, msaidizi rasmi wa SELBU MARKET.
 
@@ -183,8 +136,18 @@ function isSellerApplicationQuestion(message: string) {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const message = body?.message;
+    let body: Record<string, unknown>;
+    try {
+      const parsed: unknown = await request.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return NextResponse.json({ error: "Ombi lisilo sahihi." }, { status: 400 });
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return NextResponse.json({ error: "Tuma ujumbe kwa muundo sahihi wa JSON." }, { status: 400 });
+    }
+
+    const message = body.message;
 
     if (
       typeof message !== "string" ||
@@ -230,7 +193,27 @@ export async function POST(request: Request) {
     }
 
     const authenticatedUser = user ?? null;
-    const cartItems = parseCartItems(body?.cartItems);
+
+    const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
+      "selbu_ai_rate_limit_v1",
+      { p_limit: authenticatedUser ? 30 : 15, p_window_seconds: 60 }
+    );
+
+    if (rateLimitError) {
+      console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
+      return NextResponse.json(
+        { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
+        { status: 503 }
+      );
+    }
+
+    if (!rateLimit?.allowed) {
+      return NextResponse.json(
+        { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+    const cartItems = parseCartItems(body.cartItems);
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
@@ -266,32 +249,34 @@ export async function POST(request: Request) {
         "PRODUCT SEARCH: Taarifa za bidhaa hazikuweza kupatikana kwa sasa."
       );
     } else {
-      const customerProducts = (products ?? []).map((product) => {
-        const sellerPrice = Number(product.price);
+      const productIds = (products ?? []).map((product) => product.id);
+      const productPricing = new Map<number, { customer_price: number }>();
 
-        if (
-          product.price === null ||
-          product.price === undefined ||
-          !Number.isFinite(sellerPrice) ||
-          sellerPrice < 0
-        ) {
-          return {
-            id: product.id,
-            name: product.name,
-            description: product.description,
-            category: product.category,
-            stock: product.stock,
-            customer_price: null,
-          };
+      if (productIds.length > 0) {
+        const { data: priceRows, error: priceError } = await supabase.rpc(
+          "get_selbu_product_customer_prices",
+          { p_product_ids: productIds }
+        );
+        if (priceError) {
+          console.error("SELBU AI PRODUCT PRICING ERROR:", priceError.message);
+        } else {
+          for (const row of priceRows ?? []) {
+            productPricing.set(Number(row.product_id), {
+              customer_price: Number(row.customer_price),
+            });
+          }
         }
+      }
 
+      const customerProducts = (products ?? []).map((product) => {
+        const pricing = productPricing.get(Number(product.id));
         return {
           id: product.id,
           name: product.name,
           description: product.description,
           category: product.category,
           stock: product.stock,
-          ...getCustomerPricing(sellerPrice),
+          customer_price: pricing?.customer_price ?? null,
         };
       });
 
@@ -327,6 +312,19 @@ export async function POST(request: Request) {
           "CUSTOMER CART: Cart haikuweza kuthibitishwa kwa sasa."
         );
       } else {
+        const { data: cartPriceRows, error: cartPriceError } = await supabase.rpc(
+          "get_selbu_product_customer_prices",
+          { p_product_ids: productIds }
+        );
+        const cartPricing = new Map<number, number>();
+        if (cartPriceError) {
+          console.error("SELBU AI CART PRICING ERROR:", cartPriceError.message);
+        } else {
+          for (const row of cartPriceRows ?? []) {
+            cartPricing.set(Number(row.product_id), Number(row.customer_price));
+          }
+        }
+
         const verifiedCart = cartItems.map((item) => {
           const product = (cartProducts ?? []).find(
             (entry) => entry.id === item.product_id
@@ -342,34 +340,20 @@ export async function POST(request: Request) {
           }
 
           const availableStock = product.stock ?? 0;
-          const sellerPrice = Number(product.price);
-
-          const priceIsValid =
-            product.price !== null &&
-            product.price !== undefined &&
-            Number.isFinite(sellerPrice) &&
-            sellerPrice >= 0;
+          const customerPrice = cartPricing.get(Number(product.id));
 
           return {
             product_id: product.id,
             name: product.name,
             category: product.category,
-
-            ...(priceIsValid
-              ? getCustomerPricing(
-                  sellerPrice,
-                  item.quantity
-                )
-              : {
-                  customer_price: null,
-                  customer_line_total: null,
-                }),
-
+            customer_price: customerPrice ?? null,
+            customer_line_total: customerPrice == null
+              ? null
+              : Math.round(customerPrice * item.quantity * 100) / 100,
             requested_quantity: item.quantity,
             current_stock: availableStock,
-
-            availability: !priceIsValid
-              ? "Bei ya bidhaa haijaweza kuthibitishwa."
+            availability: customerPrice == null
+              ? "Bei ya sasa haijaweza kuthibitishwa."
               : availableStock < 1
                 ? "Haina stock kwa sasa."
                 : item.quantity > availableStock

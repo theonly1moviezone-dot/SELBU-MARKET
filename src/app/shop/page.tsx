@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 
 type Product = {
   id: number;
@@ -195,7 +196,7 @@ function ShopContent() {
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
                       <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
                       {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_customer_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.customer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.customer_price)}</p>}
-                      <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}</p>
+                      <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}</p>
                     </div>
                   </Link>
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-4 sm:pb-4">

@@ -255,3 +255,10 @@ begin
   return v_result;
 end;
 $$;
+
+REVOKE ALL ON FUNCTION public.customer_care_staff_update_ticket_fields_v1(uuid,text,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_care_staff_escalate_ticket_v1(uuid,text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.customer_care_staff_lookup_order_v1(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.customer_care_staff_update_ticket_fields_v1(uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.customer_care_staff_escalate_ticket_v1(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.customer_care_staff_lookup_order_v1(text) TO authenticated;

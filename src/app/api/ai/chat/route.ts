@@ -221,7 +221,7 @@ export async function POST(request: Request) {
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase
       .from("products")
-      .select("id, name, description, price, category, stock")
+      .select("id, name, description, category, stock")
       .eq("is_active", true)
       .eq("status", "active")
       .eq("moderation_status", "approved")

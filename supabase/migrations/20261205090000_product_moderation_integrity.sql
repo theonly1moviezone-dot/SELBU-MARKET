@@ -63,7 +63,7 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION public.selbu_is_marketplace_admin() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.selbu_is_marketplace_admin() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.selbu_is_marketplace_admin() TO anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.selbu_guard_product_listing()
 RETURNS trigger
@@ -351,7 +351,7 @@ BEGIN
   SELECT * INTO v_product FROM public.products
   WHERE id = p_product_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Product not found' USING ERRCODE = 'P0002'; END IF;
-  IF v_product.status <> 'pending' OR v_product.is_active THEN
+  IF v_product.status <> 'pending' OR v_product.moderation_status <> 'pending' OR v_product.is_active THEN
     RAISE EXCEPTION 'Only inactive pending products can be reviewed' USING ERRCODE = '22023';
   END IF;
   IF v_product.seller_id IS NULL OR NOT EXISTS (
@@ -374,7 +374,7 @@ BEGIN
     WHERE id = p_product_id;
   ELSE
     UPDATE public.products SET
-      status = 'rejected', is_active = false, moderation_status = 'rejected',
+      status = 'pending', is_active = false, moderation_status = 'rejected',
       moderation_reason = v_reason, moderation_checked_at = pg_catalog.now(),
       moderation_provider = 'manual_admin'
     WHERE id = p_product_id;
@@ -385,7 +385,7 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object(
     'success', true, 'product_id', p_product_id,
-    'status', CASE WHEN p_decision = 'approve' THEN 'active' ELSE 'rejected' END
+    'status', CASE WHEN p_decision = 'approve' THEN 'active' ELSE 'pending' END
   );
 END;
 $function$;

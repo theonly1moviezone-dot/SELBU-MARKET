@@ -21,9 +21,14 @@ COMMENT ON COLUMN public.products.quantity_unit IS
 -- New bookings receive a provider response deadline. Existing rows are deliberately
 -- left NULL so this migration does not unexpectedly cancel old customer bookings.
 ALTER TABLE public.service_bookings
-  ADD COLUMN IF NOT EXISTS provider_response_expires_at timestamptz
-    DEFAULT (now() + interval '24 hours'),
+  ADD COLUMN IF NOT EXISTS provider_response_expires_at timestamptz,
   ADD COLUMN IF NOT EXISTS payment_expires_at timestamptz;
+
+-- Set the default only after the nullable column exists. This preserves NULL for
+-- all legacy rows instead of assigning them an artificial expiry deadline.
+ALTER TABLE public.service_bookings
+  ALTER COLUMN provider_response_expires_at
+  SET DEFAULT (now() + interval '24 hours');
 
 CREATE INDEX IF NOT EXISTS service_bookings_provider_expiry_idx
   ON public.service_bookings(provider_response_expires_at)

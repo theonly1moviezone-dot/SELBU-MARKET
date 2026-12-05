@@ -9,6 +9,7 @@ import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
@@ -909,7 +910,7 @@ export default function Home() {
                         {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_customer_price ?? null)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.customer_price ?? null)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.customer_price ?? null)}</span>}
                       </div>
                       <p className="mt-2 text-[10px] text-[#746b61]">
-                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}
+                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}
                       </p>
                     </div>
                   </Link>

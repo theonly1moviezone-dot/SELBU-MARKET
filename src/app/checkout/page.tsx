@@ -294,7 +294,7 @@ export default function CheckoutPage() {
                       ) : null}
                     </span>
 
-                    <span className={`shrink-0 font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#292622]"}`}>
+                    <span className={`shrink-0 font-bold ${item.original_customer_price != null && item.original_customer_price > customerPrice ? "text-[#d17a00]" : "text-[#292622]"}`}>
                       {item.price_verified ? money(customerPrice * item.quantity) : "Bei haijathibitishwa"}
                     </span>
                   </div>

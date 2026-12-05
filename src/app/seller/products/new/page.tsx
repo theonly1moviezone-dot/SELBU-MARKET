@@ -44,42 +44,53 @@ export default function NewProductPage() {
 
   useEffect(() => {
     let active = true;
-    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-      setCommissionQuote(null);
-      setQuoteLoading(false);
-      return;
-    }
 
-    setQuoteLoading(true);
-    setCommissionQuote(null);
-    void supabase.rpc("get_selbu_commission_quote_v1", { p_seller_price: numericPrice })
-      .then(({ data, error: quoteError }) => {
+    async function loadCommissionQuote() {
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        if (active) {
+          setCommissionQuote(null);
+          setQuoteLoading(false);
+        }
+        return;
+      }
+
+      setQuoteLoading(true);
+      setCommissionQuote(null);
+
+      try {
+        const { data, error: quoteError } = await supabase.rpc(
+          "get_selbu_commission_quote_v1",
+          { p_seller_price: numericPrice }
+        );
+
         if (!active) return;
         if (quoteError) {
           console.error("SELBU COMMISSION QUOTE ERROR:", quoteError.message);
           setCommissionQuote(null);
           return;
         }
+
         const row = Array.isArray(data) ? data[0] : data;
         if (!row) {
           setCommissionQuote(null);
           return;
         }
+
         setCommissionQuote({
           commission_rate: Number(row.commission_rate),
           commission_amount: Number(row.commission_amount),
           customer_price: Number(row.customer_price),
         });
-      })
-      .catch((quoteError) => {
+      } catch (quoteError) {
         if (!active) return;
         console.error("SELBU COMMISSION QUOTE REQUEST FAILED:", quoteError);
         setCommissionQuote(null);
-      })
-      .finally(() => {
+      } finally {
         if (active) setQuoteLoading(false);
-      });
+      }
+    }
 
+    void Promise.resolve().then(loadCommissionQuote);
     return () => { active = false; };
   }, [numericPrice]);
 

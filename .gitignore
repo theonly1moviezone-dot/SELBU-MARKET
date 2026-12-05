@@ -41,3 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 supabase/.temp/
+
+# Local diagnostic output
+site-diagnostic-report.json
+selbu-diagnostic-report.txt

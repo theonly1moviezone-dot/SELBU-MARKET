@@ -150,19 +150,19 @@ $grants$;
 DO $constraints$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_priority_check') THEN
-    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_priority_check CHECK (priority IN ('low','normal','high','urgent'));
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_priority_check CHECK (priority IN ('low','normal','high','urgent')) NOT VALID;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_department_check') THEN
-    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_department_check CHECK (department IN ('general','orders','payments','delivery','refunds','seller_support','account_security','technical'));
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_department_check CHECK (department IN ('general','orders','payments','delivery','refunds','seller_support','account_security','technical')) NOT VALID;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_escalation_level_check') THEN
-    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_escalation_level_check CHECK (escalation_level BETWEEN 0 AND 5);
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_escalation_level_check CHECK (escalation_level BETWEEN 0 AND 5) NOT VALID;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_satisfaction_rating_check') THEN
-    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_satisfaction_rating_check CHECK (satisfaction_rating IS NULL OR satisfaction_rating BETWEEN 1 AND 5);
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_satisfaction_rating_check CHECK (satisfaction_rating IS NULL OR satisfaction_rating BETWEEN 1 AND 5) NOT VALID;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_channel_check') THEN
-    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_channel_check CHECK (channel IN ('website','whatsapp','phone','email'));
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_channel_check CHECK (channel IN ('website','whatsapp','phone','email')) NOT VALID;
   END IF;
 END;
 $constraints$;

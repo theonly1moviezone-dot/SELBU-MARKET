@@ -26,7 +26,8 @@ export default function NewProductPage() {
   const [category, setCategory] = useState("");
   const [stock, setStock] = useState("1");
   const [image, setImage] = useState<File | null>(null);
-  const [additionalImages, setAdditionalImages] = useState<File[]>([]);\n  const [productVideo, setProductVideo] = useState<File | null>(null);
+  const [additionalImages, setAdditionalImages] = useState<File[]>([]);
+  const [productVideo, setProductVideo] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -118,7 +119,23 @@ export default function NewProductPage() {
     setAdditionalImages(selected);
   }
 
-  function handleVideoChange(file: File | null) {\n    if (!file) { setProductVideo(null); return; }\n    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {\n      setError("Video lazima iwe MP4, WebM au MOV.");\n      setProductVideo(null);\n      return;\n    }\n    if (file.size > 20 * 1024 * 1024) {\n      setError("Video isizidi MB 20 kabla ya kuchakatwa.");\n      setProductVideo(null);\n      return;\n    }\n    setError("");\n    setProductVideo(file);\n  }\n\n  function handleImageChange(file: File | null) {
+  function handleVideoChange(file: File | null) {
+    if (!file) { setProductVideo(null); return; }
+    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type)) {
+      setError("Video lazima iwe MP4, WebM au MOV.");
+      setProductVideo(null);
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setError("Video isizidi MB 20 kabla ya kuchakatwa.");
+      setProductVideo(null);
+      return;
+    }
+    setError("");
+    setProductVideo(file);
+  }
+
+  function handleImageChange(file: File | null) {
     setImage(file);
     setPreview("");
 
@@ -276,7 +293,20 @@ export default function NewProductPage() {
         }
       }
 
-      if (productVideo) {\n        try {\n          const videoForm = new FormData();\n          videoForm.set("video", productVideo);\n          videoForm.set("productId", String(createdProduct.id));\n          const videoResponse = await fetch("/api/seller/product-video", { method: "POST", body: videoForm });\n          const videoResult = await videoResponse.json() as { error?: string; message?: string };\n          if (!videoResponse.ok) throw new Error(videoResult.error || "Video haikuweza kuhifadhiwa.");\n        } catch (videoError) {\n          galleryWarning += videoError instanceof Error ? ` Video haikuhifadhiwa: ${videoError.message}` : " Video haikuhifadhiwa.";\n        }\n      }\n\n      setMessage(`Bidhaa yako imetumwa kwa ajili ya ukaguzi!${galleryWarning}`);
+      if (productVideo) {
+        try {
+          const videoForm = new FormData();
+          videoForm.set("video", productVideo);
+          videoForm.set("productId", String(createdProduct.id));
+          const videoResponse = await fetch("/api/seller/product-video", { method: "POST", body: videoForm });
+          const videoResult = await videoResponse.json() as { error?: string; message?: string };
+          if (!videoResponse.ok) throw new Error(videoResult.error || "Video haikuweza kuhifadhiwa.");
+        } catch (videoError) {
+          galleryWarning += videoError instanceof Error ? ` Video haikuhifadhiwa: ${videoError.message}` : " Video haikuhifadhiwa.";
+        }
+      }
+
+      setMessage(`Bidhaa yako imetumwa kwa ajili ya ukaguzi!${galleryWarning}`);
       setName("");
       setDescription("");
       setPrice("");

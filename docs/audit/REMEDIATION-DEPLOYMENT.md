@@ -17,6 +17,7 @@ Review and apply the new migrations in timestamp order after confirming that the
 5. `supabase/migrations/20261205130000_checkout_idempotency_and_price_snapshot.sql`
 6. `supabase/migrations/20261205140000_product_image_gallery.sql`
 7. `supabase/migrations/20261205150000_product_video_cloudinary.sql`
+8. `supabase/migrations/20261205160000_animals_plants_quantity_units.sql`
 
 The Customer Care scope migration expects the order-centric upgrade SQL to exist in the database. If it has not been applied, review and apply `supabase/sql/customer_care_order_centric_upgrade.sql` after its prerequisite Customer Care migrations and before migration 3.
 
@@ -28,6 +29,12 @@ Do not assume that files in `supabase/migrations` are already live. The reposito
 The image gallery migration is additive. It creates `public.product_media` for additional JPG, PNG, and WebP images while retaining `products.image_url` as the primary image and legacy fallback. Existing product records and image URLs are not rewritten. The current seller upload flow limits each image to 5 MB and supports one primary image plus up to seven additional images. Gallery additions are restricted to listings pending moderation; adding gallery images to an already-approved listing requires a listing-content edit that returns the product to review. The editor can display and remove existing gallery entries.
 
 The gallery table is extended by the following video migration to support one optional video per product. Video files are not stored in Supabase Storage; they are processed and stored by Cloudinary, while the `product_media` row remains in Supabase.
+
+## Animals & Plants category and quantity units
+
+The Animals & Plants category supports animal listings and plant/agricultural listings in the existing product marketplace. Sellers can set the stock unit for this category (individual item, pair, dozen, kg, grams, litres, bag, crate, bunch, seedling, tree, or ton). The selected unit is saved on the product and displayed in marketplace search, product details, homepage stock information, and the cart. Existing products retain the default unit of `piece`.
+
+Migration 1600 adds `products.quantity_unit` and introduces `search_selbu_marketplace_products_v2`, preserving the existing search RPC for backward compatibility. Apply migration 1600 only after migrations 1400 and 1500 have been applied, because the deployment sequence is cumulative.
 
 ## Confirmed test-product cleanup
 

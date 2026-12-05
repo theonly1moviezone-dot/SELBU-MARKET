@@ -1,7 +1,6 @@
 import { requirePlatformSuperAdmin } from "@/lib/access-control";
 import StaffManagementClient from "./StaffManagementClient";
 
-export const dynamic = "force-dynamic";
 
 export default async function StaffManagementPage() {
   await requirePlatformSuperAdmin();

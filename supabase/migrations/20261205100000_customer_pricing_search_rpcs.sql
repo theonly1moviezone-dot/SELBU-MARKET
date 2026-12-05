@@ -260,3 +260,16 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.selbu_ai_rate_limit_v1(integer,integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.selbu_ai_rate_limit_v1(integer,integer) TO anon, authenticated;
+
+-- Partial indexes keep the public catalog scan bounded to saleable inventory.
+CREATE INDEX IF NOT EXISTS products_public_catalog_created_idx
+  ON public.products(created_at DESC, id DESC)
+  WHERE is_active = true AND status = 'active'
+    AND moderation_status = 'approved' AND stock > 0;
+CREATE INDEX IF NOT EXISTS products_public_catalog_category_created_idx
+  ON public.products(category, created_at DESC, id DESC)
+  WHERE is_active = true AND status = 'active'
+    AND moderation_status = 'approved' AND stock > 0;
+CREATE INDEX IF NOT EXISTS product_price_offers_active_product_idx
+  ON public.product_price_offers(product_id, starts_at DESC, ends_at)
+  WHERE is_active = true;

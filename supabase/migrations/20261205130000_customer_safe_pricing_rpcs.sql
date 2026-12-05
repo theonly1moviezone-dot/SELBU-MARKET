@@ -239,3 +239,9 @@ COMMENT ON FUNCTION public.search_selbu_marketplace_products_v2(text,text,numeri
   'Customer-safe public marketplace search. Seller base prices and offer internals are not returned.';
 COMMENT ON FUNCTION public.get_selbu_active_product_offers_v1() IS
   'Customer-safe active offers list. Returns customer-facing prices only.';
+
+
+-- Retire legacy public pricing RPCs after all known public consumers move to v2.
+-- Seller/admin workflows remain separate and are not affected by these revocations.
+REVOKE ALL ON FUNCTION public.get_selbu_product_customer_prices(bigint[]) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.search_selbu_marketplace_products(text,text,numeric,numeric,text,integer,integer) FROM PUBLIC, anon, authenticated;

@@ -7,7 +7,6 @@ import { publicSupabase } from "@/lib/supabase-public";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
@@ -40,6 +39,8 @@ type Product = {
   created_at?: string;
   offer_price?: number;
   original_price?: number;
+  customer_price?: number | null;
+  original_customer_price?: number | null;
 };
 
 const fallbackProductImage =
@@ -222,6 +223,32 @@ export default function Home() {
             console.error("HOMEPAGE PRODUCT OFFERS LOOKUP ERROR", offerError.message);
           }
         }
+        const pricingMap = new Map<number, { customer_price: number; original_customer_price: number | null }>();
+        for (let index = 0; index < productIds.length; index += 30) {
+          const { data: priceRows, error: priceError } = await publicSupabase.rpc(
+            "get_selbu_product_customer_prices",
+            { p_product_ids: productIds.slice(index, index + 30) }
+          );
+          if (priceError) {
+            console.error("HOMEPAGE CUSTOMER PRICE LOOKUP ERROR", priceError.message);
+            continue;
+          }
+          for (const row of priceRows ?? []) {
+            pricingMap.set(Number(row.product_id), {
+              customer_price: Number(row.customer_price),
+              original_customer_price: row.original_customer_price == null ? null : Number(row.original_customer_price),
+            });
+          }
+        }
+        rows = rows.map((product) => {
+          const pricing = pricingMap.get(product.id);
+          return {
+            ...product,
+            customer_price: pricing?.customer_price ?? null,
+            original_customer_price: pricing?.original_customer_price ?? null,
+          };
+        });
+
         let activePremiumIds = new Set<number>();
         let representativePremiumIds = new Set<number>();
 
@@ -350,9 +377,7 @@ export default function Home() {
       return sw ? "Bei haijawekwa" : "Price not set";
     }
 
-    const customerPrice = getCustomerPrice(Number(price));
-
-    return `TSh ${customerPrice.toLocaleString("en-US", {
+    return `TSh ${Number(price).toLocaleString("en-US", {
       maximumFractionDigits: 0,
     })}`;
   };
@@ -880,7 +905,7 @@ export default function Home() {
                         {product.name}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_price ?? product.price)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.offer_price)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.price)}</span>}
+                        {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_customer_price ?? null)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.customer_price ?? null)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.customer_price ?? null)}</span>}
                       </div>
                       <p className="mt-2 text-[10px] text-[#746b61]">
                         {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
@@ -888,7 +913,7 @@ export default function Home() {
                     </div>
                   </Link>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.customer_price || product.customer_price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
                     </button>
                     <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

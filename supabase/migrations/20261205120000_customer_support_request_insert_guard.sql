@@ -172,7 +172,14 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $sla$
 BEGIN
-  IF TG_OP = 'INSERT' OR NEW.priority IS DISTINCT FROM OLD.priority OR NEW.sla_due_at IS NULL THEN
+  IF TG_OP = 'INSERT' THEN
+    NEW.sla_due_at := pg_catalog.now() + CASE NEW.priority
+      WHEN 'urgent' THEN interval '15 minutes'
+      WHEN 'high' THEN interval '1 hour'
+      WHEN 'normal' THEN interval '4 hours'
+      ELSE interval '24 hours'
+    END;
+  ELSIF NEW.priority IS DISTINCT FROM OLD.priority OR NEW.sla_due_at IS NULL THEN
     NEW.sla_due_at := pg_catalog.now() + CASE NEW.priority
       WHEN 'urgent' THEN interval '15 minutes'
       WHEN 'high' THEN interval '1 hour'

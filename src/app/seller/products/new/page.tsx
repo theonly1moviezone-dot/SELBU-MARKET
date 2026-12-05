@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 import { PRODUCT_TRUTHFULNESS_POLICY_VERSION, validateProductListingText } from "@/lib/policy-enforcement";
 
 const money = (amount: number) =>
@@ -438,7 +439,7 @@ export default function NewProductPage() {
 
             <div>
               <label className="mb-2 block text-sm font-bold">
-                Idadi ya bidhaa *
+                {category === "Animals & Plants" ? `Kiasi kilichopo (${quantityUnitLabel(quantityUnit)}) *` : "Idadi ya bidhaa *"}
               </label>
               <input
                 type="number"

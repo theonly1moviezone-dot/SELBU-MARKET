@@ -8,7 +8,6 @@ import { ArrowLeft, MapPin, ShoppingBag } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import {
   useCart,
-  getCustomerPrice,
 } from "@/components/cart/CartProvider";
 import { supabase } from "@/lib/supabase";
 
@@ -281,7 +280,7 @@ export default function CheckoutPage() {
 
             <div className="mt-5 space-y-4">
               {items.map((item) => {
-                const customerPrice = item.customer_price ?? getCustomerPrice(item.price);
+                const customerPrice = item.customer_price ?? 0;
 
                 return (
                   <div
@@ -291,7 +290,7 @@ export default function CheckoutPage() {
                     <span className="min-w-0 text-[#777168]">
                       {item.name} × {item.quantity}
                       {item.original_price && item.original_price > item.price ? (
-                        <span className="mt-1 block text-[11px] text-[#928779] line-through">{money((item.original_customer_price ?? getCustomerPrice(item.original_price)) * item.quantity)}</span>
+                        <span className="mt-1 block text-[11px] text-[#928779] line-through">{money((item.original_customer_price ?? 0) * item.quantity)}</span>
                       ) : null}
                     </span>
 

@@ -255,7 +255,7 @@ export async function POST(request: Request) {
 
       if (productIds.length > 0) {
         const { data: priceRows, error: priceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
+          "get_selbu_product_customer_prices_v2",
           { p_product_ids: productIds }
         );
         if (priceError) {
@@ -315,7 +315,7 @@ export async function POST(request: Request) {
         );
       } else {
         const { data: cartPriceRows, error: cartPriceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
+          "get_selbu_product_customer_prices_v2",
           { p_product_ids: productIds }
         );
         const cartPricing = new Map<number, number>();

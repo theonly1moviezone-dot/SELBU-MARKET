@@ -18,6 +18,7 @@ Review and apply the new migrations in timestamp order after confirming that the
 6. `supabase/migrations/20261205140000_product_image_gallery.sql`
 7. `supabase/migrations/20261205150000_product_video_cloudinary.sql`
 8. `supabase/migrations/20261205160000_animals_plants_quantity_units.sql`
+9. `supabase/migrations/20261205170000_services_marketplace_foundation.sql`
 
 The Customer Care scope migration expects the order-centric upgrade SQL to exist in the database. If it has not been applied, review and apply `supabase/sql/customer_care_order_centric_upgrade.sql` after its prerequisite Customer Care migrations and before migration 3.
 
@@ -35,6 +36,14 @@ The gallery table is extended by the following video migration to support one op
 The Animals & Plants category supports animal listings and plant/agricultural listings in the existing product marketplace. Sellers can set the stock unit for this category (individual item, pair, dozen, kg, grams, litres, bag, crate, bunch, seedling, tree, or ton). The selected unit is saved on the product and displayed in marketplace search, product details, homepage stock information, and the cart. Existing products retain the default unit of `piece`.
 
 Migration 1600 adds `products.quantity_unit` and introduces `search_selbu_marketplace_products_v2`, preserving the existing search RPC for backward compatibility. Apply migration 1600 only after migrations 1400 and 1500 have been applied, because the deployment sequence is cumulative.
+
+## Services marketplace foundation
+
+Migration 1700 adds the separate Services marketplace (services are not treated as physical products), provider-owned service listings and private provider contacts, moderated service photos, buyer booking requests, provider approval/decline, appointment-overlap checks, buyer booking history, and provider booking management.
+
+Service chat messages and both parties' phone contacts remain inaccessible until a verified payment is recorded by the service-role-only `confirm_service_booking_payment_v1` function. The payment confirmation function must only be called by a payment webhook after signature and transaction verification. The app does not currently have a live service payment provider, so an approved booking remains in `awaiting_payment`; do not simulate payment or mark it paid manually. The buyer's “Nimepokea huduma” action closes chat and records payout eligibility only; it does not transfer funds. “Ripoti tatizo / omba refund review” opens a dispute for Customer Care and does not itself execute a refund. Real advance collection, escrow custody, refund and payout execution require the selected provider integration.
+
+Service listings enter moderation as pending/inactive. Only a SELBU marketplace administrator can approve or reject them. Providers cannot self-approve listings. Service appointment requests are checked for overlapping active bookings using the provider's configured service duration.
 
 ## Confirmed test-product cleanup
 

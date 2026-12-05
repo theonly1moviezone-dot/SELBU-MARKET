@@ -49,7 +49,7 @@ export default function ServiceBookingChatPage() {
     setLoading(false);
   }, [bookingId, router]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function sendMessage(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!booking || !draft.trim()) return;

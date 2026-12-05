@@ -17,8 +17,8 @@ export default async function SuspendedAccountPage() {
         <p className="mt-3 text-sm leading-7 text-[#6d665d]">
           Kwa sasa huwezi kutumia huduma zinazohitaji akaunti hii. Tafadhali wasiliana na Customer Care kwa msaada na ufafanuzi.
         </p>
-        <Link href="/account/support/contact" className="mt-6 inline-flex rounded-xl bg-[#e79508] px-5 py-3 text-sm font-bold text-white hover:bg-[#cf8100]">
-          Wasiliana na Customer Care
+        <Link href="/" className="mt-6 inline-flex rounded-xl bg-[#e79508] px-5 py-3 text-sm font-bold text-white hover:bg-[#cf8100]">
+          Rudi kwenye ukurasa wa mwanzo
         </Link>
       </section>
     </main>

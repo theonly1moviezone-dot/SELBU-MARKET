@@ -37,7 +37,15 @@ export default function StaffManagementClient() {
     setBusy(false);
   }, []);
 
-  useEffect(() => { void loadStaff(); }, [loadStaff]);
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc("platform_admin_list_staff_v1").then(({ data, error: requestError }) => {
+      if (!active) return;
+      if (requestError) setError(requestError.message);
+      else setStaff((data ?? []) as StaffMember[]);
+    });
+    return () => { active = false; };
+  }, []);
 
   async function saveStaff(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

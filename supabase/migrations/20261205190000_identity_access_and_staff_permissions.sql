@@ -192,8 +192,8 @@ begin
   if jsonb_typeof(v_permissions) <> 'object'
      or jsonb_typeof(v_permissions->'actions') <> 'array'
      or exists (
-       select 1 from jsonb_array_elements_text(v_permissions->'actions') action
-       where not (action = any(v_allowed_actions))
+       select 1 from jsonb_array_elements_text(v_permissions->'actions') as item(action)
+       where not (item.action = any(v_allowed_actions))
      ) then
     raise exception 'Invalid staff permissions payload' using errcode = '22023';
   end if;
@@ -252,6 +252,9 @@ begin
   end if;
   if p_user_id is null or p_status not in ('active','suspended') then
     raise exception 'Valid account and status are required' using errcode = '22023';
+  end if;
+  if p_user_id = auth.uid() and p_status = 'suspended' then
+    raise exception 'A super-admin cannot suspend their own account' using errcode = '42501';
   end if;
   if p_reason is not null and pg_catalog.char_length(p_reason) > 1000 then
     raise exception 'Reason is too long' using errcode = '22023';

@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   useCart,
-  getCustomerPrice,
 } from "@/components/cart/CartProvider";
 import {
   ShoppingBag,
@@ -80,7 +79,7 @@ export default function CartPage() {
             <section className="space-y-4">
               {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">SELBU inathibitisha bei na upatikanaji wa bidhaa kutoka database. Checkout itafunguliwa baada ya uthibitisho.</p> : null}
               {items.map((item) => {
-                const customerPrice = item.customer_price ?? getCustomerPrice(item.price);
+                const customerPrice = item.customer_price ?? 0;
                 const originalCustomerPrice = item.original_customer_price ?? (item.original_price ? getCustomerPrice(item.original_price) : null);
                 const lineTotal = customerPrice * item.quantity;
 

@@ -449,9 +449,9 @@ export default function Home() {
               {sw ? "Uza Bidhaa" : "Sell Products"}
             </a>
 
-            <a href="/services" className="transition hover:text-[#e79508]">
+            <Link href="/services" className="transition hover:text-[#e79508]">
               {sw ? "Huduma" : "Services"}
-            </a>
+            </Link>
           </nav>
 
           {/* HEADER ACTIONS */}

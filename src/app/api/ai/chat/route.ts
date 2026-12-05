@@ -4,6 +4,7 @@ import { getSelbuKnowledge } from "@/lib/ai/knowledge.generated";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { getAccessContext } from "@/lib/access-control";
 
 type IncomingCartItem = {
   product_id: number;
@@ -182,17 +183,16 @@ export async function POST(request: Request) {
 
     const supabase = await createSupabaseServerClient();
 
-    // Authenticate using the server-side Supabase session.
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError) {
-      console.error("SELBU AUTH ERROR:", authError.message);
+    // Resolve identity, suspension, and approved-seller status on the server.
+    // Never use editable user_metadata as an authorization source.
+    const accessContext = await getAccessContext();
+    if (accessContext?.accountStatus === "suspended") {
+      return NextResponse.json(
+        { error: "Akaunti yako imesimamishwa. Wasiliana na Customer Care." },
+        { status: 403 }
+      );
     }
-
-    const authenticatedUser = user ?? null;
+    const authenticatedUser = accessContext?.user ?? null;
 
     const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
       "selbu_ai_rate_limit_v1",
@@ -444,13 +444,7 @@ export async function POST(request: Request) {
         }
 
         // 4. SELLER ORDERS: only for this authenticated seller.
-        const accountType =
-          authenticatedUser.user_metadata?.account_type;
-
-        if (
-          accountType === "seller" ||
-          accountType === "both"
-        ) {
+        if (accessContext?.sellerStatus === "approved") {
           const { data: sellerItems, error: sellerItemsError } =
             await supabase
               .from("order_items")
@@ -570,7 +564,7 @@ export async function POST(request: Request) {
           role: "system",
           content: `${SYSTEM_PROMPT}
 
-MAARIFA YA WEBSITE YA SELBU MARKET:\n${getSelbuKnowledge(user?.user_metadata?.account_type)}
+MAARIFA YA WEBSITE YA SELBU MARKET:\n${getSelbuKnowledge(accessContext?.sellerStatus === "approved" ? (accessContext.preferredMode === "both" ? "both" : "seller") : "buyer")}
 
 ========================
 VERIFIED SELBU MARKET DATABASE CONTEXT

@@ -7,7 +7,8 @@ RETURNS TABLE (
   product_id bigint,
   effective_seller_price numeric,
   customer_price numeric,
-  original_customer_price numeric
+  original_customer_price numeric,
+  original_seller_price numeric
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -34,7 +35,8 @@ BEGIN
         pg_catalog.round(p.price * original_tier.commission_rate / 100, 2),
         2
       )
-    ELSE NULL END AS original_customer_price
+    ELSE NULL END AS original_customer_price,
+    CASE WHEN offer.offer_price IS NOT NULL THEN p.price ELSE NULL END AS original_seller_price
   FROM public.products p
   LEFT JOIN LATERAL (
     SELECT o.offer_price

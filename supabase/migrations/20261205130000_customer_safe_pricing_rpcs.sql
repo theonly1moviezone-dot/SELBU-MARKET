@@ -385,3 +385,9 @@ COMMENT ON FUNCTION public.seller_get_own_product_v1(bigint) IS
   'Returns one seller-owned product including base price after owner verification.';
 COMMENT ON FUNCTION public.admin_list_pending_products_v1() IS
   'Returns pending moderation rows including seller base price only to allow-listed marketplace admins.';
+
+
+-- Offer-table internals (seller's original and discounted base prices) are never
+-- selected by browser clients. Public offer discovery uses the customer-safe RPC;
+-- seller writes use the owner-checked seller_set/remove RPCs.
+REVOKE SELECT ON TABLE public.product_price_offers FROM PUBLIC, anon, authenticated;

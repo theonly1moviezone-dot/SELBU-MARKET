@@ -11,6 +11,31 @@ import {
 } from "@/components/cart/CartProvider";
 import { supabase } from "@/lib/supabase";
 
+type SavedDeliveryAddress = {
+  id: string;
+  label: string;
+  full_name: string;
+  phone: string;
+  alternative_phone: string | null;
+  country: string;
+  region: string;
+  district: string;
+  ward: string;
+  street: string;
+  house_number: string | null;
+  delivery_instructions: string | null;
+  is_default: boolean;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+const formatSavedAddress = (item: SavedDeliveryAddress) =>
+  [
+    item.full_name, item.alternative_phone, item.country, item.region,
+    item.district, item.ward, item.street, item.house_number,
+    item.delivery_instructions,
+  ].filter(Boolean).join(", ");
+
 const money = (amount: number) =>
   new Intl.NumberFormat("en-TZ", {
     style: "currency",
@@ -25,31 +50,34 @@ export default function CheckoutPage() {
 
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [savedAddresses, setSavedAddresses] = useState<SavedDeliveryAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
 
   useEffect(() => {
     if (!user) return;
     let active = true;
-    async function loadDefaultAddress() {
+    async function loadSavedAddresses() {
       const { data, error } = await supabase
         .from("customer_addresses")
-        .select("full_name, phone, alternative_phone, country, region, district, ward, street, house_number, delivery_instructions")
+        .select("id,label,full_name,phone,alternative_phone,country,region,district,ward,street,house_number,delivery_instructions,is_default,latitude,longitude")
         .eq("user_id", user!.id)
-        .eq("is_default", true)
-        .maybeSingle();
+        .order("is_default", { ascending: false })
+        .order("created_at", { ascending: false });
       if (!active) return;
       if (error) {
-        console.error("CHECKOUT DEFAULT ADDRESS ERROR:", error);
+        console.error("CHECKOUT SAVED ADDRESSES ERROR:", error);
         return;
       }
-      if (!data) return;
-      setPhone(data.phone || "");
-      setAddress([
-        data.full_name, data.alternative_phone, data.country, data.region,
-        data.district, data.ward, data.street, data.house_number,
-        data.delivery_instructions,
-      ].filter(Boolean).join(", "));
+      const addresses = (data ?? []) as SavedDeliveryAddress[];
+      setSavedAddresses(addresses);
+      const defaultAddress = addresses.find((item) => item.is_default) ?? addresses[0];
+      if (defaultAddress) {
+        setSelectedAddressId(defaultAddress.id);
+        setPhone(defaultAddress.phone || "");
+        setAddress(formatSavedAddress(defaultAddress));
+      }
     }
-    void loadDefaultAddress();
+    void loadSavedAddresses();
     return () => { active = false; };
   }, [user]);
   const [message, setMessage] = useState("");
@@ -85,6 +113,14 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
+      // A saved GPS pin is copied into the order's delivery note only after
+      // the buyer explicitly selected that saved address. Seller access remains
+      // governed by the existing paid-order, seller-item-scoped fulfillment RPC.
+      const selectedSavedAddress = savedAddresses.find((item) => item.id === selectedAddressId);
+      const deliveryAddress = selectedSavedAddress?.latitude != null && selectedSavedAddress.longitude != null
+        ? `${address.trim()}\nGPS map: https://www.google.com/maps?q=${selectedSavedAddress.latitude},${selectedSavedAddress.longitude}`
+        : address.trim();
+
       // Reuse the same key after a timeout/network retry for the same
       // cart and delivery details. This prevents duplicate orders if the
       // database committed but the browser did not receive the response.
@@ -93,7 +129,7 @@ export default function CheckoutPage() {
           .map((item) => ({ product_id: item.id, quantity: item.quantity }))
           .sort((a, b) => a.product_id - b.product_id),
         phone: phone.trim(),
-        address: address.trim(),
+        address: deliveryAddress,
       });
       const storageKey = `selbu-checkout-attempt:${user.id}`;
       let checkoutKey: string;
@@ -133,7 +169,7 @@ export default function CheckoutPage() {
             quantity: item.quantity,
           })),
           p_delivery_phone: phone.trim(),
-          p_delivery_address: address.trim(),
+          p_delivery_address: deliveryAddress,
           p_checkout_idempotency_key: checkoutKey,
         }
       );
@@ -248,6 +284,34 @@ export default function CheckoutPage() {
                 className="mb-5 w-full rounded-xl border border-[#e9e1d4] bg-gray-50 px-4 py-3 text-sm"
               />
 
+              {savedAddresses.length > 0 && (
+                <div className="mb-5 rounded-xl border border-[#e9e1d4] bg-[#fffaf4] p-4">
+                  <label htmlFor="saved-delivery-address" className="block text-sm font-bold text-[#292622]">Chagua anwani uliyohifadhi</label>
+                  <select
+                    id="saved-delivery-address"
+                    value={selectedAddressId}
+                    onChange={(event) => {
+                      const next = savedAddresses.find((item) => item.id === event.target.value);
+                      setSelectedAddressId(event.target.value);
+                      if (next) {
+                        setPhone(next.phone || "");
+                        setAddress(formatSavedAddress(next));
+                      }
+                    }}
+                    className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 text-sm"
+                  >
+                    {savedAddresses.map((item) => (
+                      <option key={item.id} value={item.id}>{item.label} · {item.region}, {item.district}, {item.street}</option>
+                    ))}
+                    <option value="">Tumia anwani tofauti / andika kwa mkono</option>
+                  </select>
+                  <Link href="/account/addresses" className="mt-2 inline-block text-xs font-bold text-[#9a6500] underline">Simamia anwani zangu</Link>
+                  {savedAddresses.find((item) => item.id === selectedAddressId)?.latitude != null && (
+                    <p className="mt-2 text-xs leading-5 text-[#6f665a]">Anwani hii ina GPS uliyoshiriki kwa hiari. Kiungo cha ramani kitaambatanishwa kwenye maelekezo ya delivery ya oda hii.</p>
+                  )}
+                </div>
+              )}
+
               <label
                 htmlFor="checkout-phone"
                 className="mb-2 block text-sm font-bold text-[#292622]"
@@ -259,7 +323,7 @@ export default function CheckoutPage() {
                 id="checkout-phone"
                 type="tel"
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={(event) => { setPhone(event.target.value); setSelectedAddressId(""); }}
                 required
                 minLength={7}
                 maxLength={20}
@@ -277,7 +341,7 @@ export default function CheckoutPage() {
               <textarea
                 id="checkout-address"
                 value={address}
-                onChange={(event) => setAddress(event.target.value)}
+                onChange={(event) => { setAddress(event.target.value); setSelectedAddressId(""); }}
                 required
                 minLength={5}
                 rows={4}

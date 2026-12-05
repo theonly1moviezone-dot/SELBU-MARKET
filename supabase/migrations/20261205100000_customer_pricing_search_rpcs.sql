@@ -72,6 +72,7 @@ BEGIN
     AND p.status = 'active'
     AND p.moderation_status = 'approved'
     AND p.stock > 0
+    AND p.archived_at IS NULL
     AND tier.tier_count = 1;
 END;
 $function$;
@@ -146,6 +147,7 @@ BEGIN
       AND p.status = 'active'
       AND p.moderation_status = 'approved'
       AND p.stock > 0
+      AND p.archived_at IS NULL
   ),
   priced_products AS (
     SELECT

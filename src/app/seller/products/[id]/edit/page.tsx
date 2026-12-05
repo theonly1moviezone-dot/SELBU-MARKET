@@ -50,6 +50,7 @@ export default function EditSellerProductPage() {
   const [gallery, setGallery] = useState<{ id: string; media_url: string }[]>([]);
   const [additionalImages, setAdditionalImages] = useState<File[]>([]);
   const [isPendingReview, setIsPendingReview] = useState(false);
+  const [initialContent, setInitialContent] = useState({ name: "", description: "", price: "", category: "", image: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -87,6 +88,7 @@ export default function EditSellerProductPage() {
         setCategory(item.category ?? "");
         setStock(String(item.stock ?? 0));
         setCurrentImage(item.image_url ?? "");
+        setInitialContent({ name: item.name ?? "", description: item.description ?? "", price: String(item.price ?? ""), category: item.category ?? "", image: item.image_url ?? "" });
         setIsPendingReview(item.status === "pending" && item.moderation_status === "pending" && item.is_active === false);
         const { data: mediaRows } = await supabase.from("product_media")
           .select("id, media_url").eq("product_id", item.id).order("sort_order", { ascending: true });
@@ -153,6 +155,15 @@ export default function EditSellerProductPage() {
     }
     if (!truthfulnessConfirmed) {
       setError("Thibitisha kwanza kuwa taarifa za bidhaa ni za kweli kabla ya kuhifadhi.");
+      return;
+    }
+    const listingContentChanged = name.trim() !== initialContent.name
+      || description.trim() !== initialContent.description
+      || numericPrice !== Number(initialContent.price)
+      || category !== initialContent.category
+      || Boolean(newImage);
+    if (additionalImages.length > 0 && !isPendingReview && !listingContentChanged) {
+      setError("Ili kuongeza picha kwenye bidhaa iliyoidhinishwa, badilisha angalau taarifa moja ya bidhaa. Itarudi kwenye ukaguzi kabla ya kuonekana tena.");
       return;
     }
     setSaving(true);
@@ -236,6 +247,7 @@ export default function EditSellerProductPage() {
       }
 
       setIsPendingReview(true);
+      setInitialContent({ name: name.trim(), description: description.trim(), price: String(numericPrice), category, image: imageUrl });
       // Only remove the old image after the database confirms the new URL.
       // Never remove files outside this seller's own storage folder.
       if (uploadedImagePath && currentImage) {

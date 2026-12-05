@@ -51,6 +51,7 @@ export default function NewProductPage() {
     }
 
     setQuoteLoading(true);
+    setCommissionQuote(null);
     void supabase.rpc("get_selbu_commission_quote_v1", { p_seller_price: numericPrice })
       .then(({ data, error: quoteError }) => {
         if (!active) return;
@@ -69,6 +70,11 @@ export default function NewProductPage() {
           commission_amount: Number(row.commission_amount),
           customer_price: Number(row.customer_price),
         });
+      })
+      .catch((quoteError) => {
+        if (!active) return;
+        console.error("SELBU COMMISSION QUOTE REQUEST FAILED:", quoteError);
+        setCommissionQuote(null);
       })
       .finally(() => {
         if (active) setQuoteLoading(false);

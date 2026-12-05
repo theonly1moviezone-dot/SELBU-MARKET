@@ -156,31 +156,19 @@ export default function SupportRequestPage() {
     setError("");
     setSuccess("");
 
-    const reference =
-      "SEL-" +
-      new Date()
-        .toISOString()
-        .slice(0, 10)
-        .replace(/-/g, "") +
-      "-" +
-      crypto.randomUUID().slice(0, 8).toUpperCase();
-
-    const { error: insertError } = await supabase
-      .from("customer_support_requests")
-      .insert({
-        reference_number: reference,
-        user_id: user.id,
-        full_name: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        category,
-        order_number: orderNumber.trim() || null,
-        order_item_id: selectedOrderItemId || null,
-        channel: "website",
-        customer_initiated: true,
-        subject: subject.trim(),
-        description: description.trim(),
+    const { data: createdRequest, error: insertError } = await supabase
+      .rpc("customer_care_customer_create_request_v1", {
+        p_full_name: fullName.trim(),
+        p_email: email.trim(),
+        p_phone: phone.trim(),
+        p_category: category,
+        p_order_number: orderNumber.trim() || null,
+        p_order_item_id: selectedOrderItemId || null,
+        p_subject: subject.trim(),
+        p_description: description.trim(),
       });
+    const createdRow = Array.isArray(createdRequest) ? createdRequest[0] : createdRequest;
+    const reference = createdRow?.reference_number as string | undefined;
 
     if (insertError) {
       setError(
@@ -189,6 +177,12 @@ export default function SupportRequestPage() {
           : insertError.message
       );
 
+      setBusy(false);
+      return;
+    }
+
+    if (!reference) {
+      setError("Ombi halijathibitishwa na database. Tafadhali jaribu tena.");
       setBusy(false);
       return;
     }

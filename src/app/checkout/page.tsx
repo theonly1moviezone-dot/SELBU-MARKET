@@ -310,7 +310,7 @@ export default function CheckoutPage() {
 
             <div className="mt-4 flex justify-between text-lg font-black text-[#292622]">
               <span>Jumla</span>
-              <span>{money(subtotal)}</span>
+              <span>{pricingStatus === "ready" && items.every((item) => item.price_verified === true) ? money(subtotal) : "Inathibitisha bei..." }</span>
             </div>
 
             {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Bei na stock vinathibitishwa upya kutoka database. Hutaweza kuendelea hadi uthibitisho ukamilike.</p> : null}

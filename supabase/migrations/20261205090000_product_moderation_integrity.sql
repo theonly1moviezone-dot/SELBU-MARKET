@@ -273,7 +273,7 @@ CREATE POLICY "SELBU restrict product visibility to approved listings"
     seller_id = (SELECT auth.uid())
     OR (
       is_active = true AND status = 'active'
-      AND moderation_status = 'approved' AND stock > 0
+      AND moderation_status = 'approved' AND stock > 0 AND archived_at IS NULL
     )
     OR public.selbu_is_marketplace_admin()
   );

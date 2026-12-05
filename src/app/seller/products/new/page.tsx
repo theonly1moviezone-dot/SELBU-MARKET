@@ -24,6 +24,7 @@ export default function NewProductPage() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
+  const [quantityUnit, setQuantityUnit] = useState("piece");
   const [stock, setStock] = useState("1");
   const [image, setImage] = useState<File | null>(null);
   const [additionalImages, setAdditionalImages] = useState<File[]>([]);
@@ -241,6 +242,7 @@ export default function NewProductPage() {
           price: numericPrice,
           category: category.trim(),
           stock: numericStock,
+          quantity_unit: quantityUnit,
           image_url: imageData.publicUrl,
           is_active: false,
           status: "pending",
@@ -456,7 +458,7 @@ export default function NewProductPage() {
             </label>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => { setCategory(e.target.value); if (e.target.value !== "Animals & Plants") setQuantityUnit("piece"); }}
               required
               className="w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 outline-none focus:border-[#e79508]"
             >
@@ -466,6 +468,27 @@ export default function NewProductPage() {
               ))}
             </select>
           </div>
+
+          {category === "Animals & Plants" && (
+            <div className="rounded-xl border border-[#e9e1d4] bg-[#fffaf4] p-4">
+              <label className="mb-2 block text-sm font-bold">Kipimo cha stock / bidhaa *</label>
+              <select value={quantityUnit} onChange={(e) => setQuantityUnit(e.target.value)} required className="w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 outline-none focus:border-[#e79508]">
+                <option value="piece">Idadi (mnyama / bidhaa moja)</option>
+                <option value="pair">Jozi</option>
+                <option value="dozen">Dazeni</option>
+                <option value="kg">Kilo (kg)</option>
+                <option value="gram">Gramu (g)</option>
+                <option value="litre">Lita (L)</option>
+                <option value="bag">Mfuko</option>
+                <option value="crate">Kreti</option>
+                <option value="bunch">Fungu</option>
+                <option value="seedling">Mche</option>
+                <option value="tree">Mti</option>
+                <option value="ton">Tani</option>
+              </select>
+              <p className="mt-2 text-xs leading-5 text-[#8a8175]">Weka idadi ya wanyama au vipimo vya mazao/mimea vilivyopo. Mfumo utaonyesha kipimo hiki kwenye bidhaa.</p>
+            </div>
+          )}
 
           <div>
             <label className="mb-2 block text-sm font-bold">

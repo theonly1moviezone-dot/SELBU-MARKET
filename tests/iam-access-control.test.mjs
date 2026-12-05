@@ -58,3 +58,27 @@ test("dual-role accounts are offered a separate buyer or approved-seller mode ch
   assert.match(resolver, /preferredMode === "both"\) return "\/auth\/choose-mode"/);
   assert.match(page, /sellerStatus === "approved"/);
 });
+
+test("follow-up migration blocks legacy Customer Care RPC bypasses and suspended staff", async () => {
+  const sql = await read("../supabase/migrations/20261205200000_iam_api_security_followup.sql");
+  assert.match(sql, /v_account_status = 'suspended'/);
+  assert.match(sql, /not coalesce\(v_permissions->'actions' \? p_action,false\)/);
+  assert.match(sql, /customer_care_staff_list_requests_v2\(\).*from public, anon, authenticated/s);
+  assert.match(sql, /customer_care_staff_get_request_detail_v2\(uuid\).*from public, anon, authenticated/s);
+  assert.match(sql, /customer_care_staff_update_request_status_v2\(uuid, text\).*from public, anon, authenticated/s);
+});
+
+test("SELBU AI authorization uses server-resolved seller approval and blocks suspended accounts", async () => {
+  const source = await read("../src/app/api/ai/chat/route.ts");
+  assert.match(source, /getAccessContext/);
+  assert.match(source, /accessContext\?\.accountStatus === "suspended"/);
+  assert.match(source, /accessContext\?\.sellerStatus === "approved"/);
+  assert.doesNotMatch(source, /authenticatedUser\.user_metadata\?\.account_type/);
+});
+
+test("seller video API requires active account and approved seller for upload and delete", async () => {
+  const source = await read("../src/app/api/seller/product-video/route.ts");
+  assert.equal((source.match(/getAccessContext\(\)/g) ?? []).length, 2);
+  assert.equal((source.match(/accessContext\.accountStatus === "suspended"/g) ?? []).length, 2);
+  assert.equal((source.match(/accessContext\.sellerStatus !== "approved"/g) ?? []).length, 2);
+});

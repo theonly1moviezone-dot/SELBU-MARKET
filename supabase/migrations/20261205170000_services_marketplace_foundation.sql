@@ -52,13 +52,25 @@ CREATE POLICY "SELBU providers update own services"
     AND EXISTS (SELECT 1 FROM public.seller_applications sa WHERE sa.user_id = (SELECT auth.uid()) AND sa.status = 'approved')
   );
 
-DROP POLICY IF EXISTS "SELBU providers delete own unbooked services" ON public.marketplace_services;
-CREATE POLICY "SELBU providers delete own unbooked services"
-  ON public.marketplace_services FOR DELETE TO authenticated
-  USING (
-    provider_id = (SELECT auth.uid())
-    AND NOT EXISTS (SELECT 1 FROM public.service_bookings b WHERE b.service_id = marketplace_services.id)
-  );
+CREATE OR REPLACE FUNCTION public.selbu_prevent_service_provider_self_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL AND auth.uid() = OLD.provider_id
+     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.is_active IS DISTINCT FROM OLD.is_active) THEN
+    RAISE EXCEPTION 'Service moderation status can only be changed by SELBU moderators' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS selbu_prevent_service_provider_self_approval ON public.marketplace_services;
+CREATE TRIGGER selbu_prevent_service_provider_self_approval
+  BEFORE UPDATE ON public.marketplace_services
+  FOR EACH ROW EXECUTE FUNCTION public.selbu_prevent_service_provider_self_approval();
 
 CREATE TABLE IF NOT EXISTS public.marketplace_service_private (
   service_id uuid PRIMARY KEY REFERENCES public.marketplace_services(id) ON DELETE CASCADE,
@@ -122,7 +134,6 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
   buyer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   provider_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   scheduled_at timestamptz NOT NULL,
-  buyer_phone text NOT NULL CHECK (length(btrim(buyer_phone)) BETWEEN 7 AND 40),
   buyer_notes text CHECK (buyer_notes IS NULL OR length(buyer_notes) <= 1000),
   service_price_snapshot numeric(12,2) NOT NULL CHECK (service_price_snapshot > 0),
   advance_amount_snapshot numeric(12,2) NOT NULL CHECK (advance_amount_snapshot > 0 AND advance_amount_snapshot <= service_price_snapshot),
@@ -141,6 +152,15 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
   CHECK (buyer_id <> provider_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.service_booking_private (
+  booking_id uuid PRIMARY KEY REFERENCES public.service_bookings(id) ON DELETE CASCADE,
+  buyer_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  provider_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  buyer_phone text NOT NULL CHECK (length(btrim(buyer_phone)) BETWEEN 7 AND 40)
+);
+ALTER TABLE public.service_booking_private ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.service_booking_private FROM PUBLIC, anon, authenticated;
+
 CREATE UNIQUE INDEX IF NOT EXISTS service_bookings_provider_slot_active_uidx
   ON public.service_bookings(provider_id, scheduled_at)
   WHERE status IN ('pending_provider_approval','awaiting_payment','paid','in_progress');
@@ -155,6 +175,14 @@ DROP POLICY IF EXISTS "SELBU buyer and provider can view own service bookings" O
 CREATE POLICY "SELBU buyer and provider can view own service bookings"
   ON public.service_bookings FOR SELECT TO authenticated
   USING (buyer_id = (SELECT auth.uid()) OR provider_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS "SELBU providers delete own unbooked services" ON public.marketplace_services;
+CREATE POLICY "SELBU providers delete own unbooked services"
+  ON public.marketplace_services FOR DELETE TO authenticated
+  USING (
+    provider_id = (SELECT auth.uid())
+    AND NOT EXISTS (SELECT 1 FROM public.service_bookings b WHERE b.service_id = marketplace_services.id)
+  );
 
 CREATE TABLE IF NOT EXISTS public.service_booking_messages (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -227,12 +255,14 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Service is unavailable' USING ERRCODE = 'P0002'; END IF;
   IF v_service.provider_id = v_buyer THEN RAISE EXCEPTION 'You cannot book your own service' USING ERRCODE = '42501'; END IF;
   INSERT INTO public.service_bookings (
-    service_id, buyer_id, provider_id, scheduled_at, buyer_phone, buyer_notes,
+    service_id, buyer_id, provider_id, scheduled_at, buyer_notes,
     service_price_snapshot, advance_amount_snapshot
   ) VALUES (
-    v_service.id, v_buyer, v_service.provider_id, p_scheduled_at, btrim(p_buyer_phone),
+    v_service.id, v_buyer, v_service.provider_id, p_scheduled_at,
     nullif(btrim(coalesce(p_buyer_notes, '')), ''), v_service.price, v_service.advance_amount
   ) RETURNING id INTO v_booking_id;
+  INSERT INTO public.service_booking_private(booking_id, buyer_id, provider_id, buyer_phone)
+  VALUES (v_booking_id, v_buyer, v_service.provider_id, btrim(p_buyer_phone));
   RETURN v_booking_id;
 END;
 $function$;
@@ -299,8 +329,9 @@ DECLARE
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE = '28000'; END IF;
   RETURN QUERY
-  SELECT b.buyer_phone, sp.provider_contact
+  SELECT bp.buyer_phone, sp.provider_contact
   FROM public.service_bookings b
+  JOIN public.service_booking_private bp ON bp.booking_id = b.id
   JOIN public.marketplace_service_private sp ON sp.service_id = b.service_id
   WHERE b.id = p_booking_id
     AND b.payment_status = 'paid'

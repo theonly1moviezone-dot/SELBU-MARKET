@@ -11,6 +11,141 @@ ALTER TABLE public.products
 COMMENT ON COLUMN public.products.quantity_unit IS
   'Unit used to describe available stock for physical goods, including animals, plants and agricultural produce.';
 
+-- Quantity unit is part of the listing content and must return an approved listing to moderation.
+-- Keep the declaration audit snapshot in sync with the new Animals & Plants field.
+CREATE OR REPLACE FUNCTION public.selbu_guard_product_listing()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+  v_content_changed boolean := false;
+BEGIN
+  IF auth.role() = 'service_role' OR public.selbu_is_marketplace_admin() THEN
+    RETURN NEW;
+  END IF;
+  IF v_actor IS NULL OR NEW.seller_id IS DISTINCT FROM v_actor THEN
+    RAISE EXCEPTION 'Bidhaa lazima isimamiwe na akaunti ya muuzaji aliyeingia.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.seller_applications sa
+    WHERE sa.user_id = v_actor AND sa.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Muuzaji lazima awe ameidhinishwa na SELBU MARKET.';
+  END IF;
+  IF TG_OP = 'INSERT' THEN
+    v_content_changed := true;
+  ELSE
+    IF NEW.seller_id IS DISTINCT FROM OLD.seller_id THEN
+      RAISE EXCEPTION 'Umiliki wa bidhaa hauwezi kubadilishwa na muuzaji.';
+    END IF;
+    v_content_changed :=
+      NEW.name IS DISTINCT FROM OLD.name
+      OR NEW.description IS DISTINCT FROM OLD.description
+      OR NEW.price IS DISTINCT FROM OLD.price
+      OR NEW.category IS DISTINCT FROM OLD.category
+      OR NEW.image_url IS DISTINCT FROM OLD.image_url
+      OR NEW.quantity_unit IS DISTINCT FROM OLD.quantity_unit;
+  END IF;
+  IF v_content_changed THEN
+    IF NEW.truthfulness_confirmed IS DISTINCT FROM true
+       OR NEW.truthfulness_policy_version IS DISTINCT FROM '2026-12-03-v1' THEN
+      RAISE EXCEPTION 'Thibitisha ukweli wa taarifa za bidhaa kwa sera ya sasa kabla ya kutuma.';
+    END IF;
+    IF nullif(pg_catalog.btrim(coalesce(NEW.name, '')), '') IS NULL
+       OR pg_catalog.char_length(pg_catalog.btrim(NEW.name)) NOT BETWEEN 3 AND 100
+       OR nullif(pg_catalog.btrim(coalesce(NEW.description, '')), '') IS NULL
+       OR pg_catalog.char_length(NEW.description) NOT BETWEEN 20 AND 2000
+       OR nullif(pg_catalog.btrim(coalesce(NEW.category, '')), '') IS NULL
+       OR NEW.price IS NULL OR NEW.price <= 0
+       OR NEW.stock IS NULL OR NEW.stock < 0
+       OR nullif(pg_catalog.btrim(coalesce(NEW.image_url, '')), '') IS NULL THEN
+      RAISE EXCEPTION 'Taarifa za bidhaa hazijakamilika au si sahihi.';
+    END IF;
+    IF public.selbu_listing_text_has_contact(concat_ws(' ', NEW.name, NEW.description)) THEN
+      RAISE EXCEPTION 'Namba, email, viungo vya mawasiliano na maelekezo ya malipo nje ya SELBU MARKET hayaruhusiwi.';
+    END IF;
+    NEW.truthfulness_confirmed := true;
+    NEW.truthfulness_policy_version := '2026-12-03-v1';
+    NEW.truthfulness_accepted_at := pg_catalog.now();
+    NEW.truthfulness_accepted_by := v_actor;
+    NEW.is_active := false;
+    NEW.status := 'pending';
+    NEW.moderation_status := 'pending';
+    NEW.moderation_reason := NULL;
+    NEW.moderation_checked_at := NULL;
+    NEW.moderation_provider := NULL;
+    NEW.archived_at := NULL;
+    NEW.archived_by := NULL;
+  ELSIF TG_OP = 'UPDATE' THEN
+    NEW.truthfulness_confirmed := OLD.truthfulness_confirmed;
+    NEW.truthfulness_policy_version := OLD.truthfulness_policy_version;
+    NEW.truthfulness_accepted_at := OLD.truthfulness_accepted_at;
+    NEW.truthfulness_accepted_by := OLD.truthfulness_accepted_by;
+    NEW.is_active := OLD.is_active;
+    NEW.status := OLD.status;
+    NEW.moderation_status := OLD.moderation_status;
+    NEW.moderation_reason := OLD.moderation_reason;
+    NEW.moderation_checked_at := OLD.moderation_checked_at;
+    NEW.moderation_provider := OLD.moderation_provider;
+    NEW.archived_at := OLD.archived_at;
+    NEW.archived_by := OLD.archived_by;
+  ELSE
+    NEW.is_active := false;
+    NEW.status := 'pending';
+    NEW.moderation_status := 'pending';
+    NEW.moderation_reason := NULL;
+    NEW.moderation_checked_at := NULL;
+    NEW.moderation_provider := NULL;
+    NEW.archived_at := NULL;
+    NEW.archived_by := NULL;
+    NEW.truthfulness_accepted_at := pg_catalog.now();
+    NEW.truthfulness_accepted_by := v_actor;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.selbu_record_product_truthfulness_declaration()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_content_changed boolean := TG_OP = 'INSERT';
+BEGIN
+  IF auth.role() = 'service_role' OR public.selbu_is_marketplace_admin() THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' THEN
+    v_content_changed :=
+      NEW.name IS DISTINCT FROM OLD.name
+      OR NEW.description IS DISTINCT FROM OLD.description
+      OR NEW.price IS DISTINCT FROM OLD.price
+      OR NEW.category IS DISTINCT FROM OLD.category
+      OR NEW.image_url IS DISTINCT FROM OLD.image_url
+      OR NEW.quantity_unit IS DISTINCT FROM OLD.quantity_unit;
+  END IF;
+  IF v_content_changed THEN
+    INSERT INTO public.seller_product_truthfulness_declarations
+      (product_id, seller_id, policy_version, accepted_at, product_snapshot)
+    VALUES (
+      NEW.id, NEW.seller_id, NEW.truthfulness_policy_version,
+      coalesce(NEW.truthfulness_accepted_at, pg_catalog.now()),
+      pg_catalog.jsonb_build_object(
+        'name', NEW.name, 'description', NEW.description, 'price', NEW.price,
+        'category', NEW.category, 'stock', NEW.stock, 'quantity_unit', NEW.quantity_unit,
+        'image_url', NEW.image_url
+      )
+    );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE FUNCTION public.search_selbu_marketplace_products_v2(
   p_category text DEFAULT NULL,
   p_search text DEFAULT NULL,

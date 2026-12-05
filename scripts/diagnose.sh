@@ -32,7 +32,7 @@ echo "2. ENVIRONMENT VARIABLE PRESENCE (values are never printed)"
 if [ -f .env.local ]; then
   for key in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY GROQ_API_KEY GROQ_MODEL
   do
-    if grep -qE "^\${key}=.+" .env.local; then echo "[OK] $key is configured"; else echo "[MISSING] $key"; fi
+    if grep -qE "^${key}=.+" .env.local; then echo "[OK] $key is configured"; else echo "[MISSING] $key"; fi
   done
 else
   echo "[MISSING] .env.local"

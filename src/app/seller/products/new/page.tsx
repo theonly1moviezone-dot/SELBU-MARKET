@@ -475,17 +475,22 @@ export default function NewProductPage() {
               <label className="mb-2 block text-sm font-bold">Kipimo cha stock / bidhaa *</label>
               <select value={quantityUnit} onChange={(e) => setQuantityUnit(e.target.value)} required className="w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 outline-none focus:border-[#e79508]">
                 <option value="piece">Idadi (mnyama / bidhaa moja)</option>
+                <option value="animal">Mnyama</option>
+                <option value="plant">Mmea</option>
                 <option value="pair">Jozi</option>
                 <option value="dozen">Dazeni</option>
                 <option value="kg">Kilo (kg)</option>
                 <option value="gram">Gramu (g)</option>
                 <option value="litre">Lita (L)</option>
                 <option value="bag">Mfuko</option>
+                <option value="sack">Gunia</option>
                 <option value="crate">Kreti</option>
                 <option value="bunch">Fungu</option>
+                <option value="bundle">Mafungu</option>
                 <option value="seedling">Mche</option>
                 <option value="tree">Mti</option>
                 <option value="ton">Tani</option>
+                <option value="other">Kipimo kingine</option>
               </select>
               <p className="mt-2 text-xs leading-5 text-[#8a8175]">Weka idadi ya wanyama au vipimo vya mazao/mimea vilivyopo. Mfumo utaonyesha kipimo hiki kwenye bidhaa.</p>
             </div>

@@ -6,9 +6,12 @@ import {
   useContext,
   useMemo,
   useCallback,
+  useEffect,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { supabase } from "@/lib/supabase";
 
 export type CartProduct = {
   id: number;
@@ -20,6 +23,7 @@ export type CartProduct = {
   stock?: number | null;
   customer_price?: number;
   original_customer_price?: number | null;
+  price_verified?: boolean;
 };
 
 export type CartItem = CartProduct & {
@@ -34,6 +38,7 @@ type CartContextType = {
   removeItem: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   clearCart: () => void;
+  pricingStatus: "loading" | "ready" | "error";
 };
 
 const STORAGE_KEY = "selbu-market-cart";
@@ -90,6 +95,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     getServerSnapshot
   );
 
+  const [pricingStatus, setPricingStatus] = useState<"loading" | "ready" | "error">("loading");
+
   const items = useMemo<CartItem[]>(() => {
     try {
       const parsed: unknown = JSON.parse(snapshot);
@@ -113,6 +120,86 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [];
     }
   }, [snapshot]);
+
+  const productIdsKey = items.map((item) => item.id).sort((a, b) => a - b).join(",");
+
+  useEffect(() => {
+    let active = true;
+
+    async function refreshPrices() {
+      if (!productIdsKey) {
+        setPricingStatus("ready");
+        return;
+      }
+
+      setPricingStatus("loading");
+      const ids = productIdsKey.split(",").map(Number);
+      const pricingMap = new Map<number, {
+        effective_seller_price: number;
+        customer_price: number;
+        original_customer_price: number | null;
+        original_seller_price: number | null;
+      }>();
+
+      for (let index = 0; index < ids.length; index += 30) {
+        const { data, error } = await supabase.rpc("get_selbu_product_customer_prices", {
+          p_product_ids: ids.slice(index, index + 30),
+        });
+
+        if (error) {
+          console.error("SELBU CART PRICE REFRESH ERROR:", error.message);
+          if (active) setPricingStatus("error");
+          return;
+        }
+
+        for (const row of data ?? []) {
+          pricingMap.set(Number(row.product_id), {
+            effective_seller_price: Number(row.effective_seller_price),
+            customer_price: Number(row.customer_price),
+            original_customer_price: row.original_customer_price == null ? null : Number(row.original_customer_price),
+            original_seller_price: row.original_seller_price == null ? null : Number(row.original_seller_price),
+          });
+        }
+      }
+
+      if (!active) return;
+
+      let current: CartItem[] = [];
+      try {
+        const parsed: unknown = JSON.parse(getCartSnapshot());
+        if (Array.isArray(parsed)) current = parsed as CartItem[];
+      } catch {
+        current = [];
+      }
+
+      const refreshed = current.map((item) => {
+        const pricing = pricingMap.get(item.id);
+        if (!pricing) {
+          return {
+            ...item,
+            customer_price: undefined,
+            original_customer_price: null,
+            original_price: null,
+            price_verified: false,
+          };
+        }
+        return {
+          ...item,
+          price: pricing.effective_seller_price,
+          customer_price: pricing.customer_price,
+          original_customer_price: pricing.original_customer_price,
+          original_price: pricing.original_seller_price,
+          price_verified: true,
+        };
+      });
+
+      saveCart(refreshed);
+      setPricingStatus("ready");
+    }
+
+    void refreshPrices();
+    return () => { active = false; };
+  }, [productIdsKey]);
 
   const addItem = useCallback(
     (product: CartProduct) => {
@@ -191,12 +278,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         0
       ),
 
+      pricingStatus,
       addItem,
       removeItem,
       updateQuantity,
       clearCart,
     }),
-    [items, addItem, removeItem, updateQuantity, clearCart]
+    [items, pricingStatus, addItem, removeItem, updateQuantity, clearCart]
   );
 
   return (

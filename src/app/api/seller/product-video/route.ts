@@ -156,6 +156,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      media_id: savedMedia.id,
       media_url: uploadResult.secure_url,
       cloudinary_public_id: uploadResult.public_id,
       media_bytes: uploadResult.bytes ?? null,

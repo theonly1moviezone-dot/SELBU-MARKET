@@ -24,7 +24,7 @@ const categoryImages: Record<string, string> = {
   "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
   "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
   "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
-  "Food & Drinks": "https://images.unsplash.com/photo-150467时?auto=format&fit=crop&w=700&q=85",
+  "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=85",
   "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
 
@@ -577,6 +577,14 @@ export default function Home() {
               </a>
 
               <a
+                href="/services"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Huduma" : "Services"}
+              </a>
+
+              <a
                 href="/sell"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
@@ -729,14 +737,14 @@ export default function Home() {
         <div className="mb-7 flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="w-full text-center">
             <p className="text-[13px] font-bold tracking-[0.08em] text-[#e79508]">
-              ✦ {sw ? "CHAGUA KUNDI LA BIDHAA" : "SHOP BY CATEGORY"} ✦
+              ✦ {sw ? "CHAGUA KUNDI LA SOKO" : "SHOP BY CATEGORY"} ✦
             </p>
             <h2 className="mt-1 font-serif text-[32px] font-bold leading-tight tracking-[-0.04em] text-[#171614] sm:text-[40px]">
-              {sw ? "Makundi ya Bidhaa" : "Product Categories"}
+              {sw ? "Makundi ya Soko" : "Marketplace Categories"}
             </h2>
             <p className="mt-1 text-[13px] text-[#625b53]">
               {sw
-                ? "Chagua kundi na uone bidhaa zinazopatikana."
+                ? "Chagua kundi la bidhaa au huduma unayotafuta."
                 : "Choose a category and view available products."}
             </p>
           </div>

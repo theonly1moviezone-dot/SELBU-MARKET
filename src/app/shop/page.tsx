@@ -18,8 +18,6 @@ type Product = {
   image_url: string | null;
   stock: number;
   created_at: string;
-  offer_price?: number | null;
-  original_price?: number | null;
   customer_price: number;
   original_customer_price?: number | null;
   total_count: number;
@@ -192,7 +190,7 @@ function ShopContent() {
                     <div className="p-3 pb-2 sm:p-4 sm:pb-2">
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
                       <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
-                      {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_customer_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.customer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.customer_price)}</p>}
+                      {product.original_customer_price != null && product.original_customer_price > product.customer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_customer_price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.customer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.customer_price)}</p>}
                       <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
                     </div>
                   </Link>

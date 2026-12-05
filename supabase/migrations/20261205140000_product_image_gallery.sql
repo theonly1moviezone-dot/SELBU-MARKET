@@ -42,7 +42,7 @@ CREATE POLICY "SELBU product media visible for approved products or owner"
     )
   );
 
-DROP POLICY IF EXISTS "SELBU sellers add media to own approved account products" ON public.product_media;
+DROP POLICY IF EXISTS "SELBU sellers add media only while own product is pending review" ON public.product_media;
 CREATE POLICY "SELBU sellers add media to own approved account products"
   ON public.product_media FOR INSERT TO authenticated
   WITH CHECK (
@@ -53,6 +53,9 @@ CREATE POLICY "SELBU sellers add media to own approved account products"
       JOIN public.seller_applications sa ON sa.user_id = p.seller_id
       WHERE p.id = product_media.product_id
         AND p.seller_id = (SELECT auth.uid())
+        AND p.is_active = false
+        AND p.status = 'pending'
+        AND p.moderation_status = 'pending'
         AND sa.status = 'approved'
     )
   );

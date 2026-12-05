@@ -221,7 +221,7 @@ export async function POST(request: Request) {
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase
       .from("products")
-      .select("id, name, description, price, category, stock")
+      .select("id, name, description, price, category, stock, quantity_unit")
       .eq("is_active", true)
       .eq("status", "active")
       .eq("moderation_status", "approved")
@@ -277,6 +277,7 @@ export async function POST(request: Request) {
           description: product.description,
           category: product.category,
           stock: product.stock,
+          quantity_unit: product.quantity_unit ?? "piece",
           customer_price: pricing?.customer_price ?? null,
         };
       });
@@ -300,7 +301,7 @@ export async function POST(request: Request) {
       const { data: cartProducts, error: cartError } =
         await supabase
           .from("products")
-          .select("id, name, description, price, category, stock")
+          .select("id, name, description, price, category, stock, quantity_unit")
           .in("id", productIds)
           .eq("is_active", true)
           .eq("status", "active")
@@ -348,6 +349,7 @@ export async function POST(request: Request) {
             product_id: product.id,
             name: product.name,
             category: product.category,
+            quantity_unit: product.quantity_unit ?? "piece",
             customer_price: customerPrice ?? null,
             customer_line_total: customerPrice == null
               ? null

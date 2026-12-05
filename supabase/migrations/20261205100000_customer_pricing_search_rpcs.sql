@@ -197,3 +197,66 @@ GRANT EXECUTE ON FUNCTION public.search_selbu_marketplace_products(text,text,num
 
 COMMENT ON FUNCTION public.search_selbu_marketplace_products(text,text,numeric,numeric,text,integer,integer) IS
   'Public marketplace search with database-authoritative active offers, commission tiers, customer price filters and sorting.';
+
+
+-- Database-backed AI request throttling. Anonymous traffic shares a conservative
+-- bucket; authenticated traffic is isolated by Supabase user ID.
+CREATE TABLE IF NOT EXISTS public.selbu_ai_rate_limits (
+  bucket_key text PRIMARY KEY,
+  window_started_at timestamptz NOT NULL,
+  request_count integer NOT NULL CHECK (request_count >= 0),
+  updated_at timestamptz NOT NULL DEFAULT pg_catalog.now()
+);
+CREATE INDEX IF NOT EXISTS selbu_ai_rate_limits_updated_idx
+  ON public.selbu_ai_rate_limits(updated_at);
+ALTER TABLE public.selbu_ai_rate_limits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.selbu_ai_rate_limits FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.selbu_ai_rate_limit_v1(
+  p_limit integer DEFAULT 15,
+  p_window_seconds integer DEFAULT 60
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor text := coalesce(auth.uid()::text, 'anonymous');
+  v_key text;
+  v_count integer;
+  v_started timestamptz;
+BEGIN
+  IF p_limit < 1 OR p_limit > 100 OR p_window_seconds < 1 OR p_window_seconds > 3600 THEN
+    RAISE EXCEPTION 'Invalid AI rate-limit settings' USING ERRCODE = '22023';
+  END IF;
+
+  v_key := pg_catalog.md5(v_actor);
+  INSERT INTO public.selbu_ai_rate_limits AS current_bucket
+    (bucket_key, window_started_at, request_count, updated_at)
+  VALUES (v_key, pg_catalog.now(), 1, pg_catalog.now())
+  ON CONFLICT (bucket_key) DO UPDATE SET
+    window_started_at = CASE
+      WHEN current_bucket.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= pg_catalog.now()
+        THEN pg_catalog.now()
+      ELSE current_bucket.window_started_at
+    END,
+    request_count = CASE
+      WHEN current_bucket.window_started_at + pg_catalog.make_interval(secs => p_window_seconds) <= pg_catalog.now()
+        THEN 1
+      ELSE current_bucket.request_count + 1
+    END,
+    updated_at = pg_catalog.now()
+  RETURNING request_count, window_started_at INTO v_count, v_started;
+
+  RETURN pg_catalog.jsonb_build_object(
+    'allowed', v_count <= p_limit,
+    'limit', p_limit,
+    'remaining', greatest(p_limit - v_count, 0),
+    'reset_at', v_started + pg_catalog.make_interval(secs => p_window_seconds)
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.selbu_ai_rate_limit_v1(integer,integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.selbu_ai_rate_limit_v1(integer,integer) TO anon, authenticated;

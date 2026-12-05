@@ -18,6 +18,7 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number;
+  quantity_unit?: string;
   created_at: string;
   offer_price?: number | null;
   original_price?: number | null;
@@ -67,7 +68,7 @@ function ShopContent() {
 
     try {
       const start = reset ? 0 : offset;
-      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products", {
+      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products_v2", {
         p_category: category || null,
         p_search: appliedSearch.trim() || null,
         p_min_customer_price: minPrice.trim() ? Number(minPrice) : null,
@@ -194,11 +195,11 @@ function ShopContent() {
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
                       <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
                       {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_customer_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.customer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.customer_price)}</p>}
-                      <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
+                      <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}</p>
                     </div>
                   </Link>
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
-                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price, original_customer_price: product.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price, original_customer_price: product.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedProductId === product.id ? "Imeongezwa ✓" : "＋ Kikapuni"}
                     </button>
                     <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} disabled={product.stock < 1} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

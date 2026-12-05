@@ -46,13 +46,7 @@ export default function SellerProductsPage() {
         return;
       }
 
-      const { data, error: productsError } = await supabase
-        .from("products")
-        .select(
-          "id, created_at, name, description, price, category, image_url, stock, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider, archived_at"
-        )
-        .eq("seller_id", authData.user.id)
-        .order("created_at", { ascending: false });
+      const { data, error: productsError } = await supabase.rpc("seller_list_own_products_v1");
 
       if (productsError) {
         setError(productsError.message);

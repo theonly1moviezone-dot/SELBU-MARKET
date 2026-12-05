@@ -113,7 +113,7 @@ export default function CartPage() {
                       {item.original_customer_price != null ? (
                         <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? 0)}</p>
                       ) : null}
-                      <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
+                      <p className={`mt-1 text-sm font-bold ${item.original_customer_price != null ? "text-[#d17a00]" : "text-[#777168]"}`}>
                         {item.price_verified ? `${money(customerPrice)} kwa bidhaa` : "Bei haijathibitishwa"}
                       </p>
 

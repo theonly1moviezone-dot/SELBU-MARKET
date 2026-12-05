@@ -221,7 +221,7 @@ export async function POST(request: Request) {
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase
       .from("products")
-      .select("id, name, description, price, category, stock")
+      .select("id, name, description, category, stock")
       .eq("is_active", true)
       .eq("status", "active")
       .eq("moderation_status", "approved")
@@ -255,7 +255,7 @@ export async function POST(request: Request) {
 
       if (productIds.length > 0) {
         const { data: priceRows, error: priceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
+          "get_selbu_product_customer_prices_v2",
           { p_product_ids: productIds }
         );
         if (priceError) {
@@ -300,7 +300,7 @@ export async function POST(request: Request) {
       const { data: cartProducts, error: cartError } =
         await supabase
           .from("products")
-          .select("id, name, description, price, category, stock")
+          .select("id, name, description, category, stock")
           .in("id", productIds)
           .eq("is_active", true)
           .eq("status", "active")
@@ -315,7 +315,7 @@ export async function POST(request: Request) {
         );
       } else {
         const { data: cartPriceRows, error: cartPriceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
+          "get_selbu_product_customer_prices_v2",
           { p_product_ids: productIds }
         );
         const cartPricing = new Map<number, number>();

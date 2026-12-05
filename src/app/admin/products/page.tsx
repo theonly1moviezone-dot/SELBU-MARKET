@@ -38,14 +38,7 @@ export default function AdminProductsPage() {
   const [message, setMessage] = useState("");
 
   const loadRows = useCallback(async () => {
-    const { data, error: queryError } = await supabase
-      .from("products")
-      .select("id, name, description, price, category, stock, image_url, seller_id, created_at, moderation_status, truthfulness_confirmed")
-      .eq("status", "pending")
-      .eq("is_active", false)
-      .eq("moderation_status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(100);
+    const { data, error: queryError } = await supabase.rpc("admin_list_pending_products_v1");
 
     if (queryError) throw queryError;
     setRows((data ?? []) as PendingProduct[]);

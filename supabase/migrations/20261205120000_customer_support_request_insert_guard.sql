@@ -50,7 +50,7 @@ BEGIN
 
   IF p_full_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_full_name)) NOT BETWEEN 2 AND 100
      OR p_email IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_email)) NOT BETWEEN 5 AND 254
-     OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+     OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
      OR p_phone IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_phone)) NOT BETWEEN 7 AND 30
      OR pg_catalog.btrim(p_phone) !~ '^[+0-9() .-]{7,30}$'
      OR p_subject IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_subject)) NOT BETWEEN 4 AND 140

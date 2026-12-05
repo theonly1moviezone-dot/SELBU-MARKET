@@ -80,7 +80,7 @@ export default function CartPage() {
               {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">SELBU inathibitisha bei na upatikanaji wa bidhaa kutoka database. Checkout itafunguliwa baada ya uthibitisho.</p> : null}
               {items.map((item) => {
                 const customerPrice = item.customer_price ?? 0;
-                const originalCustomerPrice = item.original_customer_price ?? (item.original_price ? getCustomerPrice(item.original_price) : null);
+                const originalCustomerPrice = item.original_customer_price ?? null;
                 const lineTotal = customerPrice * item.quantity;
 
                 return (
@@ -110,8 +110,8 @@ export default function CartPage() {
                         {item.name}
                       </h2>
 
-                      {item.original_price && item.original_price > item.price ? (
-                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? getCustomerPrice(item.original_price))}</p>
+                      {item.original_customer_price != null ? (
+                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? 0)}</p>
                       ) : null}
                       <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
                         {item.price_verified ? `${money(customerPrice)} kwa bidhaa` : "Bei haijathibitishwa"}

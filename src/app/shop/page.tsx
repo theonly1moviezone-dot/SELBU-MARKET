@@ -132,7 +132,7 @@ function ShopContent() {
           <form onSubmit={applySearch} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
             <label className="flex items-center gap-3 rounded-xl border border-[#e9e1d4] px-4">
               <Search size={18} className="shrink-0 text-[#8a8175]" />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tafuta jina, maelezo au category..." className="h-12 min-w-0 flex-1 outline-none" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tafuta jina, maelezo au category..." maxLength={80} className="h-12 min-w-0 flex-1 outline-none" />
             </label>
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="h-12 rounded-xl border border-[#e9e1d4] bg-white px-3 text-sm">
               <option value="">Categories zote</option>

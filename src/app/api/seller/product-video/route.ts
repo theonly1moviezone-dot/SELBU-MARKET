@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { getAccessContext } from "@/lib/access-control";
 
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 30;
@@ -17,11 +18,18 @@ function cloudinarySignature(params: Record<string, string>, apiSecret: string) 
 export async function POST(request: Request) {
   let uploadedPublicId: string | null = null;
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    const accessContext = await getAccessContext();
+    if (!accessContext) {
       return NextResponse.json({ error: "Ingia kwenye akaunti yako kwanza." }, { status: 401 });
     }
+    if (accessContext.accountStatus === "suspended") {
+      return NextResponse.json({ error: "Akaunti yako imesimamishwa." }, { status: 403 });
+    }
+    if (accessContext.sellerStatus !== "approved") {
+      return NextResponse.json({ error: "Akaunti ya muuzaji haijaidhinishwa." }, { status: 403 });
+    }
+    const user = accessContext.user;
+    const supabase = await createSupabaseServerClient();
 
     const form = await request.formData();
     const file = form.get("video");
@@ -169,11 +177,18 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) {
+    const accessContext = await getAccessContext();
+    if (!accessContext) {
       return NextResponse.json({ error: "Ingia kwenye akaunti yako kwanza." }, { status: 401 });
     }
+    if (accessContext.accountStatus === "suspended") {
+      return NextResponse.json({ error: "Akaunti yako imesimamishwa." }, { status: 403 });
+    }
+    if (accessContext.sellerStatus !== "approved") {
+      return NextResponse.json({ error: "Akaunti ya muuzaji haijaidhinishwa." }, { status: 403 });
+    }
+    const user = accessContext.user;
+    const supabase = await createSupabaseServerClient();
     const body = await request.json() as { productId?: unknown; mediaId?: unknown };
     const productId = Number(body.productId);
     const mediaId = typeof body.mediaId === "string" ? body.mediaId : "";

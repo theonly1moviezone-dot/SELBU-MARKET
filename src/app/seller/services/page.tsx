@@ -108,6 +108,7 @@ export default function SellerServicesPage() {
     <main className="min-h-screen bg-[#faf8f4] px-4 py-8 text-[#292622] sm:px-6">
       <div className="mx-auto max-w-5xl">
         <Link href="/seller" className="text-sm font-bold text-[#8a8175]">← Seller Center</Link>
+        <Link href="/seller/services/bookings" className="ml-4 text-sm font-bold text-[#a66c09]">Maombi ya Booking →</Link>
         <div className="mt-6"><p className="text-xs font-black uppercase tracking-[0.2em] text-[#b8790b]">SELLER CENTER</p><h1 className="mt-2 text-3xl font-black">Huduma Zangu</h1><p className="mt-2 text-sm text-[#777168]">Chapisha huduma zako, weka bei na advance, kisha pokea maombi ya booking.</p></div>
         {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
         {message && <p role="status" className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{message}</p>}

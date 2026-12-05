@@ -10,6 +10,7 @@ import { useCart } from "@/components/cart/CartProvider";
 type Product = { id: number; name: string; description: string | null; category: string | null; image_url: string | null; stock: number; customer_price: number; original_customer_price: number };
 
 const money = (value: number | null | undefined) => value == null ? "Bei haijathibitishwa" : `TSh ${Number(value).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
+const discountPercent = (original: number, offer: number) => original > 0 ? Math.max(0, Math.round((1 - offer / original) * 100)) : 0;
 
 export default function OffersPage() {
   const { addItem } = useCart();

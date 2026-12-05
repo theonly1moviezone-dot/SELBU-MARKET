@@ -33,7 +33,7 @@ GRANT INSERT, UPDATE, DELETE ON public.marketplace_services TO authenticated;
 DROP POLICY IF EXISTS "SELBU public approved services and provider own services" ON public.marketplace_services;
 CREATE POLICY "SELBU public approved services and provider own services"
   ON public.marketplace_services FOR SELECT TO anon, authenticated
-  USING ((status = 'approved' AND is_active = true) OR provider_id = (SELECT auth.uid()));
+  USING ((status = 'approved' AND is_active = true) OR provider_id = (SELECT auth.uid()) OR EXISTS (SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = (SELECT auth.uid())));
 
 DROP POLICY IF EXISTS "SELBU approved sellers create service listings" ON public.marketplace_services;
 CREATE POLICY "SELBU approved sellers create service listings"
@@ -59,7 +59,8 @@ SECURITY INVOKER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF auth.uid() IS NOT NULL AND auth.uid() = NEW.provider_id THEN
+  IF auth.uid() IS NOT NULL AND auth.uid() = NEW.provider_id
+     AND NOT EXISTS (SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = auth.uid()) THEN
     IF TG_OP = 'INSERT' AND (NEW.status <> 'pending' OR NEW.is_active <> false) THEN
       RAISE EXCEPTION 'New service listings must enter moderation as pending and inactive' USING ERRCODE = '42501';
     END IF;
@@ -116,6 +117,7 @@ CREATE POLICY "SELBU public approved service media or provider own media"
   ON public.marketplace_service_media FOR SELECT TO anon, authenticated
   USING (
     provider_id = (SELECT auth.uid())
+    OR EXISTS (SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = (SELECT auth.uid()))
     OR EXISTS (SELECT 1 FROM public.marketplace_services s WHERE s.id = service_id AND s.status = 'approved' AND s.is_active = true)
   );
 
@@ -388,6 +390,41 @@ GRANT EXECUTE ON FUNCTION public.get_service_booking_contacts_v1(uuid) TO authen
 GRANT EXECUTE ON FUNCTION public.mark_service_booking_received_v1(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.request_service_booking_refund_v1(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.confirm_service_booking_payment_v1(uuid,text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.admin_review_service_v1(
+  p_service_id uuid,
+  p_decision text,
+  p_reason text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'Admin access required' USING ERRCODE = '42501';
+  END IF;
+  IF p_decision NOT IN ('approve','reject') THEN
+    RAISE EXCEPTION 'Invalid moderation decision' USING ERRCODE = '22023';
+  END IF;
+  IF p_decision = 'reject' AND (p_reason IS NULL OR length(btrim(p_reason)) < 5 OR length(btrim(p_reason)) > 1000) THEN
+    RAISE EXCEPTION 'A rejection reason is required' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.marketplace_services
+  SET status = CASE WHEN p_decision = 'approve' THEN 'approved' ELSE 'rejected' END,
+      is_active = (p_decision = 'approve'),
+      moderation_reason = CASE WHEN p_decision = 'reject' THEN btrim(p_reason) ELSE NULL END,
+      updated_at = pg_catalog.now()
+  WHERE id = p_service_id AND status = 'pending' AND is_active = false;
+  RETURN FOUND;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_review_service_v1(uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_review_service_v1(uuid,text,text) TO authenticated;
 
 COMMENT ON TABLE public.service_bookings IS
   'Service booking requests. Payment confirmation is restricted to service_role after a verified provider webhook; payout_eligible_at is not a money transfer.';

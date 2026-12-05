@@ -35,6 +35,7 @@ export default function ProductDetailsPage() {
   const [pricing, setPricing] = useState<{ effective_seller_price: number; customer_price: number; original_customer_price: number | null } | null>(null);
   const [galleryImages, setGalleryImages] = useState<{ id: string; url: string }[]>([]);
   const [selectedImage, setSelectedImage] = useState("");
+  const [productVideo, setProductVideo] = useState<{ id: string; url: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +74,7 @@ export default function ProductDetailsPage() {
           supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
           supabase
             .from("product_media")
-            .select("id, media_url, sort_order")
+            .select("id, media_url, media_type, sort_order")
             .eq("product_id", data.id)
             .eq("media_type", "image")
             .order("sort_order", { ascending: true }),
@@ -86,10 +87,12 @@ export default function ProductDetailsPage() {
           original_customer_price: number | null;
         }[]).find((row) => row.product_id === data.id);
 
-        const mediaRows = mediaResult.error ? [] : (mediaResult.data ?? []) as { id: string; media_url: string; sort_order: number }[];
+        const mediaRows = mediaResult.error ? [] : (mediaResult.data ?? []) as { id: string; media_url: string; media_type: string; sort_order: number }[];
+        const videoRow = mediaRows.find((item) => item.media_type === "video");
+        setProductVideo(videoRow ? { id: videoRow.id, url: videoRow.media_url } : null);
         const gallery = [
           ...(data.image_url ? [{ id: "primary", url: data.image_url }] : []),
-          ...mediaRows.map((item) => ({ id: item.id, url: item.media_url })),
+          ...mediaRows.filter((item) => item.media_type === "image").map((item) => ({ id: item.id, url: item.media_url })),
         ];
         setGalleryImages(gallery);
         setSelectedImage(gallery[0]?.url ?? "");

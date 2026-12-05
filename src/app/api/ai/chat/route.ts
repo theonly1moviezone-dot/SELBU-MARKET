@@ -225,7 +225,8 @@ export async function POST(request: Request) {
       .eq("is_active", true)
       .eq("status", "active")
       .eq("moderation_status", "approved")
-      .gt("stock", 0);
+      .gt("stock", 0)
+      .is("archived_at", null);
 
     if (searchTerms.length > 0) {
       const conditions = searchTerms.flatMap((term) => [

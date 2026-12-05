@@ -34,8 +34,8 @@ export default function SellerOffersPage() {
       return;
     }
     const [productResult, offerResult] = await Promise.all([
-      supabase.from("products").select("id, name, price, category, image_url, stock, is_active, status, moderation_status").eq("seller_id", user.id).order("created_at", { ascending: false }),
-      supabase.from("product_price_offers").select("id, product_id, original_price, offer_price, is_active, starts_at, ends_at").eq("seller_id", user.id).order("updated_at", { ascending: false }),
+      supabase.rpc("seller_list_own_products_v1"),
+      supabase.rpc("seller_list_own_product_offers_v1"),
     ]);
     if (productResult.error) setError(productResult.error.message);
     else setProducts((productResult.data ?? []) as Product[]);

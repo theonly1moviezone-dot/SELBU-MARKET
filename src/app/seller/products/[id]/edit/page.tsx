@@ -149,7 +149,6 @@ export default function EditSellerProductPage() {
             truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
           })
           .eq("id", productId)
-          .eq("seller_id", sellerId)
           .select("id")
           .maybeSingle();
 

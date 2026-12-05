@@ -64,14 +64,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.user) {
-        const accountType = data.user.user_metadata?.account_type;
-
-        if (accountType === "seller" || accountType === "both") {
-          router.push("/sell");
-        } else {
-          router.push("/account");
-        }
-
+        router.push("/auth/continue");
         router.refresh();
       }
     } catch (err) {

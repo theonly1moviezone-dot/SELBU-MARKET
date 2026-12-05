@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 
 type Product = {
   id: number;
@@ -15,6 +16,7 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number | null;
+  quantity_unit?: string;
   is_active: boolean | null;
   status: string;
   moderation_status: string;
@@ -49,7 +51,7 @@ export default function SellerProductsPage() {
       const { data, error: productsError } = await supabase
         .from("products")
         .select(
-          "id, created_at, name, description, price, category, image_url, stock, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider, archived_at"
+          "id, created_at, name, description, price, category, image_url, stock, quantity_unit, is_active, status, moderation_status, moderation_reason, moderation_checked_at, moderation_provider, archived_at"
         )
         .eq("seller_id", authData.user.id)
         .order("created_at", { ascending: false });
@@ -297,7 +299,7 @@ export default function SellerProductsPage() {
                       </p>
 
                       <p>
-                        Stock: <strong>{product.stock ?? 0}</strong>
+                        Stock: <strong>{product.stock ?? 0} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}</strong>
                       </p>
 
                       <p>

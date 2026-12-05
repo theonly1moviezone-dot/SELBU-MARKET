@@ -515,6 +515,14 @@ export default function AccountClient() {
               icon={CheckCircle2}
               href="/orders"
             />
+
+            <StatCard
+              title="Booking za Huduma"
+              value="Angalia"
+              description="Huduma ulizoomba na mawasiliano yako"
+              icon={Clock3}
+              href="/account/service-bookings"
+            />
           </div>
         </section>
 

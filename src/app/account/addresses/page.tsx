@@ -31,6 +31,10 @@ type Address = {
   house_number: string | null;
   delivery_instructions: string | null;
   is_default: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  location_captured_at: string | null;
+  location_consent_at: string | null;
 };
 
 type Draft = Omit<Address, "id">;
@@ -48,6 +52,10 @@ const blank: Draft = {
   house_number: "",
   delivery_instructions: "",
   is_default: false,
+  latitude: null,
+  longitude: null,
+  location_captured_at: null,
+  location_consent_at: null,
 };
 
 const fields: [keyof Draft, string, boolean][] = [
@@ -158,11 +166,50 @@ export default function AccountAddressesPage() {
       house_number: address.house_number || "",
       delivery_instructions: address.delivery_instructions || "",
       is_default: address.is_default,
+      latitude: address.latitude ?? null,
+      longitude: address.longitude ?? null,
+      location_captured_at: address.location_captured_at ?? null,
+      location_consent_at: address.location_consent_at ?? null,
     });
 
     setFormOpen(true);
     setNotice("");
     setError("");
+  }
+
+  function captureLocationOnce() {
+    setError("");
+    setNotice("");
+    if (!navigator.geolocation) {
+      setError("Kivinjari hiki hakiungi mkono GPS. Unaweza kuendelea kuandika anwani kwa mkono.");
+      return;
+    }
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const capturedAt = new Date().toISOString();
+        setDraft((current) => ({
+          ...current,
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          location_captured_at: capturedAt,
+          location_consent_at: capturedAt,
+        }));
+        setNotice("Mahali ulipo limeongezwa mara moja. GPS haitafuatilia mwendo wako.");
+        setBusy(false);
+      },
+      (geoError) => {
+        const message =
+          geoError.code === geoError.PERMISSION_DENIED
+            ? "Hujaruhusu GPS. Unaweza kuendelea kutumia anwani ya kawaida."
+            : geoError.code === geoError.TIMEOUT
+              ? "GPS imechukua muda mrefu. Jaribu tena au andika anwani kwa mkono."
+              : "Imeshindikana kupata GPS. Hakikisha location imewashwa au andika anwani kwa mkono.";
+        setError(message);
+        setBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   }
 
   async function save(e: FormEvent<HTMLFormElement>) {
@@ -423,6 +470,25 @@ export default function AccountAddressesPage() {
               ))}
             </div>
 
+            <div className="mt-5 rounded-xl border border-[#eee5d8] bg-[#fffaf4] p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-bold text-[#292622]">Ongeza mahali ulipo kwa GPS (hiari)</p>
+                  <p className="mt-1 text-xs leading-5 text-[#777168]">GPS itatumika mara moja tu baada ya ruhusa yako. Hatufuatilii mwendo wako. Anwani ya kawaida bado inatumika bila GPS.</p>
+                </div>
+                <button type="button" onClick={captureLocationOnce} disabled={busy} className="shrink-0 rounded-xl border border-[#d9a13b] bg-white px-4 py-3 text-xs font-bold text-[#8a5a08] disabled:opacity-50">
+                  <MapPin size={14} className="mr-2 inline"/>Tumia GPS mara moja
+                </button>
+              </div>
+              {draft.latitude !== null && draft.longitude !== null && (
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#5e574e]">
+                  <span>GPS imehifadhiwa: {draft.latitude.toFixed(5)}, {draft.longitude.toFixed(5)}</span>
+                  <button type="button" onClick={()=>setDraft((current)=>({...current,latitude:null,longitude:null,location_captured_at:null,location_consent_at:null}))} className="font-bold text-red-600 underline">Ondoa GPS</button>
+                  <a href={`https://www.google.com/maps?q=${draft.latitude},${draft.longitude}`} target="_blank" rel="noreferrer" className="font-bold text-[#9a6500] underline">Angalia ramani</a>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={busy}
@@ -505,6 +571,12 @@ export default function AccountAddressesPage() {
                     .filter(Boolean)
                     .join(", ")}
                 </p>
+
+                {address.latitude !== null && address.longitude !== null && (
+                  <a href={`https://www.google.com/maps?q=${address.latitude},${address.longitude}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#9a6500] underline">
+                    <MapPin size={13}/> Fungua eneo kwenye ramani
+                  </a>
+                )}
 
                 {address.delivery_instructions && (
                   <p className="mt-2 text-xs text-[#8b8174]">

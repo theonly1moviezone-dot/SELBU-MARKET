@@ -7,9 +7,9 @@ import { publicSupabase } from "@/lib/supabase-public";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,8 @@ const categoryImages: Record<string, string> = {
   "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
   "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
   "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
+  "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
+  "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=85",
   "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
 
@@ -34,12 +36,15 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number | null;
+  quantity_unit?: string;
   is_active: boolean;
   status: string;
   moderation_status: string;
   created_at?: string;
   offer_price?: number;
   original_price?: number;
+  customer_price?: number | null;
+  original_customer_price?: number | null;
 };
 
 const fallbackProductImage =
@@ -182,7 +187,7 @@ export default function Home() {
         const { data, error } = await publicSupabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
+            "id, name, description, price, category, image_url, stock, quantity_unit, is_active, status, moderation_status, created_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
@@ -222,6 +227,32 @@ export default function Home() {
             console.error("HOMEPAGE PRODUCT OFFERS LOOKUP ERROR", offerError.message);
           }
         }
+        const pricingMap = new Map<number, { customer_price: number; original_customer_price: number | null }>();
+        for (let index = 0; index < productIds.length; index += 30) {
+          const { data: priceRows, error: priceError } = await publicSupabase.rpc(
+            "get_selbu_product_customer_prices",
+            { p_product_ids: productIds.slice(index, index + 30) }
+          );
+          if (priceError) {
+            console.error("HOMEPAGE CUSTOMER PRICE LOOKUP ERROR", priceError.message);
+            continue;
+          }
+          for (const row of priceRows ?? []) {
+            pricingMap.set(Number(row.product_id), {
+              customer_price: Number(row.customer_price),
+              original_customer_price: row.original_customer_price == null ? null : Number(row.original_customer_price),
+            });
+          }
+        }
+        rows = rows.map((product) => {
+          const pricing = pricingMap.get(product.id);
+          return {
+            ...product,
+            customer_price: pricing?.customer_price ?? null,
+            original_customer_price: pricing?.original_customer_price ?? null,
+          };
+        });
+
         let activePremiumIds = new Set<number>();
         let representativePremiumIds = new Set<number>();
 
@@ -350,9 +381,7 @@ export default function Home() {
       return sw ? "Bei haijawekwa" : "Price not set";
     }
 
-    const customerPrice = getCustomerPrice(Number(price));
-
-    return `TSh ${customerPrice.toLocaleString("en-US", {
+    return `TSh ${Number(price).toLocaleString("en-US", {
       maximumFractionDigits: 0,
     })}`;
   };
@@ -420,6 +449,10 @@ export default function Home() {
             <a href="/sell" className="transition hover:text-[#e79508]">
               {sw ? "Uza Bidhaa" : "Sell Products"}
             </a>
+
+            <Link href="/services" className="transition hover:text-[#e79508]">
+              {sw ? "Huduma" : "Services"}
+            </Link>
           </nav>
 
           {/* HEADER ACTIONS */}
@@ -542,6 +575,14 @@ export default function Home() {
               >
                 {sw ? "Ofa" : "Offers"}
               </a>
+
+              <Link
+                href="/services"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
+              >
+                {sw ? "Huduma" : "Services"}
+              </Link>
 
               <a
                 href="/sell"
@@ -696,14 +737,14 @@ export default function Home() {
         <div className="mb-7 flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="w-full text-center">
             <p className="text-[13px] font-bold tracking-[0.08em] text-[#e79508]">
-              ✦ {sw ? "CHAGUA KUNDI LA BIDHAA" : "SHOP BY CATEGORY"} ✦
+              ✦ {sw ? "CHAGUA KUNDI LA SOKO" : "SHOP BY CATEGORY"} ✦
             </p>
             <h2 className="mt-1 font-serif text-[32px] font-bold leading-tight tracking-[-0.04em] text-[#171614] sm:text-[40px]">
-              {sw ? "Makundi ya Bidhaa" : "Product Categories"}
+              {sw ? "Makundi ya Soko" : "Marketplace Categories"}
             </h2>
             <p className="mt-1 text-[13px] text-[#625b53]">
               {sw
-                ? "Chagua kundi na uone bidhaa zinazopatikana."
+                ? "Chagua kundi la bidhaa au huduma unayotafuta."
                 : "Choose a category and view available products."}
             </p>
           </div>
@@ -745,6 +786,30 @@ export default function Home() {
               </div>
             </a>
           ))}
+          <Link
+            href="/services"
+            className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="h-[140px] w-[48%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3]">
+              <div
+                className="h-full w-full bg-cover bg-center transition duration-500 group-hover:scale-110"
+                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=700&q=85')" }}
+                role="img"
+                aria-label={sw ? "Huduma" : "Services"}
+              />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
+              <h3 className="text-[15px] font-semibold text-[#171614] sm:text-[16px]">
+                {sw ? "Huduma" : "Services"}
+              </h3>
+              <p className="mt-1 text-[12px] text-[#5d554c]">
+                {sw ? "Pata watoa huduma mbalimbali" : "Find service providers"}
+              </p>
+              <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">
+                →
+              </span>
+            </div>
+          </Link>
         </div>
       </section>
 
@@ -880,18 +945,18 @@ export default function Home() {
                         {product.name}
                       </h3>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
-                        {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_price ?? product.price)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.offer_price)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.price)}</span>}
+                        {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_customer_price ?? null)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.customer_price ?? null)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.customer_price ?? null)}</span>}
                       </div>
                       <p className="mt-2 text-[10px] text-[#746b61]">
-                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
+                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}
                       </p>
                     </div>
                   </Link>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.customer_price || product.customer_price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
                     </button>
-                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
                       {sw ? "Nunua sasa" : "Buy now"}
                     </button>
                   </div>

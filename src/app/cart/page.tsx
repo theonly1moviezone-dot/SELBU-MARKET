@@ -5,8 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   useCart,
-  getCustomerPrice,
 } from "@/components/cart/CartProvider";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 import {
   ShoppingBag,
   Trash2,
@@ -29,6 +29,7 @@ export default function CartPage() {
     subtotal,
     removeItem,
     updateQuantity,
+    pricingStatus,
   } = useCart();
 
   return (
@@ -77,8 +78,10 @@ export default function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
             <section className="space-y-4">
+              {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">SELBU inathibitisha bei na upatikanaji wa bidhaa kutoka database. Checkout itafunguliwa baada ya uthibitisho.</p> : null}
               {items.map((item) => {
-                const customerPrice = getCustomerPrice(item.price);
+                const customerPrice = item.customer_price ?? 0;
+                const originalCustomerPrice = item.original_customer_price ?? null;
                 const lineTotal = customerPrice * item.quantity;
 
                 return (
@@ -108,15 +111,15 @@ export default function CartPage() {
                         {item.name}
                       </h2>
 
-                      {item.original_price && item.original_price > item.price ? (
-                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(getCustomerPrice(item.original_price))}</p>
+                      {item.original_customer_price != null ? (
+                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? 0)}</p>
                       ) : null}
                       <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
-                        {money(customerPrice)} kwa bidhaa
+                        {item.price_verified ? `${money(customerPrice)} kwa bidhaa` : "Bei haijathibitishwa"}
                       </p>
 
                       <p className="mt-2 font-black text-[#e79508]">
-                        {money(lineTotal)}
+                        {item.price_verified ? money(lineTotal) : "—"}
                       </p>
                     </div>
 
@@ -134,7 +137,7 @@ export default function CartPage() {
                         </button>
 
                         <span className="min-w-5 text-center text-sm font-bold">
-                          {item.quantity}
+                          {item.quantity} {item.quantity_unit && item.quantity_unit !== "piece" ? quantityUnitLabel(item.quantity_unit) : ""}
                         </span>
 
                         <button
@@ -174,7 +177,7 @@ export default function CartPage() {
 
               <div className="mt-6 flex justify-between text-sm text-[#777168]">
                 <span>Bidhaa ({itemCount})</span>
-                <span>{money(subtotal)}</span>
+                <span>{pricingStatus === "ready" && items.every((item) => item.price_verified === true) ? money(subtotal) : "Inathibitisha bei..." }</span>
               </div>
 
               <div className="mt-4 flex justify-between border-t border-[#e9e1d4] pt-4 font-black text-[#292622]">
@@ -188,7 +191,8 @@ export default function CartPage() {
 
               <Link
                 href="/checkout"
-                className="mt-7 flex w-full justify-center rounded-xl bg-[#e79508] px-5 py-4 font-black text-white hover:bg-[#cf8100]"
+                aria-disabled={pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)}
+                className={`mt-7 flex w-full justify-center rounded-xl bg-[#e79508] px-5 py-4 font-black text-white hover:bg-[#cf8100] ${(pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)) ? "pointer-events-none opacity-50" : ""}`}
               >
                 Endelea kulipia
               </Link>

@@ -5,12 +5,12 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, BadgePercent, LoaderCircle, ShoppingCart, Tag } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useCart, getCustomerPrice } from "@/components/cart/CartProvider";
+import { useCart } from "@/components/cart/CartProvider";
 
 type Offer = { id: string; product_id: number; original_price: number; offer_price: number; starts_at: string; ends_at: string | null };
-type Product = { id: number; name: string; description: string | null; price: number; originalPrice?: number; category: string | null; image_url: string | null; stock: number };
+type Product = { id: number; name: string; description: string | null; price: number; originalPrice?: number; category: string | null; image_url: string | null; stock: number; customer_price?: number | null; original_customer_price?: number | null };
 
-const money = (value: number) => `TSh ${getCustomerPrice(value).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
+const money = (value: number | null | undefined) => value == null ? "Bei haijathibitishwa" : `TSh ${Number(value).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 const discountPercent = (original: number, offer: number) => Math.max(0, Math.round((1 - offer / original) * 100));
 
 export default function OffersPage() {
@@ -52,15 +52,42 @@ export default function OffersPage() {
         .eq("is_active", true)
         .eq("status", "active")
         .eq("moderation_status", "approved")
-        .gt("stock", 0);
+        .gt("stock", 0)
+        .is("archived_at", null);
       if (!active) return;
       if (productError) setError(productError.message);
       else {
         const offerMap = new Map(offers.map((offer) => [offer.product_id, offer]));
-        setProducts(((productRows ?? []) as Product[]).filter((product) => {
+        const discountedProducts = ((productRows ?? []) as Product[]).filter((product) => {
           const offer = offerMap.get(product.id);
           return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price);
-        }).map((product) => ({ ...product, price: Number(offerMap.get(product.id)!.offer_price), originalPrice: Number(offerMap.get(product.id)!.original_price) })));
+        }).map((product) => ({ ...product, price: Number(offerMap.get(product.id)!.offer_price), originalPrice: Number(offerMap.get(product.id)!.original_price) }));
+
+        const { data: priceRows, error: priceError } = await supabase.rpc(
+          "get_selbu_product_customer_prices",
+          { p_product_ids: discountedProducts.map((product) => product.id) }
+        );
+        if (priceError) {
+          setError("Bei za ofa hazijaweza kuthibitishwa kutoka database.");
+          setProducts(discountedProducts.map((product) => ({ ...product, customer_price: null, original_customer_price: null })));
+        } else {
+          const pricingRows = (priceRows ?? []) as {
+            product_id: number;
+            customer_price: number;
+            original_customer_price: number | null;
+          }[];
+          const pricingMap = new Map<number, (typeof pricingRows)[number]>(
+            pricingRows.map((row) => [Number(row.product_id), row] as const)
+          );
+          setProducts(discountedProducts.map((product) => {
+            const pricing = pricingMap.get(product.id);
+            return {
+              ...product,
+              customer_price: pricing ? Number(pricing.customer_price) : null,
+              original_customer_price: pricing?.original_customer_price == null ? null : Number(pricing.original_customer_price),
+            };
+          }));
+        }
       }
       setLoading(false);
     }
@@ -108,13 +135,13 @@ export default function OffersPage() {
                     <div className="p-3 sm:p-4">
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category ?? "Bidhaa"}</p>
                       <h2 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h2>
-                      <p className="mt-3 text-xs text-[#928779] line-through">{money(original)}</p>
-                      <p className="mt-0.5 text-lg font-black text-[#d17a00]">{money(offer)}</p>
+                      <p className="mt-3 text-xs text-[#928779] line-through">{money(product.original_customer_price)}</p>
+                      <p className="mt-0.5 text-lg font-black text-[#d17a00]">{money(product.customer_price)}</p>
                       <p className="mt-1 text-[10px] text-[#82796e]">Bei ya mnunuzi, commission imejumuishwa</p>
                     </div>
                   </Link>
                   <div className="px-3 pb-3 sm:px-4 sm:pb-4">
-                    <button type="button" disabled={product.stock < 1} onClick={() => { addItem({ id: product.id, name: product.name, price: offer, original_price: original, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedId(product.id); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#e79508] px-3 py-3 text-xs font-black text-white hover:bg-[#c97b00] disabled:opacity-50"><ShoppingCart size={15} /> {addedId === product.id ? "Imeongezwa ✓" : "Ongeza kikapuni"}</button>
+                    <button type="button" disabled={product.stock < 1 || product.customer_price == null} onClick={() => { addItem({ id: product.id, name: product.name, price: offer, original_price: original, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedId(product.id); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#e79508] px-3 py-3 text-xs font-black text-white hover:bg-[#c97b00] disabled:opacity-50"><ShoppingCart size={15} /> {addedId === product.id ? "Imeongezwa ✓" : "Ongeza kikapuni"}</button>
                   </div>
                 </article>
               );

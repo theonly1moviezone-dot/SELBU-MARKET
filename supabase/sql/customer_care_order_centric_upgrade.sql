@@ -267,7 +267,7 @@ begin
       'status', v_order.status,
       'total_amount', v_order.total_amount,
       'created_at', v_order.created_at,
-      'delivery_address', v_order.delivery_address,
+      'delivery_address', case when v_role in ('senior_agent','supervisor','support_admin') then v_order.delivery_address else null end,
       'delivery_phone_masked',
         case when pg_catalog.length(pg_catalog.regexp_replace(coalesce(v_order.delivery_phone,''),'[^0-9]','','g')) < 4
           then 'Hidden'

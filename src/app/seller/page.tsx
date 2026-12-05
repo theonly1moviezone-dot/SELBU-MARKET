@@ -42,6 +42,8 @@ const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard, href: "/seller" },
   { name: "Post Product", icon: Plus, href: "/seller/products/new" },
   { name: "My Products", icon: Package, href: "/seller/products" },
+  { name: "My Services", icon: CalendarDays, href: "/seller/services" },
+  { name: "Service Bookings", icon: CalendarDays, href: "/seller/services/bookings" },
   { name: "Discount Offers", icon: Tag, href: "/seller/offers" },
   { name: "Orders", icon: ShoppingBag, href: "/seller/orders" },
   { name: "Sales & Earnings", icon: ChartNoAxesCombined, href: "/seller/sales" },

@@ -14,10 +14,19 @@ Review and apply the new migrations in timestamp order after confirming that the
 2. `supabase/migrations/20261205100000_customer_pricing_search_rpcs.sql`
 3. `supabase/migrations/20261205110000_customer_care_assignment_scope_hardening.sql`
 4. `supabase/migrations/20261205120000_customer_support_request_insert_guard.sql`
+5. `supabase/migrations/20261205130000_checkout_idempotency_and_price_snapshot.sql`
+6. `supabase/migrations/20261205140000_product_image_gallery.sql`
 
 The Customer Care scope migration expects the order-centric upgrade SQL to exist in the database. If it has not been applied, review and apply `supabase/sql/customer_care_order_centric_upgrade.sql` after its prerequisite Customer Care migrations and before migration 3.
 
 Do not assume that files in `supabase/migrations` are already live. The repository migration files and the actual Supabase schema must be reconciled before production deployment. Take a database backup first and apply one migration at a time.
+
+
+## Product image gallery
+
+The image gallery migration is additive. It creates `public.product_media` for additional JPG, PNG, and WebP images while retaining `products.image_url` as the primary image and legacy fallback. Existing product records and image URLs are not rewritten. The current seller upload flow limits each image to 5 MB and supports one primary image plus up to seven additional images. Gallery additions are restricted to listings pending moderation; adding gallery images to an already-approved listing requires a listing-content edit that returns the product to review. The editor can display and remove existing gallery entries.
+
+Do not enable video uploads until the live Supabase Storage bucket's allowed MIME types and maximum object size have been verified. The current gallery migration intentionally supports images only.
 
 ## Confirmed test-product cleanup
 

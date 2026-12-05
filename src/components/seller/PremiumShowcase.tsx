@@ -6,7 +6,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Crown, Sparkles } from "lucide-react";
 import { publicSupabase } from "@/lib/supabase-public";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
 type PremiumShowcaseProduct = {
@@ -18,16 +17,17 @@ type PremiumShowcaseProduct = {
   stock: number;
   seller_name: string | null;
   membership_expires_at: string;
+  customer_price?: number | null;
 };
 
-function money(value: number | string) {
+function money(value: number | string | null | undefined) {
   const amount = Number(value);
 
-  if (!Number.isFinite(amount) || amount < 0) {
+  if (value == null || !Number.isFinite(amount) || amount < 0) {
     return "Bei haijawekwa";
   }
 
-  return `TSh ${getCustomerPrice(amount).toLocaleString("en-US", {
+  return `TSh ${amount.toLocaleString("en-US", {
     maximumFractionDigits: 0,
   })}`;
 }
@@ -61,8 +61,27 @@ export default function PremiumShowcase() {
         throw error;
       }
 
+      const showcaseRows = (data ?? []) as PremiumShowcaseProduct[];
+      const pricingMap = new Map<number, number>();
+      if (showcaseRows.length > 0) {
+        const { data: priceRows, error: priceError } = await publicSupabase.rpc(
+          "get_selbu_product_customer_prices",
+          { p_product_ids: showcaseRows.map((product) => product.product_id) }
+        );
+        if (priceError) {
+          console.error("PREMIUM SHOWCASE CUSTOMER PRICE ERROR", priceError.message);
+        } else {
+          for (const row of priceRows ?? []) {
+            pricingMap.set(Number(row.product_id), Number(row.customer_price));
+          }
+        }
+      }
+
       if (requestId === requestIdRef.current) {
-        setProducts((data ?? []) as PremiumShowcaseProduct[]);
+        setProducts(showcaseRows.map((product) => ({
+          ...product,
+          customer_price: pricingMap.get(product.product_id) ?? null,
+        })));
         setLoadError(false);
       }
     } catch (error) {
@@ -341,7 +360,7 @@ export default function PremiumShowcase() {
                   </h3>
 
                   <p className="mt-3 text-base font-black text-[#f1ce7a]">
-                    {money(product.price)}
+                    {money(product.customer_price)}
                   </p>
 
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-[10px] text-white/60">

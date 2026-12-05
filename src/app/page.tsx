@@ -576,13 +576,13 @@ export default function Home() {
                 {sw ? "Ofa" : "Offers"}
               </a>
 
-              <a
+              <Link
                 href="/services"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="rounded-xl px-3 py-3 text-sm font-semibold text-[#292622] transition hover:bg-[#f2dfca] hover:text-[#e79508]"
               >
                 {sw ? "Huduma" : "Services"}
-              </a>
+              </Link>
 
               <a
                 href="/sell"
@@ -786,7 +786,7 @@ export default function Home() {
               </div>
             </a>
           ))}
-          <a
+          <Link
             href="/services"
             className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
           >
@@ -809,7 +809,7 @@ export default function Home() {
                 →
               </span>
             </div>
-          </a>
+          </Link>
         </div>
       </section>
 

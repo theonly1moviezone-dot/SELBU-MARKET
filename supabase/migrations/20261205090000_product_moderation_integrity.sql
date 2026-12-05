@@ -54,9 +54,9 @@ PARALLEL SAFE
 SET search_path = ''
 AS $function$
   SELECT
-    coalesce(p_text, '') ~* '[A-Z0-9._%+-]+[[:space:]]*(@|\\[at\\]|\\(at\\))[[:space:]]*[A-Z0-9.-]+[[:space:]]*(\\.|\\[dot\\]|\\(dot\\))[[:space:]]*[A-Z]{2,}'
-    OR coalesce(p_text, '') ~* '(https?://|www\\.|wa\\.me/|t\\.me/|instagram\\.com|facebook\\.com|tiktok\\.com|snapchat\\.com|x\\.com/)'
-    OR coalesce(p_text, '') ~* '(^|[^0-9])((\\+?255|00255)[[:space:].()/-]*[67][0-9][0-9]([[:space:].()/-]*[0-9]){6}|0[67][0-9][0-9]([[:space:].()/-]*[0-9]){6})([^0-9]|$)'
+    coalesce(p_text, '') ~* '[A-Z0-9._%+-]+[[:space:]]*(@|\[at\]|\(at\))[[:space:]]*[A-Z0-9.-]+[[:space:]]*(\.|\[dot\]|\(dot\))[[:space:]]*[A-Z]{2,}'
+    OR coalesce(p_text, '') ~* '(https?://|www\.|wa\.me/|t\.me/|instagram\.com|facebook\.com|tiktok\.com|snapchat\.com|x\.com/)'
+    OR coalesce(p_text, '') ~* '(^|[^0-9])((\+?255|00255)[[:space:].()/-]*[67][0-9][0-9]([[:space:].()/-]*[0-9]){6}|0[67][0-9][0-9]([[:space:].()/-]*[0-9]){6})([^0-9]|$)'
     OR coalesce(p_text, '') ~* '(@[A-Z0-9_.]{3,})'
     OR coalesce(p_text, '') ~* '(whats?app|wasap|telegram|dm me|inbox me|call me|text me|contact me|nipigie|wasiliana na mimi|namba yangu)'
     OR coalesce(p_text, '') ~* '(lipa moja kwa moja|tuma (pesa|hela) (kwenye|kwa)|mpesa (number|namba)|tigopesa (number|namba)|airtel money (number|namba)|halo pesa (number|namba))';

@@ -512,6 +512,13 @@ export default function NewProductPage() {
           </div>
 
           <div>
+            <label className="mb-2 block text-sm font-bold">Video ya bidhaa (hiari · video 1)</label>
+            <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(event) => handleVideoChange(event.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-[#e9e1d4] bg-white p-3 text-sm" />
+            <p className="mt-2 text-xs leading-5 text-[#8a8175]">MP4, WebM au MOV · hadi MB 20 kabla ya kuchakatwa · sekunde 30 au chini. SELBU itaondoa sauti na kubana video kiotomatiki. Video isiyo na captions au maandishi yaliyowekwa juu yake inapendekezwa.</p>
+            {productVideo && <p className="mt-2 text-sm font-semibold text-[#5f574d]">Video imechaguliwa: {productVideo.name}</p>}
+          </div>
+
+          <div>
             <label className="mb-2 block text-sm font-bold">Picha za ziada (hiari)</label>
             <input
               type="file"

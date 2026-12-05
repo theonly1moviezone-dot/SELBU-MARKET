@@ -8,6 +8,7 @@ DECLARE
   v_product public.products%ROWTYPE;
   v_fk record;
   v_has_reference boolean;
+  v_image_shared boolean;
 BEGIN
   SELECT * INTO v_product
   FROM public.products
@@ -17,6 +18,9 @@ BEGIN
     AND status = 'active'
     AND moderation_status = 'pending'
     AND is_active = true
+    AND price = 1800000
+    AND category = 'Electronics'
+    AND image_url = 'https://ecnpqfythyiynptxjjuz.supabase.co/storage/v1/object/public/product-images/images.jpg'
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -51,19 +55,31 @@ BEGIN
     END IF;
   END LOOP;
 
+  SELECT EXISTS (
+    SELECT 1 FROM public.products
+    WHERE id <> 1 AND image_url = v_product.image_url
+  ) INTO v_image_shared;
+
   DELETE FROM public.products
   WHERE id = 1
     AND name = 'iPhone 15 Pro'
     AND seller_id IS NULL
     AND status = 'active'
     AND moderation_status = 'pending'
-    AND is_active = true;
+    AND is_active = true
+    AND price = 1800000
+    AND category = 'Electronics'
+    AND image_url = 'https://ecnpqfythyiynptxjjuz.supabase.co/storage/v1/object/public/product-images/images.jpg';
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Safety stop: product row was not deleted. Transaction will roll back.';
   END IF;
 
-  RAISE NOTICE 'Database product row deleted. Check product-images/images.jpg references before deleting the Storage object through Supabase Storage API/UI.';
+  IF v_image_shared THEN
+    RAISE NOTICE 'Database product row deleted, but its image URL is shared by another product. Keep product-images/images.jpg.';
+  ELSE
+    RAISE NOTICE 'Database product row deleted. Its image URL is not referenced by another product; inspect the Storage object and remove it through Supabase Storage API/UI if it is the matching test file.';
+  END IF;
 END;
 $cleanup$;
 

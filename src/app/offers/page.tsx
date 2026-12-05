@@ -71,7 +71,14 @@ export default function OffersPage() {
           setError("Bei za ofa hazijaweza kuthibitishwa kutoka database.");
           setProducts(discountedProducts.map((product) => ({ ...product, customer_price: null, original_customer_price: null })));
         } else {
-          const pricingMap = new Map((priceRows ?? []).map((row) => [Number(row.product_id), row]));
+          const pricingRows = (priceRows ?? []) as {
+            product_id: number;
+            customer_price: number;
+            original_customer_price: number | null;
+          }[];
+          const pricingMap = new Map<number, (typeof pricingRows)[number]>(
+            pricingRows.map((row) => [Number(row.product_id), row])
+          );
           setProducts(discountedProducts.map((product) => {
             const pricing = pricingMap.get(product.id);
             return {

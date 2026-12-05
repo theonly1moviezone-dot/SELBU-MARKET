@@ -21,6 +21,7 @@ export type CartProduct = {
   image_url?: string | null;
   category?: string | null;
   stock?: number | null;
+  quantity_unit?: string;
   customer_price?: number;
   original_customer_price?: number | null;
   price_verified?: boolean;

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -26,7 +26,7 @@ export default function SellerServiceBookingsPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) { router.replace("/login"); return; }
     const { data, error: queryError } = await supabase.from("service_bookings")
@@ -35,9 +35,9 @@ export default function SellerServiceBookingsPage() {
     if (queryError) setError("Maombi ya booking hayajapakiwa. Hakikisha migration ya huduma imewekwa.");
     else setBookings((data ?? []) as Booking[]);
     setLoading(false);
-  }
+  }, [router]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function respond(bookingId: string, approve: boolean) {
     setBusyId(bookingId); setError(""); setMessage("");

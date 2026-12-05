@@ -18,6 +18,20 @@ type Product = {
   image_url: string | null;
 };
 
+function getOwnedProductImagePath(imageUrl: string, sellerId: string): string | null {
+  const marker = "/storage/v1/object/public/product-images/";
+  const markerIndex = imageUrl.indexOf(marker);
+  if (markerIndex < 0) return null;
+
+  try {
+    const rawPath = imageUrl.slice(markerIndex + marker.length).split("?")[0];
+    const path = decodeURIComponent(rawPath);
+    return path.startsWith(`${sellerId}/`) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function EditSellerProductPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -104,40 +118,72 @@ export default function EditSellerProductPage() {
     setSaving(true);
     try {
       let imageUrl = currentImage;
+      let uploadedImagePath: string | null = null;
+
       if (newImage) {
-        if (!newImage.type.startsWith("image/") || newImage.size > 5 * 1024 * 1024) {
+        if (!newImage.type.match(/^image\\/(jpeg|png|webp)$/) || newImage.size > 5 * 1024 * 1024) {
           throw new Error("Chagua picha ya JPG, PNG au WebP isiyozidi MB 5.");
         }
-        const extension = newImage.name.split(".").pop() || "jpg";
-        const imagePath = `${sellerId}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage.from("product-images").upload(imagePath, newImage, {
+
+        const extension = newImage.type === "image/jpeg" ? "jpg" : newImage.type.split("/")[1];
+        uploadedImagePath = `${sellerId}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from("product-images").upload(uploadedImagePath, newImage, {
           cacheControl: "3600",
           upsert: false,
           contentType: newImage.type,
         });
         if (uploadError) throw uploadError;
-        imageUrl = supabase.storage.from("product-images").getPublicUrl(imagePath).data.publicUrl;
+        imageUrl = supabase.storage.from("product-images").getPublicUrl(uploadedImagePath).data.publicUrl;
       }
 
-      const { error: updateError } = await supabase
-        .from("products")
-        .update({
-          name: name.trim(),
-          description: description.trim(),
-          price: numericPrice,
-          category,
-          stock: numericStock,
-          image_url: imageUrl,
-          is_active: false,
-          status: "pending",
-          moderation_status: "pending",
-          truthfulness_confirmed: true,
-          truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
-        })
-        .eq("id", productId)
-        .eq("seller_id", sellerId);
+      try {
+        const { data: updatedProduct, error: updateError } = await supabase
+          .from("products")
+          .update({
+            name: name.trim(),
+            description: description.trim(),
+            price: numericPrice,
+            category,
+            stock: numericStock,
+            image_url: imageUrl,
+            truthfulness_confirmed: true,
+            truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
+          })
+          .eq("id", productId)
+          .eq("seller_id", sellerId)
+          .select("id")
+          .maybeSingle();
 
-      if (updateError) throw updateError;
+        if (updateError) throw updateError;
+        if (!updatedProduct) {
+          throw new Error("Hakuna bidhaa iliyosasishwa. Huenda huna ruhusa ya kuihariri au bidhaa haipo tena.");
+        }
+      } catch (updateCause) {
+        if (uploadedImagePath) {
+          const { error: cleanupError } = await supabase.storage
+            .from("product-images")
+            .remove([uploadedImagePath]);
+          if (cleanupError) console.error("SELBU: failed to clean up newly uploaded product image", cleanupError.message);
+        }
+        throw updateCause;
+      }
+
+      // Only remove the old image after the database confirms the new URL.
+      // Never remove files outside this seller's own storage folder.
+      if (uploadedImagePath && currentImage) {
+        const oldImagePath = getOwnedProductImagePath(currentImage, sellerId);
+        if (oldImagePath && oldImagePath !== uploadedImagePath) {
+          const { error: cleanupError } = await supabase.storage
+            .from("product-images")
+            .remove([oldImagePath]);
+          if (cleanupError) {
+            console.warn("SELBU: product updated, but old image cleanup needs review", cleanupError.message);
+          }
+        }
+      }
+
+      setCurrentImage(imageUrl);
+      setNewImage(null);
       setMessage("Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.");
       window.setTimeout(() => router.push("/seller/products"), 1400);
     } catch (cause) {

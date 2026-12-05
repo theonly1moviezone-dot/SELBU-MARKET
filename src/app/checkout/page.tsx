@@ -289,7 +289,7 @@ export default function CheckoutPage() {
                   >
                     <span className="min-w-0 text-[#777168]">
                       {item.name} × {item.quantity}
-                      {item.original_price && item.original_price > item.price ? (
+                      {item.original_customer_price != null ? (
                         <span className="mt-1 block text-[11px] text-[#928779] line-through">{money((item.original_customer_price ?? 0) * item.quantity)}</span>
                       ) : null}
                     </span>

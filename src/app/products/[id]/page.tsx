@@ -17,6 +17,7 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number;
+  quantity_unit?: string;
   created_at: string;
 };
 
@@ -49,7 +50,7 @@ export default function ProductDetailsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("products")
-        .select("id, name, description, price, category, image_url, stock, created_at")
+        .select("id, name, description, price, category, image_url, stock, quantity_unit, created_at")
         .eq("id", productId)
         .eq("is_active", true)
         .eq("status", "active")
@@ -173,13 +174,13 @@ export default function ProductDetailsPage() {
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
             <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
               <p className="text-sm font-semibold">Upatikanaji</p>
-              <p className="mt-1 text-sm text-green-700">Inapatikana · Stock: {product.stock}</p>
+              <p className="mt-1 text-sm text-green-700">Inapatikana · Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}</p>
             </div>
             <div className="mt-6 flex-1">
               <h2 className="font-bold">Maelezo ya bidhaa</h2>
               <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#625b53]">{product.description || "Hakuna maelezo yaliyowekwa."}</p>
             </div>
-            <button type="button" onClick={() => { if (!pricing) return; addItem({ id: product.id, name: product.name, price: pricing.effective_seller_price, original_price: offer?.original_price, customer_price: pricing.customer_price, original_customer_price: pricing.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAdded(true); }} disabled={!pricing} className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e79508] px-6 py-4 font-black text-white hover:bg-[#cf8100]">
+            <button type="button" onClick={() => { if (!pricing) return; addItem({ id: product.id, name: product.name, price: pricing.effective_seller_price, original_price: offer?.original_price, customer_price: pricing.customer_price, original_customer_price: pricing.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); setAdded(true); }} disabled={!pricing} className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e79508] px-6 py-4 font-black text-white hover:bg-[#cf8100]">
               <ShoppingCart size={18} /> {added ? "Imeongezwa kwenye kikapu" : "Ongeza kwenye kikapu"}
             </button>
             <Link href="/cart" className="mt-3 text-center text-sm font-semibold text-[#8a8175] hover:text-[#a66a00]">Nenda kwenye kikapu</Link>

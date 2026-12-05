@@ -121,7 +121,7 @@ export default function EditSellerProductPage() {
       let uploadedImagePath: string | null = null;
 
       if (newImage) {
-        if (!newImage.type.match(/^image\\/(jpeg|png|webp)$/) || newImage.size > 5 * 1024 * 1024) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(newImage.type) || newImage.size > 5 * 1024 * 1024) {
           throw new Error("Chagua picha ya JPG, PNG au WebP isiyozidi MB 5.");
         }
 

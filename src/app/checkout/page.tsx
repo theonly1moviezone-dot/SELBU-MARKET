@@ -21,7 +21,7 @@ const money = (amount: number) =>
 
 export default function CheckoutPage() {
   const { user, loading } = useAuth();
-  const { items, itemCount, subtotal, clearCart } = useCart();
+  const { items, itemCount, subtotal, clearCart, pricingStatus } = useCart();
   const router = useRouter();
 
   const [phone, setPhone] = useState("");
@@ -70,6 +70,11 @@ export default function CheckoutPage() {
 
     if (!user) {
       router.replace("/login");
+      return;
+    }
+
+    if (pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)) {
+      setMessage("Bei za bidhaa bado hazijathibitishwa. Subiri kidogo kisha jaribu tena.");
       return;
     }
 
@@ -251,12 +256,16 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)}
               className="w-full rounded-xl bg-[#e79508] px-5 py-4 font-black text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? "Inahifadhi oda..."
-                : "Thibitisha na hifadhi oda"}
+                : pricingStatus === "loading"
+                  ? "Inathibitisha bei..."
+                  : pricingStatus === "error" || items.some((item) => item.price_verified !== true)
+                    ? "Bei haijathibitishwa"
+                    : "Thibitisha na hifadhi oda"}
             </button>
 
             <p className="text-xs leading-5 text-[#999187]">
@@ -272,7 +281,7 @@ export default function CheckoutPage() {
 
             <div className="mt-5 space-y-4">
               {items.map((item) => {
-                const customerPrice = getCustomerPrice(item.price);
+                const customerPrice = item.customer_price ?? getCustomerPrice(item.price);
 
                 return (
                   <div
@@ -282,12 +291,12 @@ export default function CheckoutPage() {
                     <span className="min-w-0 text-[#777168]">
                       {item.name} × {item.quantity}
                       {item.original_price && item.original_price > item.price ? (
-                        <span className="mt-1 block text-[11px] text-[#928779] line-through">{money(getCustomerPrice(item.original_price) * item.quantity)}</span>
+                        <span className="mt-1 block text-[11px] text-[#928779] line-through">{money((item.original_customer_price ?? getCustomerPrice(item.original_price)) * item.quantity)}</span>
                       ) : null}
                     </span>
 
                     <span className={`shrink-0 font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#292622]"}`}>
-                      {money(customerPrice * item.quantity)}
+                      {item.price_verified ? money(customerPrice * item.quantity) : "Bei haijathibitishwa"}
                     </span>
                   </div>
                 );
@@ -304,6 +313,7 @@ export default function CheckoutPage() {
               <span>{money(subtotal)}</span>
             </div>
 
+            {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">Bei na stock vinathibitishwa upya kutoka database. Hutaweza kuendelea hadi uthibitisho ukamilike.</p> : null}
             <p className="mt-4 text-xs leading-5 text-[#999187]">
               Hii ni jumla ya bei za bidhaa kwa mnunuzi.
               Bei halisi na stock vitathibitishwa tena kutoka database

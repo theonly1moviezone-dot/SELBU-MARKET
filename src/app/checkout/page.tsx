@@ -85,17 +85,56 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
+      // Reuse the same key after a timeout/network retry for the same
+      // cart and delivery details. This prevents duplicate orders if the
+      // database committed but the browser did not receive the response.
+      const checkoutFingerprint = JSON.stringify({
+        items: items
+          .map((item) => ({ product_id: item.id, quantity: item.quantity }))
+          .sort((a, b) => a.product_id - b.product_id),
+        phone: phone.trim(),
+        address: address.trim(),
+      });
+      const storageKey = `selbu-checkout-attempt:${user.id}`;
+      let checkoutKey: string;
+
+      try {
+        const stored = sessionStorage.getItem(storageKey);
+        const parsed = stored ? JSON.parse(stored) as {
+          fingerprint?: string;
+          key?: string;
+        } : null;
+
+        if (
+          parsed?.fingerprint === checkoutFingerprint &&
+          typeof parsed.key === "string" &&
+          parsed.key.length > 10
+        ) {
+          checkoutKey = parsed.key;
+        } else {
+          checkoutKey = crypto.randomUUID();
+          sessionStorage.setItem(
+            storageKey,
+            JSON.stringify({ fingerprint: checkoutFingerprint, key: checkoutKey })
+          );
+        }
+      } catch {
+        throw new Error(
+          "Imeshindikana kuandaa checkout salama kwenye browser hii. Tafadhali ruhusu session storage kisha jaribu tena."
+        );
+      }
+
       const { data, error } = await supabase.rpc(
         "create_marketplace_order",
         {
-          // Tunatuma product_id na quantity pekee.
-          // Backend ndiyo inayohesabu bei na commission.
+          // Server ndiyo inayothibitisha bidhaa, bei, commission na stock.
           p_items: items.map((item) => ({
             product_id: item.id,
             quantity: item.quantity,
           })),
           p_delivery_phone: phone.trim(),
           p_delivery_address: address.trim(),
+          p_checkout_idempotency_key: checkoutKey,
         }
       );
 
@@ -107,6 +146,9 @@ export default function CheckoutPage() {
         throw new Error("Oda haikuhifadhiwa. Tafadhali jaribu tena.");
       }
 
+      // The order is safely persisted (or this was an idempotent replay).
+      // Remove the attempt key only after receiving the successful RPC result.
+      sessionStorage.removeItem(`selbu-checkout-attempt:${user.id}`);
       clearCart();
 
       router.push(

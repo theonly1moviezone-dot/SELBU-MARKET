@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { getCustomerPrice, useCart } from "@/components/cart/CartProvider";
+import { useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
@@ -19,14 +19,17 @@ type Product = {
   image_url: string | null;
   stock: number;
   created_at: string;
-  offer_price?: number;
-  original_price?: number;
+  offer_price?: number | null;
+  original_price?: number | null;
+  customer_price: number;
+  original_customer_price?: number | null;
+  total_count: number;
 };
 
 const PAGE_SIZE = 24;
 
 function money(price: number) {
-  return `TSh ${getCustomerPrice(Number(price)).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
+  return `TSh ${Number(price).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 }
 
 export default function ShopPage() {
@@ -64,59 +67,21 @@ function ShopContent() {
 
     try {
       const start = reset ? 0 : offset;
-      let query = supabase
-        .from("products")
-        .select("id, name, description, price, category, image_url, stock, created_at", { count: "exact" })
-        .eq("is_active", true)
-        .eq("status", "active")
-        .eq("moderation_status", "approved")
-        .gt("stock", 0);
-
-      if (category) query = query.eq("category", category);
-      if (minPrice.trim()) {
-        const value = Number(minPrice);
-        if (Number.isFinite(value) && value >= 0) query = query.gte("price", value);
-      }
-      if (maxPrice.trim()) {
-        const value = Number(maxPrice);
-        if (Number.isFinite(value) && value >= 0) query = query.lte("price", value);
-      }
-
-      const term = appliedSearch.trim().replace(/[,%()]/g, " ").replace(/\s+/g, " ").slice(0, 80);
-      if (term) query = query.or(`name.ilike.%${term}%,description.ilike.%${term}%,category.ilike.%${term}%`);
-
-      if (sort === "price_asc") query = query.order("price", { ascending: true });
-      else if (sort === "price_desc") query = query.order("price", { ascending: false });
-      else query = query.order("created_at", { ascending: false });
-
-      const { data, error: queryError, count } = await query.range(start, start + PAGE_SIZE - 1);
+      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products", {
+        p_category: category || null,
+        p_search: appliedSearch.trim() || null,
+        p_min_customer_price: minPrice.trim() ? Number(minPrice) : null,
+        p_max_customer_price: maxPrice.trim() ? Number(maxPrice) : null,
+        p_sort: sort,
+        p_offset: start,
+        p_limit: PAGE_SIZE,
+      });
       if (queryError) throw queryError;
 
-      const baseRows = (data ?? []) as Product[];
-      const productIds = baseRows.map((product) => product.id);
-      let rows = baseRows;
-      if (productIds.length > 0) {
-        const now = new Date().toISOString();
-        const { data: offerRows, error: offerError } = await supabase
-          .from("product_price_offers")
-          .select("product_id, original_price, offer_price")
-          .in("product_id", productIds)
-          .eq("is_active", true)
-          .lte("starts_at", now)
-          .or(`ends_at.is.null,ends_at.gt.${now}`);
-        if (!offerError && offerRows) {
-          const offerMap = new Map(offerRows.map((offer) => [Number(offer.product_id), offer]));
-          rows = baseRows.map((product) => {
-            const offer = offerMap.get(product.id);
-            return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price)
-              ? { ...product, original_price: Number(offer.original_price), offer_price: Number(offer.offer_price) }
-              : product;
-          });
-        } else if (offerError) {
-          console.error("SHOP PRODUCT OFFERS LOOKUP ERROR", offerError.message);
-        }
-      }
-      if (productIds.length > 0) {
+      const rows = (data ?? []) as Product[];
+      const count = Number(rows[0]?.total_count ?? 0);
+      const productIds = rows.map((product) => product.id);
+            if (productIds.length > 0) {
         const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
         if (!premiumResult.error) {
           const eligibleIds = ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id);
@@ -125,7 +90,7 @@ function ShopContent() {
       }
       setProducts((current) => reset ? rows : [...current, ...rows.filter((item) => !current.some((existing) => existing.id === item.id))]);
       setOffset(start + rows.length);
-      setHasMore(count !== null && start + rows.length < count);
+      setHasMore(start + rows.length < count);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia bidhaa.");
       if (reset) setProducts([]);
@@ -177,10 +142,10 @@ function ShopContent() {
           </form>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-xs font-semibold text-[#746b61]">Bei kuanzia (TSh, kabla ya commission)
+            <label className="text-xs font-semibold text-[#746b61]">Bei kuanzia (TSh, pamoja na commission)
               <input type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="Mf. 10000" className="mt-2 h-11 w-full rounded-xl border border-[#e9e1d4] px-3 text-sm text-[#292622]" />
             </label>
-            <label className="text-xs font-semibold text-[#746b61]">Bei hadi (TSh, kabla ya commission)
+            <label className="text-xs font-semibold text-[#746b61]">Bei hadi (TSh, pamoja na commission)
               <input type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="Mf. 500000" className="mt-2 h-11 w-full rounded-xl border border-[#e9e1d4] px-3 text-sm text-[#292622]" />
             </label>
             <label className="text-xs font-semibold text-[#746b61] sm:col-span-2">Panga bidhaa
@@ -228,7 +193,7 @@ function ShopContent() {
                     <div className="p-3 pb-2 sm:p-4 sm:pb-2">
                       <p className="text-[10px] font-bold uppercase tracking-wide text-[#9a6b20]">{product.category}</p>
                       <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-bold">{product.name}</h3>
-                      {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.offer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.price)}</p>}
+                      {product.offer_price ? <div className="mt-2"><span className="mr-2 rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">PUNGUZO</span><p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(product.original_customer_price ?? product.price)}</p><p className="text-base font-black text-[#d17a00]">{money(product.customer_price)}</p></div> : <p className="mt-2 text-sm font-black">{money(product.customer_price)}</p>}
                       <p className="mt-1 text-[11px] text-[#8a8175]">Stock: {product.stock}</p>
                     </div>
                   </Link>

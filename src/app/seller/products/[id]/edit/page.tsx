@@ -49,6 +49,8 @@ export default function EditSellerProductPage() {
   const [newImage, setNewImage] = useState<File | null>(null);
   const [gallery, setGallery] = useState<{ id: string; media_url: string }[]>([]);
   const [additionalImages, setAdditionalImages] = useState<File[]>([]);
+  const [productVideo, setProductVideo] = useState<File | null>(null);
+  const [existingVideo, setExistingVideo] = useState<{ id: string; media_url: string } | null>(null);
   const [isPendingReview, setIsPendingReview] = useState(false);
   const [initialContent, setInitialContent] = useState({ name: "", description: "", price: "", category: "", image: "" });
   const [loading, setLoading] = useState(true);
@@ -91,14 +93,30 @@ export default function EditSellerProductPage() {
         setInitialContent({ name: item.name ?? "", description: item.description ?? "", price: String(item.price ?? ""), category: item.category ?? "", image: item.image_url ?? "" });
         setIsPendingReview(item.status === "pending" && item.moderation_status === "pending" && item.is_active === false);
         const { data: mediaRows } = await supabase.from("product_media")
-          .select("id, media_url").eq("product_id", item.id).order("sort_order", { ascending: true });
-        if (active) setGallery((mediaRows ?? []) as { id: string; media_url: string }[]);
+          .select("id, media_url, media_type").eq("product_id", item.id).order("sort_order", { ascending: true });
+        if (active) {
+          const rows = (mediaRows ?? []) as { id: string; media_url: string; media_type: string }[];
+          setGallery(rows.filter((row) => row.media_type === "image"));
+          const video = rows.find((row) => row.media_type === "video");
+          setExistingVideo(video ? { id: video.id, media_url: video.media_url } : null);
+        }
       }
       setLoading(false);
     }
     void loadProduct();
     return () => { active = false; };
   }, [productId, router]);
+
+  function handleVideoChange(file: File | null) {
+    if (!file) { setProductVideo(null); return; }
+    if (!["video/mp4", "video/webm", "video/quicktime"].includes(file.type) || file.size > 20 * 1024 * 1024) {
+      setError("Video lazima iwe MP4, WebM au MOV na isizidi MB 20.");
+      setProductVideo(null);
+      return;
+    }
+    setError("");
+    setProductVideo(file);
+  }
 
   function handleAdditionalImagesChange(files: FileList | null) {
     const selected = Array.from(files ?? []);
@@ -162,7 +180,7 @@ export default function EditSellerProductPage() {
       || numericPrice !== Number(initialContent.price)
       || category !== initialContent.category
       || Boolean(newImage);
-    if (additionalImages.length > 0 && !isPendingReview && !listingContentChanged) {
+    if ((additionalImages.length > 0 || productVideo) && !isPendingReview && !listingContentChanged) {
       setError("Ili kuongeza picha kwenye bidhaa iliyoidhinishwa, badilisha angalau taarifa moja ya bidhaa. Itarudi kwenye ukaguzi kabla ya kuonekana tena.");
       return;
     }
@@ -266,7 +284,21 @@ export default function EditSellerProductPage() {
       setCurrentImage(imageUrl);
       setNewImage(null);
       setAdditionalImages([]);
-      setMessage(`Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.${galleryWarning ? ` Hata hivyo, picha za ziada hazikuhifadhiwa: ${galleryWarning}` : ""}`);
+      if (productVideo) {
+        try {
+          const videoForm = new FormData();
+          videoForm.set("video", productVideo);
+          videoForm.set("productId", String(productId));
+          const videoResponse = await fetch("/api/seller/product-video", { method: "POST", body: videoForm });
+          const videoResult = await videoResponse.json() as { error?: string };
+          if (!videoResponse.ok) throw new Error(videoResult.error || "Video haikuweza kuhifadhiwa.");
+          setProductVideo(null);
+          setExistingVideo({ id: "uploaded", media_url: "" });
+        } catch (videoError) {
+          galleryWarning += videoError instanceof Error ? ` Video haikuhifadhiwa: ${videoError.message}` : " Video haikuhifadhiwa.";
+        }
+      }
+      setMessage(`Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.${galleryWarning ? ` Tahadhari: ${galleryWarning}` : ""}`);
       window.setTimeout(() => router.push("/seller/products"), 1400);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kuhifadhi mabadiliko.");
@@ -315,6 +347,15 @@ export default function EditSellerProductPage() {
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setNewImage(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm font-normal" />
               </label>
               <p className="mt-1 text-xs text-[#8a8175]">Picha kuu pamoja na picha za ziada zinaweza kuonekana kwenye ukurasa wa bidhaa.</p>
+              <div className="mt-5 rounded-xl border border-[#e9e1d4] p-4">
+                <p className="text-sm font-bold">Video ya bidhaa</p>
+                {existingVideo?.media_url ? <video src={existingVideo.media_url} controls muted playsInline preload="metadata" className="mt-3 max-h-64 w-full rounded-xl bg-black" /> : existingVideo ? <p className="mt-2 text-xs text-green-700">Video imeongezwa na itapatikana baada ya kuidhinishwa.</p> : <p className="mt-2 text-xs text-[#8a8175]">Hakuna video iliyowekwa.</p>}
+                {!existingVideo && <label className="mt-3 block text-sm font-semibold">Ongeza video (hiari)
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(event) => handleVideoChange(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm font-normal" />
+                </label>}
+                {productVideo && <p className="mt-2 text-xs text-[#746b61]">Imechaguliwa: {productVideo.name} · MB 20 max · sekunde 30 max · sauti itaondolewa.</p>}
+                {!isPendingReview && productVideo && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Badilisha taarifa ya bidhaa pia ili irudi kwenye ukaguzi kabla ya kuongeza video.</p>}
+              </div>
               <div className="mt-5">
                 <p className="text-sm font-bold">Picha za ziada zilizopo ({gallery.length})</p>
                 {gallery.length > 0 ? <div className="mt-3 flex flex-wrap gap-3">{gallery.map((item) => <div key={item.id} className="relative"><Image src={item.media_url} alt="Picha ya ziada ya bidhaa" width={104} height={104} unoptimized className="h-26 w-26 rounded-xl object-cover" /><button type="button" onClick={() => void removeGalleryImage(item)} className="mt-1 block w-full rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700">Ondoa</button></div>)}</div> : <p className="mt-2 text-xs text-[#8a8175]">Bado hakuna picha za ziada.</p>}

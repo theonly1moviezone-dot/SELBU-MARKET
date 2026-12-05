@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 
 type PendingProduct = {
   id: number;
@@ -12,6 +13,7 @@ type PendingProduct = {
   price: number;
   category: string | null;
   stock: number;
+  quantity_unit?: string;
   image_url: string | null;
   seller_id: string | null;
   created_at: string;
@@ -40,7 +42,7 @@ export default function AdminProductsPage() {
   const loadRows = useCallback(async () => {
     const { data, error: queryError } = await supabase
       .from("products")
-      .select("id, name, description, price, category, stock, image_url, seller_id, created_at, moderation_status, truthfulness_confirmed")
+      .select("id, name, description, price, category, stock, quantity_unit, image_url, seller_id, created_at, moderation_status, truthfulness_confirmed")
       .eq("status", "pending")
       .eq("is_active", false)
       .eq("moderation_status", "pending")
@@ -153,7 +155,7 @@ export default function AdminProductsPage() {
                         <p className="whitespace-pre-wrap text-sm leading-6">{product.description || "Hakuna maelezo."}</p>
                         <div className="mt-3 flex flex-wrap gap-4 text-sm">
                           <span><strong>Bei:</strong> {money(Number(product.price))}</span>
-                          <span><strong>Stock:</strong> {product.stock}</span>
+                          <span><strong>Stock:</strong> {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}</span>
                           <span><strong>Truthfulness:</strong> {product.truthfulness_confirmed ? "Confirmed" : "Missing"}</span>
                         </div>
                         <p className="mt-2 break-all text-xs text-[#827b72]">Seller ID: {product.seller_id ?? "Missing seller"}</p>

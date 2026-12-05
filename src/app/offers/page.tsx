@@ -141,7 +141,7 @@ export default function OffersPage() {
                     </div>
                   </Link>
                   <div className="px-3 pb-3 sm:px-4 sm:pb-4">
-                    <button type="button" disabled={product.stock < 1 || product.customer_price == null} onClick={() => { addItem({ id: product.id, name: product.name, price: offer, original_price: original, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedId(product.id); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#e79508] px-3 py-3 text-xs font-black text-white hover:bg-[#c97b00] disabled:opacity-50"><ShoppingCart size={15} /> {addedId === product.id ? "Imeongezwa ✓" : "Ongeza kikapuni"}</button>
+                    <button type="button" disabled={product.stock < 1 || product.customer_price == null} onClick={() => { addItem({ id: product.id, name: product.name, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedId(product.id); }} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#e79508] px-3 py-3 text-xs font-black text-white hover:bg-[#c97b00] disabled:opacity-50"><ShoppingCart size={15} /> {addedId === product.id ? "Imeongezwa ✓" : "Ongeza kikapuni"}</button>
                   </div>
                 </article>
               );

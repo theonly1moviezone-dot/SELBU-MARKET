@@ -6,6 +6,7 @@ import Image from "next/image";
 import {
   useCart,
 } from "@/components/cart/CartProvider";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 import {
   ShoppingBag,
   Trash2,
@@ -136,7 +137,7 @@ export default function CartPage() {
                         </button>
 
                         <span className="min-w-5 text-center text-sm font-bold">
-                          {item.quantity}
+                          {item.quantity} {item.quantity_unit && item.quantity_unit !== "piece" ? quantityUnitLabel(item.quantity_unit) : ""}
                         </span>
 
                         <button

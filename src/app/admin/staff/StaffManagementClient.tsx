@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RefreshCw, ShieldCheck, UserPlus, UserX } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -39,7 +39,7 @@ export default function StaffManagementClient() {
 
   useEffect(() => { void loadStaff(); }, [loadStaff]);
 
-  async function saveStaff(event: React.FormEvent<HTMLFormElement>) {
+  async function saveStaff(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     let permissionPayload: { actions: string[] } | null = null;

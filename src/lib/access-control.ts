@@ -1,10 +1,11 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export type AccessContext = {
-  user: NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof createSupabaseServerClient>>["auth"]["getUser"]>>["data"]["user"]>;
+  user: User;
   accountStatus: "active" | "suspended";
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
   sellerStatus: string | null;
@@ -77,7 +78,7 @@ export async function requireSignedInUser() {
   }
 
   if (!context) redirect("/login");
-  if (context.accountStatus === "suspended") redirect("/account/suspended");
+  if (context.accountStatus === "suspended") redirect("/account-suspended");
 
   return context;
 }
@@ -127,7 +128,7 @@ export async function getPostLoginDestination() {
   const context = await getAccessContext();
 
   if (!context) return "/login";
-  if (context.accountStatus === "suspended") return "/account/suspended";
+  if (context.accountStatus === "suspended") return "/account-suspended";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();

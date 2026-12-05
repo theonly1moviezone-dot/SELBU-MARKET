@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -37,6 +37,12 @@ export default function NewProductPage() {
   const [error, setError] = useState("");
   const [truthfulnessConfirmed, setTruthfulnessConfirmed] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (preview.startsWith("blob:")) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
   const numericPrice = Number(price) || 0;
   const commissionRate =
     numericPrice > 0 ? getCommissionRate(numericPrice) : 0;
@@ -53,7 +59,7 @@ export default function NewProductPage() {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setError("Tafadhali chagua picha pekee.");
       setImage(null);
       return;
@@ -120,7 +126,7 @@ export default function NewProductPage() {
       }
 
       const user = authData.user;
-      const extension = image.name.split(".").pop() || "jpg";
+      const extension = image.type === "image/jpeg" ? "jpg" : image.type.split("/")[1];
       const imagePath = `${user.id}/${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage

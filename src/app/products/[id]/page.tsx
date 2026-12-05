@@ -13,7 +13,6 @@ type Product = {
   id: number;
   name: string;
   description: string | null;
-  price: number;
   category: string | null;
   image_url: string | null;
   stock: number;
@@ -31,13 +30,11 @@ export default function ProductDetailsPage() {
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
   const [premiumSeller, setPremiumSeller] = useState(false);
-  const [offer, setOffer] = useState<{ original_price: number; offer_price: number } | null>(null);
   const [pricing, setPricing] = useState<{ customer_price: number; original_customer_price: number | null } | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      setOffer(null);
       setPricing(null);
       if (!Number.isSafeInteger(productId) || productId <= 0) {
         setError("Bidhaa haijapatikana.");
@@ -46,7 +43,7 @@ export default function ProductDetailsPage() {
       }
       const { data, error: queryError } = await supabase
         .from("products")
-        .select("id, name, description, price, category, image_url, stock, created_at")
+        .select("id, name, description, category, image_url, stock, created_at")
         .eq("id", productId)
         .eq("is_active", true)
         .eq("status", "active")
@@ -58,16 +55,8 @@ export default function ProductDetailsPage() {
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
       else {
         setProduct(data as Product);
-        const [pricingResult, offerResult, premiumResult] = await Promise.all([
+        const [pricingResult, premiumResult] = await Promise.all([
           supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
-          supabase
-            .from("product_price_offers")
-            .select("original_price, offer_price")
-            .eq("product_id", data.id)
-            .eq("is_active", true)
-            .lte("starts_at", new Date().toISOString())
-            .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
-            .maybeSingle(),
           supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
         ]);
 
@@ -81,15 +70,6 @@ export default function ProductDetailsPage() {
           setError("Bei ya sasa haijaweza kuthibitishwa. Tafadhali jaribu tena baadaye.");
         } else {
           setPricing(pricingRow);
-        }
-
-        if (!offerResult.error && offerResult.data
-          && Number(offerResult.data.original_price) === Number(data.price)
-          && Number(offerResult.data.offer_price) < Number(data.price)) {
-          setOffer({
-            original_price: Number(offerResult.data.original_price),
-            offer_price: Number(offerResult.data.offer_price),
-          });
         }
 
         if (!premiumResult.error) {
@@ -126,7 +106,7 @@ export default function ProductDetailsPage() {
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>{premiumSeller && <PremiumSellerBadge />}</div>
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>
-            {offer && pricing ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - offer.offer_price / offer.original_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(pricing.original_customer_price ?? product.price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(pricing.customer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{pricing ? money(pricing.customer_price) : "Bei haijathibitishwa"}</p>}
+            {pricing?.original_customer_price != null && pricing.original_customer_price > pricing.customer_price ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - pricing.customer_price / pricing.original_customer_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(pricing.original_customer_price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(pricing.customer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{pricing ? money(pricing.customer_price) : "Bei haijathibitishwa"}</p>}
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
             <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
               <p className="text-sm font-semibold">Upatikanaji</p>

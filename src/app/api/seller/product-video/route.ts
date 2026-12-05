@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
 const MAX_VIDEO_SECONDS = 30;
-const VIDEO_TRANSFORMATION = "ac_none,q_auto:eco,c_limit,w_720,h_720,vc_h264,f_mp4";
+const VIDEO_TRANSFORMATION = "ac_none,q_auto:eco,br_900k,c_limit,w_720,h_720,vc_h264,f_mp4";
 
 function cloudinarySignature(params: Record<string, string>, apiSecret: string) {
   const canonical = Object.keys(params)

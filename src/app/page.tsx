@@ -35,6 +35,7 @@ type Product = {
   category: string | null;
   image_url: string | null;
   stock: number | null;
+  quantity_unit?: string;
   is_active: boolean;
   status: string;
   moderation_status: string;

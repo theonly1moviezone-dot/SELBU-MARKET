@@ -7,7 +7,6 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/components/cart/CartProvider";
-import { getCustomerPrice } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 
 type Product = {
@@ -21,7 +20,7 @@ type Product = {
   created_at: string;
 };
 
-const money = (amount: number) => `TSh ${getCustomerPrice(amount).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
+const money = (amount: number) => `TSh ${Number(amount).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -33,11 +32,13 @@ export default function ProductDetailsPage() {
   const [added, setAdded] = useState(false);
   const [premiumSeller, setPremiumSeller] = useState(false);
   const [offer, setOffer] = useState<{ original_price: number; offer_price: number } | null>(null);
+  const [pricing, setPricing] = useState<{ effective_seller_price: number; customer_price: number; original_customer_price: number | null } | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
       setOffer(null);
+      setPricing(null);
       if (!Number.isSafeInteger(productId) || productId <= 0) {
         setError("Bidhaa haijapatikana.");
         setLoading(false);
@@ -56,16 +57,33 @@ export default function ProductDetailsPage() {
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
       else {
         setProduct(data as Product);
-        const now = new Date().toISOString();
-        const offerResult = await supabase
-          .from("product_price_offers")
-          .select("original_price, offer_price")
-          .eq("product_id", data.id)
-          .eq("is_active", true)
-          .lte("starts_at", now)
-          .or(`ends_at.is.null,ends_at.gt.${now}`)
-          .maybeSingle();
-        if (active && !offerResult.error && offerResult.data
+        const [pricingResult, offerResult, premiumResult] = await Promise.all([
+          supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
+          supabase
+            .from("product_price_offers")
+            .select("original_price, offer_price")
+            .eq("product_id", data.id)
+            .eq("is_active", true)
+            .lte("starts_at", new Date().toISOString())
+            .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
+            .maybeSingle(),
+          supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
+        ]);
+
+        const pricingRow = ((pricingResult.data ?? []) as {
+          product_id: number;
+          effective_seller_price: number;
+          customer_price: number;
+          original_customer_price: number | null;
+        }[]).find((row) => row.product_id === data.id);
+
+        if (pricingResult.error || !pricingRow) {
+          setError("Bei ya sasa haijaweza kuthibitishwa. Tafadhali jaribu tena baadaye.");
+        } else {
+          setPricing(pricingRow);
+        }
+
+        if (!offerResult.error && offerResult.data
           && Number(offerResult.data.original_price) === Number(data.price)
           && Number(offerResult.data.offer_price) < Number(data.price)) {
           setOffer({
@@ -73,8 +91,11 @@ export default function ProductDetailsPage() {
             offer_price: Number(offerResult.data.offer_price),
           });
         }
-        const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] });
-        if (active && !premiumResult.error) setPremiumSeller(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).some((row) => row.product_id === data.id && row.is_premium));
+
+        if (!premiumResult.error) {
+          setPremiumSeller(((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[])
+            .some((row) => row.product_id === data.id && row.is_premium));
+        }
       }
       setLoading(false);
     }
@@ -105,7 +126,7 @@ export default function ProductDetailsPage() {
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>{premiumSeller && <PremiumSellerBadge />}</div>
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>
-            {offer ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - offer.offer_price / offer.original_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(offer.original_price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(offer.offer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{money(Number(product.price))}</p>}
+            {offer && pricing ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - offer.offer_price / offer.original_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(pricing.original_customer_price ?? product.price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(pricing.customer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{pricing ? money(pricing.customer_price) : "Bei haijathibitishwa"}</p>}
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
             <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
               <p className="text-sm font-semibold">Upatikanaji</p>
@@ -115,7 +136,7 @@ export default function ProductDetailsPage() {
               <h2 className="font-bold">Maelezo ya bidhaa</h2>
               <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#625b53]">{product.description || "Hakuna maelezo yaliyowekwa."}</p>
             </div>
-            <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: offer?.offer_price ?? Number(product.price), original_price: offer?.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAdded(true); }} className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e79508] px-6 py-4 font-black text-white hover:bg-[#cf8100]">
+            <button type="button" onClick={() => { if (!pricing) return; addItem({ id: product.id, name: product.name, price: pricing.effective_seller_price, original_price: offer?.original_price, customer_price: pricing.customer_price, original_customer_price: pricing.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAdded(true); }} disabled={!pricing} className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-[#e79508] px-6 py-4 font-black text-white hover:bg-[#cf8100]">
               <ShoppingCart size={18} /> {added ? "Imeongezwa kwenye kikapu" : "Ongeza kwenye kikapu"}
             </button>
             <Link href="/cart" className="mt-3 text-center text-sm font-semibold text-[#8a8175] hover:text-[#a66a00]">Nenda kwenye kikapu</Link>

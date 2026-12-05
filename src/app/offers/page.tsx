@@ -77,7 +77,7 @@ export default function OffersPage() {
             original_customer_price: number | null;
           }[];
           const pricingMap = new Map<number, (typeof pricingRows)[number]>(
-            pricingRows.map((row) => [Number(row.product_id), row])
+            pricingRows.map((row) => [Number(row.product_id), row] as const)
           );
           setProducts(discountedProducts.map((product) => {
             const pricing = pricingMap.get(product.id);

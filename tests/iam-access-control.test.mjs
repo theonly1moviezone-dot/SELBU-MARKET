@@ -51,3 +51,10 @@ test("buyer GPS capture is explicit, one-time, and keeps manual address flow", a
   assert.match(page, /Angalia ramani/);
   assert.match(sql, /customer_addresses_gps_consent_check/);
 });
+
+test("dual-role accounts are offered a separate buyer or approved-seller mode choice", async () => {
+  const resolver = await read("../src/lib/access-control.ts");
+  const page = await read("../src/app/auth/choose-mode/page.tsx");
+  assert.match(resolver, /preferredMode === "both"\) return "\/auth\/choose-mode"/);
+  assert.match(page, /sellerStatus === "approved"/);
+});

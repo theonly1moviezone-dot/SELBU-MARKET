@@ -138,12 +138,11 @@ export async function getPostLoginDestination() {
       : "/customer-care/mfa-setup";
   }
 
-  const sellerApproved = context.sellerStatus === "approved";
-  const sellerRequested =
-    context.preferredMode === "seller" || context.preferredMode === "both";
-
-  if (sellerApproved && sellerRequested) return "/seller";
-  if (sellerRequested && context.sellerStatus !== "approved") {
+  if (context.preferredMode === "both") return "/auth/choose-mode";
+  if (context.preferredMode === "seller" && context.sellerStatus === "approved") {
+    return "/seller";
+  }
+  if (context.preferredMode === "seller" && context.sellerStatus !== null) {
     return "/sell?application=pending";
   }
 

@@ -44,6 +44,6 @@ test("expiry job is conditional on an already-installed pg_cron extension", asyn
 test("quantity labels cover the additional animal and plant units", async () => {
   const source = await readFile(quantityPath, "utf8");
   for (const [unit, label] of [["sack", "gunia"], ["bundle", "mafungu"], ["plant", "mmea"], ["animal", "mnyama"], ["other", "kipimo kingine"]]) {
-    assert.match(source, new RegExp(`${unit}: "\${label}"`));
+    assert.ok(source.includes(`${unit}: "${label}"`), `Missing ${unit} label`);
   }
 });

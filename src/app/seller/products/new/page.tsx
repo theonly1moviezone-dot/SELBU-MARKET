@@ -26,6 +26,7 @@ export default function NewProductPage() {
   const [category, setCategory] = useState("");
   const [stock, setStock] = useState("1");
   const [image, setImage] = useState<File | null>(null);
+  const [additionalImages, setAdditionalImages] = useState<File[]>([]);
   const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -97,6 +98,25 @@ export default function NewProductPage() {
   const commissionRate = commissionQuote?.commission_rate ?? 0;
   const commissionAmount = commissionQuote?.commission_amount ?? 0;
   const finalPrice = commissionQuote?.customer_price ?? 0;
+
+  function handleAdditionalImagesChange(files: FileList | null) {
+    const selected = Array.from(files ?? []);
+    if (selected.length > 7) {
+      setError("Unaweza kuweka hadi picha 7 za ziada (pamoja na picha kuu jumla 8).");
+      setAdditionalImages([]);
+      return;
+    }
+    const invalid = selected.find((file) =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024
+    );
+    if (invalid) {
+      setError("Picha za ziada lazima ziwe JPG, PNG au WebP na kila moja isizidi MB 5.");
+      setAdditionalImages([]);
+      return;
+    }
+    setError("");
+    setAdditionalImages(selected);
+  }
 
   function handleImageChange(file: File | null) {
     setImage(file);
@@ -195,7 +215,7 @@ export default function NewProductPage() {
         .from("product-images")
         .getPublicUrl(imagePath);
 
-      const { error: insertError } = await supabase
+      const { data: createdProduct, error: insertError } = await supabase
         .from("products")
         .insert({
           seller_id: user.id,
@@ -209,9 +229,11 @@ export default function NewProductPage() {
           status: "pending",
           truthfulness_confirmed: true,
           truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
-        });
+        })
+        .select("id")
+        .single();
 
-      if (insertError) {
+      if (insertError || !createdProduct) {
         await supabase.storage
           .from("product-images")
           .remove([imagePath]);
@@ -219,7 +241,42 @@ export default function NewProductPage() {
         throw new Error(`Bidhaa haikuhifadhiwa: ${insertError.message}`);
       }
 
-      setMessage("Bidhaa yako imetumwa kwa ajili ya ukaguzi!");
+      let galleryWarning = "";
+      if (additionalImages.length > 0) {
+        const uploaded: { path: string; media_url: string; sort_order: number }[] = [];
+        try {
+          for (const [index, file] of additionalImages.entries()) {
+            const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+            const path = `${user.id}/${createdProduct.id}/${crypto.randomUUID()}.${ext}`;
+            const { error: galleryUploadError } = await supabase.storage
+              .from("product-images")
+              .upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type });
+            if (galleryUploadError) throw galleryUploadError;
+            const publicUrl = supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+            uploaded.push({ path, media_url: publicUrl, sort_order: index + 1 });
+          }
+          const { error: galleryInsertError } = await supabase.from("product_media").insert(
+            uploaded.map((item) => ({
+              product_id: createdProduct.id,
+              seller_id: user.id,
+              media_type: "image",
+              media_url: item.media_url,
+              sort_order: item.sort_order,
+            }))
+          );
+          if (galleryInsertError) throw galleryInsertError;
+        } catch (galleryError) {
+          const paths = uploaded.map((item) => item.path);
+          if (paths.length) {
+            await supabase.storage.from("product-images").remove(paths);
+          }
+          galleryWarning = galleryError instanceof Error
+            ? ` Bidhaa imetumwa, lakini picha za ziada hazikuhifadhiwa: ${galleryError.message}`
+            : " Bidhaa imetumwa, lakini picha za ziada hazikuhifadhiwa.";
+        }
+      }
+
+      setMessage(`Bidhaa yako imetumwa kwa ajili ya ukaguzi!${galleryWarning}`);
       setName("");
       setDescription("");
       setPrice("");
@@ -227,6 +284,7 @@ export default function NewProductPage() {
       setStock("1");
       setTruthfulnessConfirmed(false);
       setImage(null);
+      setAdditionalImages([]);
       setPreview("");
 
       setTimeout(() => {
@@ -381,7 +439,7 @@ export default function NewProductPage() {
 
           <div>
             <label className="mb-2 block text-sm font-bold">
-              Picha ya bidhaa *
+              Picha kuu ya bidhaa *
             </label>
 
             <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#e9e1d4] bg-[#fffaf4] p-4 text-center hover:border-[#e79508]">
@@ -420,6 +478,21 @@ export default function NewProductPage() {
               <p className="mt-2 text-xs text-[#777168]">
                 Picha iliyochaguliwa: {image.name}
               </p>
+            )}
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-bold">Picha za ziada (hiari)</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(event) => handleAdditionalImagesChange(event.target.files)}
+              className="block w-full rounded-xl border border-[#e9e1d4] bg-white p-3 text-sm"
+            />
+            <p className="mt-2 text-xs text-[#8a8175]">Ongeza hadi picha 7 za ziada. JPG, PNG au WebP; kila picha isizidi MB 5. Picha kuu pamoja na hizi zitakuwa jumla ya picha 8.</p>
+            {additionalImages.length > 0 && (
+              <p className="mt-2 text-sm font-semibold text-[#5f574d]">{additionalImages.length} picha za ziada zimechaguliwa.</p>
             )}
           </div>
 

@@ -22,6 +22,7 @@ const categoryImages: Record<string, string> = {
   "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
   "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
   "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
+  "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
   "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
 
@@ -908,7 +909,7 @@ export default function Home() {
                         {product.offer_price ? <><span className="text-[10px] font-semibold text-[#928779] line-through">{formatPrice(product.original_customer_price ?? null)}</span><span className="rounded-full bg-red-600 px-2 py-1 text-[9px] font-black text-white">OFa</span><span className="text-[13px] font-black text-[#d17a00]">{formatPrice(product.customer_price ?? null)}</span></> : <span className="text-[12px] font-bold text-[#25221f]">{formatPrice(product.customer_price ?? null)}</span>}
                       </div>
                       <p className="mt-2 text-[10px] text-[#746b61]">
-                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0}
+                        {sw ? "Idadi iliyopo:" : "Available stock:"} {product.stock ?? 0} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}
                       </p>
                     </div>
                   </Link>
@@ -916,7 +917,7 @@ export default function Home() {
                     <button type="button" disabled={!product.stock || !product.customer_price || product.customer_price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
                     </button>
-                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">
                       {sw ? "Nunua sasa" : "Buy now"}
                     </button>
                   </div>

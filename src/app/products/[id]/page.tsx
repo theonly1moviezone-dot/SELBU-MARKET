@@ -8,6 +8,7 @@ import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
+import { quantityUnitLabel } from "@/lib/product-quantity";
 
 type Product = {
   id: number;
@@ -174,7 +175,7 @@ export default function ProductDetailsPage() {
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
             <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
               <p className="text-sm font-semibold">Upatikanaji</p>
-              <p className="mt-1 text-sm text-green-700">Inapatikana · Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? product.quantity_unit : ""}</p>
+              <p className="mt-1 text-sm text-green-700">Inapatikana · Stock: {product.stock} {product.quantity_unit && product.quantity_unit !== "piece" ? quantityUnitLabel(product.quantity_unit) : ""}</p>
             </div>
             <div className="mt-6 flex-1">
               <h2 className="font-bold">Maelezo ya bidhaa</h2>

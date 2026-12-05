@@ -121,7 +121,7 @@ export default function AdminProductsPage() {
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622] sm:px-8">
       <div className="mx-auto max-w-6xl">
-        <Link href="/" className="text-sm font-bold text-[#777168]">← SELBU MARKET</Link>
+        <Link href="/" className="text-sm font-bold text-[#777168]">← SELBU MARKET</Link> <Link href="/admin/services" className="ml-4 text-sm font-bold text-[#a66c09]">Service Moderation →</Link>
         <header className="my-7">
           <p className="text-xs font-black tracking-widest text-[#e79508]">ADMIN CENTER</p>
           <h1 className="mt-2 text-3xl font-black">Product Approval & Moderation</h1>

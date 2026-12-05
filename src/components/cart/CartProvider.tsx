@@ -274,7 +274,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       // Bei ya awali ya seller haibadilishwi kwenye cart.
       subtotal: items.reduce(
         (total, item) =>
-          total + (item.customer_price ?? getCustomerPrice(item.price)) * item.quantity,
+          total + (item.price_verified ? (item.customer_price ?? 0) : 0) * item.quantity,
         0
       ),
 

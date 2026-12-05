@@ -29,6 +29,18 @@ DROP POLICY IF EXISTS "Sellers read own product declarations" ON public.seller_p
 CREATE POLICY "Sellers read own product declarations"
   ON public.seller_product_truthfulness_declarations
   FOR SELECT TO authenticated USING (seller_id = (SELECT auth.uid()));
+CREATE OR REPLACE FUNCTION public.selbu_is_marketplace_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.marketplace_admins ma
+    WHERE ma.user_id = auth.uid()
+  );
+$function$;
 DROP POLICY IF EXISTS "Marketplace admins read product declarations" ON public.seller_product_truthfulness_declarations;
 CREATE POLICY "Marketplace admins read product declarations"
   ON public.seller_product_truthfulness_declarations
@@ -50,18 +62,6 @@ AS $function$
     OR coalesce(p_text, '') ~* '(lipa moja kwa moja|tuma (pesa|hela) (kwenye|kwa)|mpesa (number|namba)|tigopesa (number|namba)|airtel money (number|namba)|halo pesa (number|namba))';
 $function$;
 
-CREATE OR REPLACE FUNCTION public.selbu_is_marketplace_admin()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-  SELECT EXISTS (
-    SELECT 1 FROM public.marketplace_admins ma
-    WHERE ma.user_id = auth.uid()
-  );
-$function$;
 REVOKE ALL ON FUNCTION public.selbu_is_marketplace_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.selbu_is_marketplace_admin() TO authenticated;
 

@@ -15,6 +15,7 @@ type Product = {
   price: number;
   category: string;
   stock: number;
+  quantity_unit?: string;
   image_url: string | null;
   status?: string;
   moderation_status?: string;
@@ -45,6 +46,7 @@ export default function EditSellerProductPage() {
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [stock, setStock] = useState("1");
+  const [quantityUnit, setQuantityUnit] = useState("piece");
   const [currentImage, setCurrentImage] = useState("");
   const [newImage, setNewImage] = useState<File | null>(null);
   const [gallery, setGallery] = useState<{ id: string; media_url: string }[]>([]);
@@ -52,7 +54,7 @@ export default function EditSellerProductPage() {
   const [productVideo, setProductVideo] = useState<File | null>(null);
   const [existingVideo, setExistingVideo] = useState<{ id: string; media_url: string } | null>(null);
   const [isPendingReview, setIsPendingReview] = useState(false);
-  const [initialContent, setInitialContent] = useState({ name: "", description: "", price: "", category: "", image: "" });
+  const [initialContent, setInitialContent] = useState({ name: "", description: "", price: "", category: "", image: "", quantityUnit: "piece" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +76,7 @@ export default function EditSellerProductPage() {
       }
       const { data, error: queryError } = await supabase
         .from("products")
-        .select("id, name, description, price, category, stock, image_url, status, moderation_status, is_active")
+        .select("id, name, description, price, category, stock, quantity_unit, image_url, status, moderation_status, is_active")
         .eq("id", productId)
         .eq("seller_id", auth.user.id)
         .maybeSingle();
@@ -89,8 +91,9 @@ export default function EditSellerProductPage() {
         setPrice(String(item.price ?? ""));
         setCategory(item.category ?? "");
         setStock(String(item.stock ?? 0));
+        setQuantityUnit(item.quantity_unit ?? "piece");
         setCurrentImage(item.image_url ?? "");
-        setInitialContent({ name: item.name ?? "", description: item.description ?? "", price: String(item.price ?? ""), category: item.category ?? "", image: item.image_url ?? "" });
+        setInitialContent({ name: item.name ?? "", description: item.description ?? "", price: String(item.price ?? ""), category: item.category ?? "", image: item.image_url ?? "", quantityUnit: item.quantity_unit ?? "piece" });
         setIsPendingReview(item.status === "pending" && item.moderation_status === "pending" && item.is_active === false);
         const { data: mediaRows } = await supabase.from("product_media")
           .select("id, media_url, media_type").eq("product_id", item.id).order("sort_order", { ascending: true });
@@ -200,6 +203,7 @@ export default function EditSellerProductPage() {
       || description.trim() !== initialContent.description
       || numericPrice !== Number(initialContent.price)
       || category !== initialContent.category
+      || quantityUnit !== initialContent.quantityUnit
       || Boolean(newImage);
     if ((additionalImages.length > 0 || productVideo) && !isPendingReview && !listingContentChanged) {
       setError("Ili kuongeza picha kwenye bidhaa iliyoidhinishwa, badilisha angalau taarifa moja ya bidhaa. Itarudi kwenye ukaguzi kabla ya kuonekana tena.");
@@ -235,6 +239,7 @@ export default function EditSellerProductPage() {
             price: numericPrice,
             category,
             stock: numericStock,
+            quantity_unit: quantityUnit,
             image_url: imageUrl,
             truthfulness_confirmed: true,
             truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
@@ -287,7 +292,7 @@ export default function EditSellerProductPage() {
       }
 
       setIsPendingReview(true);
-      setInitialContent({ name: name.trim(), description: description.trim(), price: String(numericPrice), category, image: imageUrl });
+      setInitialContent({ name: name.trim(), description: description.trim(), price: String(numericPrice), category, image: imageUrl, quantityUnit });
       // Only remove the old image after the database confirms the new URL.
       // Never remove files outside this seller's own storage folder.
       if (uploadedImagePath && currentImage) {
@@ -355,12 +360,19 @@ export default function EditSellerProductPage() {
               </label>
             </div>
             <label className="block text-sm font-bold">Category
-              <select value={category} onChange={(e) => setCategory(e.target.value)} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 font-normal">
+              <select value={category} onChange={(e) => { setCategory(e.target.value); if (e.target.value !== "Animals & Plants") setQuantityUnit("piece"); }} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 font-normal">
                 <option value="">Chagua category</option>
                 {PRODUCT_CATEGORIES.map((item) => <option key={item.value} value={item.value}>{item.swahili}</option>)}
                 {category && !PRODUCT_CATEGORIES.some((item) => item.value === category) && <option value={category}>{category}</option>}
               </select>
             </label>
+            {category === "Animals & Plants" && (
+              <label className="block rounded-xl border border-[#e9e1d4] bg-[#fffaf4] p-4 text-sm font-bold">Kipimo cha stock / bidhaa *
+                <select value={quantityUnit} onChange={(e) => setQuantityUnit(e.target.value)} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] bg-white px-4 py-3 font-normal">
+                  <option value="piece">Idadi (mnyama / bidhaa moja)</option><option value="pair">Jozi</option><option value="dozen">Dazeni</option><option value="kg">Kilo (kg)</option><option value="gram">Gramu (g)</option><option value="litre">Lita (L)</option><option value="bag">Mfuko</option><option value="crate">Kreti</option><option value="bunch">Fungu</option><option value="seedling">Mche</option><option value="tree">Mti</option><option value="ton">Tani</option>
+                </select>
+              </label>
+            )}
             <div>
               <p className="text-sm font-bold">Picha ya sasa</p>
               {currentImage ? <Image src={currentImage} alt="Picha ya bidhaa" width={144} height={144} unoptimized className="mt-2 h-36 w-36 rounded-xl object-cover" /> : <p className="mt-2 text-sm text-[#8a8175]">Hakuna picha</p>}

@@ -29,6 +29,7 @@ export default function CartPage() {
     subtotal,
     removeItem,
     updateQuantity,
+    pricingStatus,
   } = useCart();
 
   return (
@@ -77,6 +78,7 @@ export default function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
             <section className="space-y-4">
+              {pricingStatus !== "ready" || items.some((item) => item.price_verified !== true) ? <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">SELBU inathibitisha bei na upatikanaji wa bidhaa kutoka database. Checkout itafunguliwa baada ya uthibitisho.</p> : null}
               {items.map((item) => {
                 const customerPrice = item.customer_price ?? getCustomerPrice(item.price);
                 const originalCustomerPrice = item.original_customer_price ?? (item.original_price ? getCustomerPrice(item.original_price) : null);
@@ -113,11 +115,11 @@ export default function CartPage() {
                         <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? getCustomerPrice(item.original_price))}</p>
                       ) : null}
                       <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
-                        {money(customerPrice)} kwa bidhaa
+                        {item.price_verified ? `${money(customerPrice)} kwa bidhaa` : "Bei haijathibitishwa"}
                       </p>
 
                       <p className="mt-2 font-black text-[#e79508]">
-                        {money(lineTotal)}
+                        {item.price_verified ? money(lineTotal) : "—"}
                       </p>
                     </div>
 
@@ -189,7 +191,8 @@ export default function CartPage() {
 
               <Link
                 href="/checkout"
-                className="mt-7 flex w-full justify-center rounded-xl bg-[#e79508] px-5 py-4 font-black text-white hover:bg-[#cf8100]"
+                aria-disabled={pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)}
+                className={`mt-7 flex w-full justify-center rounded-xl bg-[#e79508] px-5 py-4 font-black text-white hover:bg-[#cf8100] ${(pricingStatus !== "ready" || items.some((item) => item.price_verified !== true)) ? "pointer-events-none opacity-50" : ""}`}
               >
                 Endelea kulipia
               </Link>

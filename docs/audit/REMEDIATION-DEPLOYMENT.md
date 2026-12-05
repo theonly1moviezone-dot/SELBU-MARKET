@@ -16,6 +16,7 @@ Review and apply the new migrations in timestamp order after confirming that the
 4. `supabase/migrations/20261205120000_customer_support_request_insert_guard.sql`
 5. `supabase/migrations/20261205130000_checkout_idempotency_and_price_snapshot.sql`
 6. `supabase/migrations/20261205140000_product_image_gallery.sql`
+7. `supabase/migrations/20261205150000_product_video_cloudinary.sql`
 
 The Customer Care scope migration expects the order-centric upgrade SQL to exist in the database. If it has not been applied, review and apply `supabase/sql/customer_care_order_centric_upgrade.sql` after its prerequisite Customer Care migrations and before migration 3.
 
@@ -26,7 +27,7 @@ Do not assume that files in `supabase/migrations` are already live. The reposito
 
 The image gallery migration is additive. It creates `public.product_media` for additional JPG, PNG, and WebP images while retaining `products.image_url` as the primary image and legacy fallback. Existing product records and image URLs are not rewritten. The current seller upload flow limits each image to 5 MB and supports one primary image plus up to seven additional images. Gallery additions are restricted to listings pending moderation; adding gallery images to an already-approved listing requires a listing-content edit that returns the product to review. The editor can display and remove existing gallery entries.
 
-Do not enable video uploads until the live Supabase Storage bucket's allowed MIME types and maximum object size have been verified. The current gallery migration intentionally supports images only.
+The gallery table is extended by the following video migration to support one optional video per product. Video files are not stored in Supabase Storage; they are processed and stored by Cloudinary, while the `product_media` row remains in Supabase.
 
 ## Confirmed test-product cleanup
 
@@ -67,7 +68,19 @@ A green CI run proves these repository checks passed. It does not prove that Sup
 
 No real payment provider has been activated in this branch. A production payment adapter and verified webhook/refund/payout execution require the selected provider's current API documentation, merchant account approval, callback/signature requirements, and secrets configured in the deployment environment. Do not mark orders paid or transfer/refund money without server-side provider verification.
 
-Product video upload also requires confirmation of the live `product-images` bucket's file-size limit and allowed MIME types before changing Storage policy/configuration.
+### Cloudinary product video setup
+
+Create a Cloudinary account and add these server-only environment variables to the deployment environment (and local `.env.local` for development):
+
+```env
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+```
+
+Never add the API secret to a `NEXT_PUBLIC_` variable or commit real credentials. The seller video endpoint uses the signed Cloudinary upload API and only accepts an authenticated, approved seller uploading to their own pending product. It accepts MP4, WebM, or MOV up to 20 MB before processing and rejects videos longer than 30 seconds. The incoming transformation removes the audio track (`ac_none`), limits the frame to 720 × 720 while preserving aspect ratio, converts to H.264 MP4, and applies automatic eco quality. The app renders the processed asset with muted playback as an additional safeguard. SELBU does not add captions, subtitles, stickers, or watermarks. Text already embedded in a seller's source video cannot reliably be removed automatically; sellers should upload clean footage.
+
+Cloudinary free-plan usage is quota-limited (the published plan currently lists 25 monthly credits); monitor usage in the Cloudinary console before production traffic. See the [Cloudinary upload documentation](https://cloudinary.com/documentation/node_image_and_video_upload), [audio transformations](https://cloudinary.com/documentation/audio_transformations), and [video optimization guidance](https://cloudinary.com/documentation/video_optimization).
 
 ## Production acceptance still required
 

@@ -304,7 +304,8 @@ export async function POST(request: Request) {
           .in("id", productIds)
           .eq("is_active", true)
           .eq("status", "active")
-          .eq("moderation_status", "approved");
+          .eq("moderation_status", "approved")
+          .is("archived_at", null);
 
       if (cartError) {
         console.error("SELBU CART ERROR:", cartError);

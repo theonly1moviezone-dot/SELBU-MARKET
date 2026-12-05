@@ -64,7 +64,7 @@ function ShopContent() {
 
     try {
       const start = reset ? 0 : offset;
-      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products", {
+      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products_v2", {
         p_category: category || null,
         p_search: appliedSearch.trim() || null,
         p_min_customer_price: minPrice.trim() ? Number(minPrice) : null,

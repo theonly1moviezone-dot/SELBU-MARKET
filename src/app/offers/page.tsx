@@ -52,7 +52,8 @@ export default function OffersPage() {
         .eq("is_active", true)
         .eq("status", "active")
         .eq("moderation_status", "approved")
-        .gt("stock", 0);
+        .gt("stock", 0)
+        .is("archived_at", null);
       if (!active) return;
       if (productError) setError(productError.message);
       else {

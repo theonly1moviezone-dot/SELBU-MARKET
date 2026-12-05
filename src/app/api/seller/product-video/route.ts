@@ -60,6 +60,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Video inaweza kuongezwa tu kwenye bidhaa yako iliyo kwenye ukaguzi." }, { status: 403 });
     }
 
+    const { data: existingVideo, error: existingVideoError } = await supabase
+      .from("product_media")
+      .select("id")
+      .eq("product_id", productId)
+      .eq("media_type", "video")
+      .limit(1)
+      .maybeSingle();
+    if (existingVideoError) {
+      return NextResponse.json({ error: "Imeshindikana kuthibitisha video zilizopo." }, { status: 500 });
+    }
+    if (existingVideo) {
+      return NextResponse.json({ error: "Bidhaa hii tayari ina video moja. Ondoa video ya sasa kabla ya kuongeza nyingine." }, { status: 409 });
+    }
+
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     const apiKey = process.env.CLOUDINARY_API_KEY;
     const apiSecret = process.env.CLOUDINARY_API_SECRET;

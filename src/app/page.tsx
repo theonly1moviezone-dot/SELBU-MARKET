@@ -183,7 +183,7 @@ export default function Home() {
         const { data, error } = await publicSupabase
           .from("products")
           .select(
-            "id, name, description, price, category, image_url, stock, is_active, status, moderation_status, created_at"
+            "id, name, description, price, category, image_url, stock, quantity_unit, is_active, status, moderation_status, created_at"
           )
           .eq("is_active", true)
           .eq("status", "active")
@@ -913,7 +913,7 @@ export default function Home() {
                     </div>
                   </Link>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button type="button" disabled={!product.stock || !product.customer_price || product.customer_price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={!product.stock || !product.customer_price || product.customer_price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price ?? undefined, original_customer_price: product.original_customer_price ?? null, image_url: product.image_url, category: product.category, stock: product.stock, quantity_unit: product.quantity_unit }); setAddedHomeProductId(product.id); }} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[10px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedHomeProductId === product.id ? (sw ? "Imeongezwa ✓" : "Added ✓") : (sw ? "＋ Kikapuni" : "＋ Add to cart")}
                     </button>
                     <button type="button" disabled={!product.stock || !product.price || product.price <= 0} onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

@@ -177,7 +177,7 @@ export default function CartPage() {
 
               <div className="mt-6 flex justify-between text-sm text-[#777168]">
                 <span>Bidhaa ({itemCount})</span>
-                <span>{money(subtotal)}</span>
+                <span>{pricingStatus === "ready" && items.every((item) => item.price_verified === true) ? money(subtotal) : "Inathibitisha bei..." }</span>
               </div>
 
               <div className="mt-4 flex justify-between border-t border-[#e9e1d4] pt-4 font-black text-[#292622]">

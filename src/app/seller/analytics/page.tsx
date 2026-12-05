@@ -24,7 +24,7 @@ export default function SellerAnalyticsPage() {
         if (!user) { router.replace("/login"); return; }
         const [orders, productResult] = await Promise.all([
           fetchSellerOrderItems(),
-          supabase.from("products").select("id, name, stock, is_active, status, moderation_status").eq("seller_id", user.id),
+          supabase.rpc("seller_list_own_products_v1"),
         ]);
         if (productResult.error) throw productResult.error;
         if (active) { setItems(orders); setProducts((productResult.data ?? []) as ProductRow[]); }

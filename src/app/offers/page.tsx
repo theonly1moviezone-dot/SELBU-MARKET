@@ -7,11 +7,9 @@ import { ArrowLeft, BadgePercent, LoaderCircle, ShoppingCart, Tag } from "lucide
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/components/cart/CartProvider";
 
-type Offer = { id: string; product_id: number; original_price: number; offer_price: number; starts_at: string; ends_at: string | null };
-type Product = { id: number; name: string; description: string | null; price: number; originalPrice?: number; category: string | null; image_url: string | null; stock: number; customer_price?: number | null; original_customer_price?: number | null };
+type Product = { id: number; name: string; description: string | null; category: string | null; image_url: string | null; stock: number; customer_price: number; original_customer_price: number };
 
 const money = (value: number | null | undefined) => value == null ? "Bei haijathibitishwa" : `TSh ${Number(value).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
-const discountPercent = (original: number, offer: number) => Math.max(0, Math.round((1 - offer / original) * 100));
 
 export default function OffersPage() {
   const { addItem } = useCart();
@@ -25,69 +23,18 @@ export default function OffersPage() {
     async function load() {
       setLoading(true);
       setError("");
-      const now = new Date().toISOString();
-      const { data: offerRows, error: offerError } = await supabase
-        .from("product_price_offers")
-        .select("id, product_id, original_price, offer_price, starts_at, ends_at")
-        .eq("is_active", true)
-        .lte("starts_at", now)
-        .or(`ends_at.is.null,ends_at.gt.${now}`)
-        .order("created_at", { ascending: false });
+      const { data, error: queryError } = await supabase.rpc("get_selbu_active_product_offers_v1");
       if (!active) return;
-      if (offerError) {
-        setError(offerError.message);
-        setLoading(false);
-        return;
-      }
-      const offers = (offerRows ?? []) as Offer[];
-      if (!offers.length) {
+      if (queryError) {
+        setError("Orodha ya ofa haijaweza kupatikana. Tafadhali jaribu tena.");
         setProducts([]);
-        setLoading(false);
-        return;
-      }
-      const { data: productRows, error: productError } = await supabase
-        .from("products")
-        .select("id, name, description, price, category, image_url, stock")
-        .in("id", offers.map((offer) => offer.product_id))
-        .eq("is_active", true)
-        .eq("status", "active")
-        .eq("moderation_status", "approved")
-        .gt("stock", 0)
-        .is("archived_at", null);
-      if (!active) return;
-      if (productError) setError(productError.message);
-      else {
-        const offerMap = new Map(offers.map((offer) => [offer.product_id, offer]));
-        const discountedProducts = ((productRows ?? []) as Product[]).filter((product) => {
-          const offer = offerMap.get(product.id);
-          return offer && Number(offer.original_price) === Number(product.price) && Number(offer.offer_price) < Number(product.price);
-        }).map((product) => ({ ...product, price: Number(offerMap.get(product.id)!.offer_price), originalPrice: Number(offerMap.get(product.id)!.original_price) }));
-
-        const { data: priceRows, error: priceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
-          { p_product_ids: discountedProducts.map((product) => product.id) }
-        );
-        if (priceError) {
-          setError("Bei za ofa hazijaweza kuthibitishwa kutoka database.");
-          setProducts(discountedProducts.map((product) => ({ ...product, customer_price: null, original_customer_price: null })));
-        } else {
-          const pricingRows = (priceRows ?? []) as {
-            product_id: number;
-            customer_price: number;
-            original_customer_price: number | null;
-          }[];
-          const pricingMap = new Map<number, (typeof pricingRows)[number]>(
-            pricingRows.map((row) => [Number(row.product_id), row] as const)
-          );
-          setProducts(discountedProducts.map((product) => {
-            const pricing = pricingMap.get(product.id);
-            return {
-              ...product,
-              customer_price: pricing ? Number(pricing.customer_price) : null,
-              original_customer_price: pricing?.original_customer_price == null ? null : Number(pricing.original_customer_price),
-            };
-          }));
-        }
+      } else {
+        const rows = (data ?? []) as Product[];
+        setProducts(rows.map((row) => ({
+          ...row,
+          customer_price: Number(row.customer_price),
+          original_customer_price: Number(row.original_customer_price),
+        })));
       }
       setLoading(false);
     }
@@ -122,8 +69,8 @@ export default function OffersPage() {
         ) : (
           <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {products.map((product) => {
-              const original = Number(product.originalPrice);
-              const offer = Number(product.price);
+              const original = Number(product.original_customer_price);
+              const offer = Number(product.customer_price);
               return (
                 <article key={product.id} className="overflow-hidden rounded-2xl border border-[#eadfce] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                   <Link href={`/products/${product.id}`} className="block">

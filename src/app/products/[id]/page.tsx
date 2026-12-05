@@ -76,7 +76,6 @@ export default function ProductDetailsPage() {
             .from("product_media")
             .select("id, media_url, media_type, sort_order")
             .eq("product_id", data.id)
-            .eq("media_type", "image")
             .order("sort_order", { ascending: true }),
         ]);
 
@@ -140,8 +139,16 @@ export default function ProductDetailsPage() {
       <div className="mx-auto max-w-6xl">
         <Link href={`/shop?category=${encodeURIComponent(product.category ?? "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"><ArrowLeft size={17} /> Rudi kwenye bidhaa</Link>
         <div className="mt-6 grid gap-8 rounded-3xl border border-[#e9e1d4] bg-white p-5 shadow-sm md:grid-cols-2 md:p-8">
-          <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
-            {selectedImage ? <Image src={selectedImage} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
+          <div>
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
+              {selectedImage ? <Image src={selectedImage} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
+            </div>
+            {productVideo && (
+              <div className="mt-4 overflow-hidden rounded-2xl border border-[#e9e1d4] bg-black">
+                <video src={productVideo.url} controls muted playsInline preload="metadata" className="max-h-[420px] w-full" aria-label={`Video ya ${product.name}`} />
+                <p className="bg-white px-3 py-2 text-xs text-[#746b61]">Video ya bidhaa · Sauti imeondolewa</p>
+              </div>
+            )}
           </div>
           {galleryImages.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-3 md:col-span-2 md:row-start-2">

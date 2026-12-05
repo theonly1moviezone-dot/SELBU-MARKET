@@ -56,7 +56,7 @@ export default function ProductDetailsPage() {
       else {
         setProduct(data as Product);
         const [pricingResult, premiumResult] = await Promise.all([
-          supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
+          supabase.rpc("get_selbu_product_customer_prices_v2", { p_product_ids: [data.id] }),
           supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
         ]);
 

@@ -6,7 +6,8 @@ CREATE OR REPLACE FUNCTION public.get_selbu_product_customer_prices(p_product_id
 RETURNS TABLE (
   product_id bigint,
   effective_seller_price numeric,
-  customer_price numeric
+  customer_price numeric,
+  original_customer_price numeric
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -26,7 +27,14 @@ BEGIN
       pricing.effective_price +
       pg_catalog.round(pricing.effective_price * tier.commission_rate / 100, 2),
       2
-    ) AS customer_price
+    ) AS customer_price,
+    CASE WHEN offer.offer_price IS NOT NULL THEN
+      pg_catalog.round(
+        p.price +
+        pg_catalog.round(p.price * original_tier.commission_rate / 100, 2),
+        2
+      )
+    ELSE NULL END AS original_customer_price
   FROM public.products p
   LEFT JOIN LATERAL (
     SELECT o.offer_price
@@ -51,6 +59,12 @@ BEGIN
     WHERE (t.min_price_exclusive IS NULL OR pricing.effective_price > t.min_price_exclusive)
       AND (t.max_price_inclusive IS NULL OR pricing.effective_price <= t.max_price_inclusive)
   ) tier
+  LEFT JOIN LATERAL (
+    SELECT count(*)::integer AS tier_count, max(t.commission_rate)::numeric AS commission_rate
+    FROM public.marketplace_commission_tiers t
+    WHERE (t.min_price_exclusive IS NULL OR p.price > t.min_price_exclusive)
+      AND (t.max_price_inclusive IS NULL OR p.price <= t.max_price_inclusive)
+  ) original_tier ON true
   WHERE p.id = ANY(p_product_ids)
     AND p.is_active = true
     AND p.status = 'active'

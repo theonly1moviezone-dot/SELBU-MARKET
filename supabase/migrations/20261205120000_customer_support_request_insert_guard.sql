@@ -145,3 +145,46 @@ BEGIN
   END LOOP;
 END;
 $grants$;
+
+DO $constraints$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_priority_check') THEN
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_priority_check CHECK (priority IN ('low','normal','high','urgent'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_department_check') THEN
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_department_check CHECK (department IN ('general','orders','payments','delivery','refunds','seller_support','account_security','technical'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_escalation_level_check') THEN
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_escalation_level_check CHECK (escalation_level BETWEEN 0 AND 5);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_satisfaction_rating_check') THEN
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_satisfaction_rating_check CHECK (satisfaction_rating IS NULL OR satisfaction_rating BETWEEN 1 AND 5);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.customer_support_requests'::regclass AND conname = 'customer_support_requests_channel_check') THEN
+    ALTER TABLE public.customer_support_requests ADD CONSTRAINT customer_support_requests_channel_check CHECK (channel IN ('website','whatsapp','phone','email'));
+  END IF;
+END;
+$constraints$;
+
+CREATE OR REPLACE FUNCTION public.customer_care_set_ticket_sla()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $sla$
+BEGIN
+  IF TG_OP = 'INSERT' OR NEW.priority IS DISTINCT FROM OLD.priority OR NEW.sla_due_at IS NULL THEN
+    NEW.sla_due_at := pg_catalog.now() + CASE NEW.priority
+      WHEN 'urgent' THEN interval '15 minutes'
+      WHEN 'high' THEN interval '1 hour'
+      WHEN 'normal' THEN interval '4 hours'
+      ELSE interval '24 hours'
+    END;
+  END IF;
+  RETURN NEW;
+END;
+$sla$;
+
+DROP TRIGGER IF EXISTS customer_care_ticket_sla_trigger ON public.customer_support_requests;
+CREATE TRIGGER customer_care_ticket_sla_trigger
+BEFORE INSERT OR UPDATE OF priority ON public.customer_support_requests
+FOR EACH ROW EXECUTE FUNCTION public.customer_care_set_ticket_sla();

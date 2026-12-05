@@ -16,11 +16,6 @@ const money = (amount: number) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-function getCommissionRate(price: number) {
-  if (price <= 50000) return 12;
-  if (price <= 200000) return 15;
-  return 20;
-}
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -36,6 +31,8 @@ export default function NewProductPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [truthfulnessConfirmed, setTruthfulnessConfirmed] = useState(false);
+  const [commissionQuote, setCommissionQuote] = useState<{ commission_rate: number; commission_amount: number; customer_price: number } | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -44,14 +41,45 @@ export default function NewProductPage() {
   }, [preview]);
 
   const numericPrice = Number(price) || 0;
-  const commissionRate =
-    numericPrice > 0 ? getCommissionRate(numericPrice) : 0;
 
-  const commissionAmount = Math.round(
-    (numericPrice * commissionRate) / 100
-  );
+  useEffect(() => {
+    let active = true;
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setCommissionQuote(null);
+      setQuoteLoading(false);
+      return;
+    }
 
-  const finalPrice = numericPrice + commissionAmount;
+    setQuoteLoading(true);
+    void supabase.rpc("get_selbu_commission_quote_v1", { p_seller_price: numericPrice })
+      .then(({ data, error: quoteError }) => {
+        if (!active) return;
+        if (quoteError) {
+          console.error("SELBU COMMISSION QUOTE ERROR:", quoteError.message);
+          setCommissionQuote(null);
+          return;
+        }
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) {
+          setCommissionQuote(null);
+          return;
+        }
+        setCommissionQuote({
+          commission_rate: Number(row.commission_rate),
+          commission_amount: Number(row.commission_amount),
+          customer_price: Number(row.customer_price),
+        });
+      })
+      .finally(() => {
+        if (active) setQuoteLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [numericPrice]);
+
+  const commissionRate = commissionQuote?.commission_rate ?? 0;
+  const commissionAmount = commissionQuote?.commission_amount ?? 0;
+  const finalPrice = commissionQuote?.customer_price ?? 0;
 
   function handleImageChange(file: File | null) {
     setImage(file);
@@ -106,6 +134,11 @@ export default function NewProductPage() {
     const policyFindings = validateProductListingText(name, description);
     if (policyFindings.length > 0) {
       setError(policyFindings.map((finding) => finding.message).join(" "));
+      return;
+    }
+
+    if (!commissionQuote || quoteLoading) {
+      setError("Bei ya mnunuzi haijaweza kuthibitishwa kutoka commission tiers za database.");
       return;
     }
 
@@ -284,7 +317,7 @@ export default function NewProductPage() {
                       BEI ITAKAYOONEKANA SOKONI
                     </p>
                     <p className="mt-1 text-xl font-black text-[#292622]">
-                      {money(finalPrice)}
+                      {commissionQuote ? money(finalPrice) : quoteLoading ? "Inathibitisha..." : "Bei haijathibitishwa"}
                     </p>
                   </div>
 

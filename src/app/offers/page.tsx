@@ -66,16 +66,20 @@ export default function OffersPage() {
           "get_selbu_product_customer_prices",
           { p_product_ids: discountedProducts.map((product) => product.id) }
         );
-        if (priceError) throw priceError;
-        const pricingMap = new Map((priceRows ?? []).map((row) => [Number(row.product_id), row]));
-        setProducts(discountedProducts.map((product) => {
-          const pricing = pricingMap.get(product.id);
-          return {
-            ...product,
-            customer_price: pricing ? Number(pricing.customer_price) : null,
-            original_customer_price: pricing?.original_customer_price == null ? null : Number(pricing.original_customer_price),
-          };
-        }));
+        if (priceError) {
+          setError("Bei za ofa hazijaweza kuthibitishwa kutoka database.");
+          setProducts(discountedProducts.map((product) => ({ ...product, customer_price: null, original_customer_price: null })));
+        } else {
+          const pricingMap = new Map((priceRows ?? []).map((row) => [Number(row.product_id), row]));
+          setProducts(discountedProducts.map((product) => {
+            const pricing = pricingMap.get(product.id);
+            return {
+              ...product,
+              customer_price: pricing ? Number(pricing.customer_price) : null,
+              original_customer_price: pricing?.original_customer_price == null ? null : Number(pricing.original_customer_price),
+            };
+          }));
+        }
       }
       setLoading(false);
     }

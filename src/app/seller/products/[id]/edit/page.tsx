@@ -63,12 +63,11 @@ export default function EditSellerProductPage() {
         setLoading(false);
         return;
       }
-      const { data, error: queryError } = await supabase
-        .from("products")
-        .select("id, name, description, price, category, stock, image_url")
-        .eq("id", productId)
-        .eq("seller_id", auth.user.id)
-        .maybeSingle();
+      const { data: productRows, error: queryError } = await supabase.rpc(
+        "seller_get_own_product_v1",
+        { p_product_id: productId }
+      );
+      const data = Array.isArray(productRows) ? productRows[0] ?? null : productRows;
       if (!active) return;
       if (queryError || !data) {
         setError("Bidhaa haijapatikana au si yako. Huwezi kuihariri.");

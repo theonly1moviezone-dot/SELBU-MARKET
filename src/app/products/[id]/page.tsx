@@ -52,6 +52,7 @@ export default function ProductDetailsPage() {
         .eq("status", "active")
         .eq("moderation_status", "approved")
         .gt("stock", 0)
+        .is("archived_at", null)
         .maybeSingle();
       if (!active) return;
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");

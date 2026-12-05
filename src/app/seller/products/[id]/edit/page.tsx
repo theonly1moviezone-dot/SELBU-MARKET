@@ -98,6 +98,23 @@ export default function EditSellerProductPage() {
     return () => { active = false; };
   }, [productId, router]);
 
+  function handleAdditionalImagesChange(files: FileList | null) {
+    const selected = Array.from(files ?? []);
+    if (gallery.length + selected.length > 7) {
+      setError(`Unaweza kuwa na picha za ziada zisizozidi 7. Tayari una ${gallery.length}.`);
+      setAdditionalImages([]);
+      return;
+    }
+    const invalid = selected.find((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024);
+    if (invalid) {
+      setError("Picha lazima ziwe JPG, PNG au WebP na kila moja isizidi MB 5.");
+      setAdditionalImages([]);
+      return;
+    }
+    setError("");
+    setAdditionalImages(selected);
+  }
+
   async function removeGalleryImage(item: { id: string; media_url: string }) {
     if (!window.confirm("Una uhakika unataka kuondoa picha hii ya ziada?")) return;
     setError("");
@@ -289,7 +306,7 @@ export default function EditSellerProductPage() {
                 <p className="text-sm font-bold">Picha za ziada zilizopo ({gallery.length})</p>
                 {gallery.length > 0 ? <div className="mt-3 flex flex-wrap gap-3">{gallery.map((item) => <div key={item.id} className="relative"><Image src={item.media_url} alt="Picha ya ziada ya bidhaa" width={104} height={104} unoptimized className="h-26 w-26 rounded-xl object-cover" /><button type="button" onClick={() => void removeGalleryImage(item)} className="mt-1 block w-full rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700">Ondoa</button></div>)}</div> : <p className="mt-2 text-xs text-[#8a8175]">Bado hakuna picha za ziada.</p>}
                 <label className="mt-4 block text-sm font-bold">Ongeza picha zaidi (hadi 7 kwa kila hatua)
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => setAdditionalImages(Array.from(event.target.files ?? []).slice(0, 7))} className="mt-2 block w-full text-sm font-normal" />
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => handleAdditionalImagesChange(event.target.files)} className="mt-2 block w-full text-sm font-normal" />
                 </label>
                 {additionalImages.length > 0 && <p className="mt-1 text-xs text-[#8a8175]">{additionalImages.length} picha zimechaguliwa. Kila picha lazima isizidi MB 5.</p>}
                 {!isPendingReview && additionalImages.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Kwa usalama, kuongeza picha kwenye bidhaa iliyokwishaidhinishwa kunahitaji mabadiliko ya taarifa za bidhaa ili irudi kwenye ukaguzi kwanza.</p>}

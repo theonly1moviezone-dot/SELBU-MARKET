@@ -135,6 +135,27 @@ export default function EditSellerProductPage() {
     setAdditionalImages(selected);
   }
 
+  async function removeProductVideo() {
+    if (!existingVideo) return;
+    if (!window.confirm("Una uhakika unataka kuondoa video hii ya bidhaa?")) return;
+    setError("");
+    try {
+      const response = await fetch("/api/seller/product-video", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, mediaId: existingVideo.id }),
+      });
+      const result = await response.json() as { error?: string; cleanupPending?: boolean };
+      if (!response.ok) throw new Error(result.error || "Video haikuweza kuondolewa.");
+      setExistingVideo(null);
+      setMessage(result.cleanupPending
+        ? "Video imeondolewa kwenye bidhaa. Usafishaji wa faili ya Cloudinary unasubiri."
+        : "Video imeondolewa kwenye bidhaa na Cloudinary.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Video haikuweza kuondolewa.");
+    }
+  }
+
   async function removeGalleryImage(item: { id: string; media_url: string }) {
     if (!window.confirm("Una uhakika unataka kuondoa picha hii ya ziada?")) return;
     setError("");
@@ -290,10 +311,10 @@ export default function EditSellerProductPage() {
           videoForm.set("video", productVideo);
           videoForm.set("productId", String(productId));
           const videoResponse = await fetch("/api/seller/product-video", { method: "POST", body: videoForm });
-          const videoResult = await videoResponse.json() as { error?: string };
+          const videoResult = await videoResponse.json() as { error?: string; media_id?: string; media_url?: string };
           if (!videoResponse.ok) throw new Error(videoResult.error || "Video haikuweza kuhifadhiwa.");
           setProductVideo(null);
-          setExistingVideo({ id: "uploaded", media_url: "" });
+          setExistingVideo({ id: videoResult.media_id ?? "", media_url: videoResult.media_url ?? "" });
         } catch (videoError) {
           galleryWarning += videoError instanceof Error ? ` Video haikuhifadhiwa: ${videoError.message}` : " Video haikuhifadhiwa.";
         }
@@ -350,6 +371,7 @@ export default function EditSellerProductPage() {
               <div className="mt-5 rounded-xl border border-[#e9e1d4] p-4">
                 <p className="text-sm font-bold">Video ya bidhaa</p>
                 {existingVideo?.media_url ? <video src={existingVideo.media_url} controls muted playsInline preload="metadata" className="mt-3 max-h-64 w-full rounded-xl bg-black" /> : existingVideo ? <p className="mt-2 text-xs text-green-700">Video imeongezwa na itapatikana baada ya kuidhinishwa.</p> : <p className="mt-2 text-xs text-[#8a8175]">Hakuna video iliyowekwa.</p>}
+                {existingVideo && <button type="button" onClick={() => void removeProductVideo()} className="mt-3 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Ondoa video</button>}
                 {!existingVideo && <label className="mt-3 block text-sm font-semibold">Ongeza video (hiari)
                   <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(event) => handleVideoChange(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm font-normal" />
                 </label>}

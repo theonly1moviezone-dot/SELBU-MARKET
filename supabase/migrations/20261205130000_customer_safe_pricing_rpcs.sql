@@ -323,6 +323,31 @@ BEGIN
 END;
 $function$;
 
+-- Seller-only offer history. The function returns only rows belonging to the
+-- authenticated approved seller; browser clients never query offer internals directly.
+CREATE OR REPLACE FUNCTION public.seller_list_own_product_offers_v1()
+RETURNS SETOF public.product_price_offers
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.seller_applications sa
+    WHERE sa.user_id = v_actor AND sa.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Approved seller access required' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT o.* FROM public.product_price_offers o
+  WHERE o.seller_id = v_actor
+  ORDER BY o.updated_at DESC, o.id DESC;
+END;
+$function$;
+
 -- Admin-only moderation queue; base prices are disclosed only to allow-listed admins.
 CREATE OR REPLACE FUNCTION public.admin_list_pending_products_v1()
 RETURNS TABLE (
@@ -365,9 +390,11 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.seller_list_own_products_v1() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.seller_get_own_product_v1(bigint) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.seller_list_own_product_offers_v1() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_list_pending_products_v1() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.seller_list_own_products_v1() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.seller_get_own_product_v1(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.seller_list_own_product_offers_v1() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_list_pending_products_v1() TO authenticated;
 
 -- RLS decides which product rows are visible; column grants now ensure that
@@ -381,6 +408,8 @@ GRANT SELECT (
 
 COMMENT ON FUNCTION public.seller_list_own_products_v1() IS
   'Returns seller product details, including base prices, only for the authenticated approved seller who owns the rows.';
+COMMENT ON FUNCTION public.seller_list_own_product_offers_v1() IS
+  'Returns offer rows only for the authenticated approved seller who owns them.';
 COMMENT ON FUNCTION public.seller_get_own_product_v1(bigint) IS
   'Returns one seller-owned product including base price after owner verification.';
 COMMENT ON FUNCTION public.admin_list_pending_products_v1() IS

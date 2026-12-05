@@ -16,7 +16,9 @@ import { supabase } from "@/lib/supabase";
 export type CartProduct = {
   id: number;
   name: string;
-  price: number;
+  /** @deprecated Seller price is accepted only for legacy callers and is never persisted or displayed. */
+  price?: number;
+  /** @deprecated Seller price is accepted only for legacy callers and is never persisted or displayed. */
   original_price?: number | null;
   image_url?: string | null;
   category?: string | null;
@@ -84,7 +86,10 @@ function subscribe(callback: () => void) {
 }
 
 function saveCart(items: CartItem[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  // Never persist seller/base prices in browser storage. Older cart entries are
+  // sanitized on the next cart write, including price refreshes and quantity changes.
+  const safeItems = items.map(({ price: _sellerPrice, original_price: _originalSellerPrice, ...item }) => item);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(safeItems));
   window.dispatchEvent(new Event(CART_EVENT));
 }
 
@@ -108,8 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           item &&
           typeof item.id === "number" &&
           typeof item.name === "string" &&
-          typeof item.price === "number" &&
-          Number.isFinite(item.price) &&
+          (item.price === undefined || (typeof item.price === "number" && Number.isFinite(item.price))) &&
           (item.customer_price === undefined || (typeof item.customer_price === "number" && Number.isFinite(item.customer_price) && item.customer_price >= 0)) &&
           (item.original_customer_price == null || (typeof item.original_customer_price === "number" && Number.isFinite(item.original_customer_price) && item.original_customer_price >= 0)) &&
           typeof item.quantity === "number" &&
@@ -135,10 +139,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setPricingStatus("loading");
       const ids = productIdsKey.split(",").map(Number);
       const pricingMap = new Map<number, {
-        effective_seller_price: number;
         customer_price: number;
         original_customer_price: number | null;
-        original_seller_price: number | null;
       }>();
 
       for (let index = 0; index < ids.length; index += 30) {
@@ -154,10 +156,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
         for (const row of data ?? []) {
           pricingMap.set(Number(row.product_id), {
-            effective_seller_price: Number(row.effective_seller_price),
             customer_price: Number(row.customer_price),
             original_customer_price: row.original_customer_price == null ? null : Number(row.original_customer_price),
-            original_seller_price: row.original_seller_price == null ? null : Number(row.original_seller_price),
           });
         }
       }
@@ -179,16 +179,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ...item,
             customer_price: undefined,
             original_customer_price: null,
+            price: undefined,
             original_price: null,
             price_verified: false,
           };
         }
         return {
           ...item,
-          price: pricing.effective_seller_price,
+          price: undefined,
+          original_price: null,
           customer_price: pricing.customer_price,
           original_customer_price: pricing.original_customer_price,
-          original_price: pricing.original_seller_price,
           price_verified: true,
         };
       });

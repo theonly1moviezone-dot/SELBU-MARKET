@@ -132,16 +132,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Video lazima iwe na urefu wa sekunde 30 au chini." }, { status: 400 });
     }
 
-    const { error: mediaInsertError } = await supabase.from("product_media").insert({
+    const { data: savedMedia, error: mediaInsertError } = await supabase.from("product_media").insert({
       product_id: productId,
       seller_id: user.id,
       media_type: "video",
+      media_id: savedMedia?.id,
       media_url: uploadResult.secure_url,
       cloudinary_public_id: uploadResult.public_id,
       media_bytes: uploadResult.bytes ?? null,
       video_duration_seconds: uploadResult.duration,
       sort_order: 20,
-    });
+    }).select("id").single();
     if (mediaInsertError) {
       const destroyParams = { public_id: uploadedPublicId, timestamp: Math.floor(Date.now() / 1000).toString() };
       const destroyForm = new FormData();

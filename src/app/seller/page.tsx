@@ -158,7 +158,7 @@ export default function SellerDashboard() {
         if (authError) throw authError;
         if (!user) { router.replace("/login"); return; }
         const [productsResult, orderRows, notificationResult, applicationResult] = await Promise.all([
-          supabase.from("products").select("id, is_active, status, moderation_status, stock").eq("seller_id", user.id),
+          supabase.rpc("seller_list_own_products_v1"),
           fetchSellerOrderItems(),
           supabase.from("notifications").select("id, title, message, is_read, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5),
           supabase.from("seller_applications").select("business_name").eq("user_id", user.id).maybeSingle(),

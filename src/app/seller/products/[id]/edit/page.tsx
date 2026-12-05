@@ -16,6 +16,9 @@ type Product = {
   category: string;
   stock: number;
   image_url: string | null;
+  status?: string;
+  moderation_status?: string;
+  is_active?: boolean;
 };
 
 function getOwnedProductImagePath(imageUrl: string, sellerId: string): string | null {
@@ -44,6 +47,9 @@ export default function EditSellerProductPage() {
   const [stock, setStock] = useState("1");
   const [currentImage, setCurrentImage] = useState("");
   const [newImage, setNewImage] = useState<File | null>(null);
+  const [gallery, setGallery] = useState<{ id: string; media_url: string }[]>([]);
+  const [additionalImages, setAdditionalImages] = useState<File[]>([]);
+  const [isPendingReview, setIsPendingReview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -65,7 +71,7 @@ export default function EditSellerProductPage() {
       }
       const { data, error: queryError } = await supabase
         .from("products")
-        .select("id, name, description, price, category, stock, image_url")
+        .select("id, name, description, price, category, stock, image_url, status, moderation_status, is_active")
         .eq("id", productId)
         .eq("seller_id", auth.user.id)
         .maybeSingle();
@@ -81,12 +87,29 @@ export default function EditSellerProductPage() {
         setCategory(item.category ?? "");
         setStock(String(item.stock ?? 0));
         setCurrentImage(item.image_url ?? "");
+        setIsPendingReview(item.status === "pending" && item.moderation_status === "pending" && item.is_active === false);
+        const { data: mediaRows } = await supabase.from("product_media")
+          .select("id, media_url").eq("product_id", item.id).order("sort_order", { ascending: true });
+        if (active) setGallery((mediaRows ?? []) as { id: string; media_url: string }[]);
       }
       setLoading(false);
     }
     void loadProduct();
     return () => { active = false; };
   }, [productId, router]);
+
+  async function removeGalleryImage(item: { id: string; media_url: string }) {
+    if (!window.confirm("Una uhakika unataka kuondoa picha hii ya ziada?")) return;
+    setError("");
+    const { error: deleteError } = await supabase.from("product_media").delete().eq("id", item.id).eq("product_id", productId);
+    if (deleteError) { setError(deleteError.message); return; }
+    setGallery((current) => current.filter((media) => media.id !== item.id));
+    const ownedPath = getOwnedProductImagePath(item.media_url, sellerId);
+    if (ownedPath) {
+      const { error: storageError } = await supabase.storage.from("product-images").remove([ownedPath]);
+      if (storageError) console.warn("SELBU: gallery row removed but storage cleanup needs review", storageError.message);
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,6 +191,34 @@ export default function EditSellerProductPage() {
         throw updateCause;
       }
 
+      if (additionalImages.length > 0) {
+        const uploaded: { path: string; media_url: string; sort_order: number }[] = [];
+        try {
+          for (const [index, file] of additionalImages.entries()) {
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+              throw new Error("Picha za ziada lazima ziwe JPG, PNG au WebP na kila moja isizidi MB 5.");
+            }
+            const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+            const path = `${sellerId}/${productId}/${crypto.randomUUID()}.${ext}`;
+            const { error: galleryUploadError } = await supabase.storage.from("product-images").upload(path, file, {
+              cacheControl: "3600", upsert: false, contentType: file.type,
+            });
+            if (galleryUploadError) throw galleryUploadError;
+            uploaded.push({ path, media_url: supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl, sort_order: gallery.length + index + 1 });
+          }
+          const { data: mediaRows, error: mediaInsertError } = await supabase.from("product_media").insert(
+            uploaded.map((item) => ({ product_id: productId, seller_id: sellerId, media_type: "image", media_url: item.media_url, sort_order: item.sort_order }))
+          ).select("id, media_url");
+          if (mediaInsertError) throw mediaInsertError;
+          setGallery((current) => [...current, ...((mediaRows ?? []) as { id: string; media_url: string }[])]);
+          setAdditionalImages([]);
+        } catch (galleryCause) {
+          if (uploaded.length) await supabase.storage.from("product-images").remove(uploaded.map((item) => item.path));
+          throw new Error(galleryCause instanceof Error ? galleryCause.message : "Picha za ziada hazikuhifadhiwa.");
+        }
+      }
+
+      setIsPendingReview(true);
       // Only remove the old image after the database confirms the new URL.
       // Never remove files outside this seller's own storage folder.
       if (uploadedImagePath && currentImage) {
@@ -184,6 +235,7 @@ export default function EditSellerProductPage() {
 
       setCurrentImage(imageUrl);
       setNewImage(null);
+      setAdditionalImages([]);
       setMessage("Mabadiliko yamehifadhiwa na bidhaa imerudishwa kwenye ukaguzi wa SELBU MARKET.");
       window.setTimeout(() => router.push("/seller/products"), 1400);
     } catch (cause) {
@@ -232,7 +284,16 @@ export default function EditSellerProductPage() {
               <label className="mt-4 block text-sm font-bold">Badilisha picha (hiari)
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setNewImage(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm font-normal" />
               </label>
-              <p className="mt-1 text-xs text-[#8a8175]">Picha moja ndiyo inayoungwa mkono na muundo wa sasa wa products.</p>
+              <p className="mt-1 text-xs text-[#8a8175]">Picha kuu pamoja na picha za ziada zinaweza kuonekana kwenye ukurasa wa bidhaa.</p>
+              <div className="mt-5">
+                <p className="text-sm font-bold">Picha za ziada zilizopo ({gallery.length})</p>
+                {gallery.length > 0 ? <div className="mt-3 flex flex-wrap gap-3">{gallery.map((item) => <div key={item.id} className="relative"><Image src={item.media_url} alt="Picha ya ziada ya bidhaa" width={104} height={104} unoptimized className="h-26 w-26 rounded-xl object-cover" /><button type="button" onClick={() => void removeGalleryImage(item)} className="mt-1 block w-full rounded-lg border border-red-200 px-2 py-1 text-xs font-bold text-red-700">Ondoa</button></div>)}</div> : <p className="mt-2 text-xs text-[#8a8175]">Bado hakuna picha za ziada.</p>}
+                <label className="mt-4 block text-sm font-bold">Ongeza picha zaidi (hadi 7 kwa kila hatua)
+                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => setAdditionalImages(Array.from(event.target.files ?? []).slice(0, 7))} className="mt-2 block w-full text-sm font-normal" />
+                </label>
+                {additionalImages.length > 0 && <p className="mt-1 text-xs text-[#8a8175]">{additionalImages.length} picha zimechaguliwa. Kila picha lazima isizidi MB 5.</p>}
+                {!isPendingReview && additionalImages.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Kwa usalama, kuongeza picha kwenye bidhaa iliyokwishaidhinishwa kunahitaji mabadiliko ya taarifa za bidhaa ili irudi kwenye ukaguzi kwanza.</p>}
+              </div>
             </div>
             <label className="flex items-start gap-3 rounded-xl border border-[#e9e1d4] bg-white p-4 text-sm leading-6 text-[#51463a]">
               <input

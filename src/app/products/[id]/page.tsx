@@ -33,6 +33,8 @@ export default function ProductDetailsPage() {
   const [premiumSeller, setPremiumSeller] = useState(false);
   const [offer, setOffer] = useState<{ original_price: number; offer_price: number } | null>(null);
   const [pricing, setPricing] = useState<{ effective_seller_price: number; customer_price: number; original_customer_price: number | null } | null>(null);
+  const [galleryImages, setGalleryImages] = useState<{ id: string; url: string }[]>([]);
+  const [selectedImage, setSelectedImage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -69,6 +71,12 @@ export default function ProductDetailsPage() {
             .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
             .maybeSingle(),
           supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
+          supabase
+            .from("product_media")
+            .select("id, media_url, sort_order")
+            .eq("product_id", data.id)
+            .eq("media_type", "image")
+            .order("sort_order", { ascending: true }),
         ]);
 
         const pricingRow = ((pricingResult.data ?? []) as {
@@ -77,6 +85,14 @@ export default function ProductDetailsPage() {
           customer_price: number;
           original_customer_price: number | null;
         }[]).find((row) => row.product_id === data.id);
+
+        const mediaRows = mediaResult.error ? [] : (mediaResult.data ?? []) as { id: string; media_url: string; sort_order: number }[];
+        const gallery = [
+          ...(data.image_url ? [{ id: "primary", url: data.image_url }] : []),
+          ...mediaRows.map((item) => ({ id: item.id, url: item.media_url })),
+        ];
+        setGalleryImages(gallery);
+        setSelectedImage(gallery[0]?.url ?? "");
 
         if (pricingResult.error || !pricingRow) {
           setError("Bei ya sasa haijaweza kuthibitishwa. Tafadhali jaribu tena baadaye.");
@@ -122,8 +138,24 @@ export default function ProductDetailsPage() {
         <Link href={`/shop?category=${encodeURIComponent(product.category ?? "")}`} className="inline-flex items-center gap-2 text-sm font-semibold text-[#8a8175] hover:text-[#e79508]"><ArrowLeft size={17} /> Rudi kwenye bidhaa</Link>
         <div className="mt-6 grid gap-8 rounded-3xl border border-[#e9e1d4] bg-white p-5 shadow-sm md:grid-cols-2 md:p-8">
           <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f4eee6]">
-            {product.image_url ? <Image src={product.image_url} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
+            {selectedImage ? <Image src={selectedImage} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 50vw" className="object-contain" /> : <div className="grid h-full place-items-center text-6xl">📦</div>}
           </div>
+          {galleryImages.length > 1 && (
+            <div className="mt-3 flex flex-wrap gap-3 md:col-span-2 md:row-start-2">
+              {galleryImages.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedImage(item.url)}
+                  aria-label={`Onyesha picha ya bidhaa ${index + 1}`}
+                  aria-pressed={selectedImage === item.url}
+                  className={`relative h-20 w-20 overflow-hidden rounded-xl border-2 bg-[#f4eee6] ${selectedImage === item.url ? "border-[#e79508]" : "border-transparent"}`}
+                >
+                  <Image src={item.url} alt={`${product.name} - picha ${index + 1}`} fill unoptimized sizes="80px" className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>{premiumSeller && <PremiumSellerBadge />}</div>
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>

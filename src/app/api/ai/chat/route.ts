@@ -300,7 +300,7 @@ export async function POST(request: Request) {
       const { data: cartProducts, error: cartError } =
         await supabase
           .from("products")
-          .select("id, name, description, price, category, stock")
+          .select("id, name, description, category, stock")
           .in("id", productIds)
           .eq("is_active", true)
           .eq("status", "active")

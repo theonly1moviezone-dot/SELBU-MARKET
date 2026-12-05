@@ -341,7 +341,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Marketplace administrator access required' USING ERRCODE = '42501';
   END IF;
-  IF p_decision NOT IN ('approve', 'reject') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Decision must be approve or reject' USING ERRCODE = '22023';
   END IF;
   IF p_decision = 'reject' AND (v_reason IS NULL OR pg_catalog.char_length(v_reason) < 5 OR pg_catalog.char_length(v_reason) > 1000) THEN

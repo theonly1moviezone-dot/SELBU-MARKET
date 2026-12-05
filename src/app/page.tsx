@@ -203,7 +203,7 @@ export default function Home() {
         const pricingMap = new Map<number, { customer_price: number; original_customer_price: number | null }>();
         for (let index = 0; index < productIds.length; index += 30) {
           const { data: priceRows, error: priceError } = await publicSupabase.rpc(
-            "get_selbu_product_customer_prices",
+            "get_selbu_product_customer_prices_v2",
             { p_product_ids: productIds.slice(index, index + 30) }
           );
           if (priceError) {

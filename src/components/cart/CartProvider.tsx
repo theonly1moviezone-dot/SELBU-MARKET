@@ -127,6 +127,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const productIdsKey = items.map((item) => item.id).sort((a, b) => a - b).join(",");
 
+  // Remove legacy seller-price fields already stored by earlier app versions.
+  useEffect(() => {
+    try {
+      const parsed: unknown = JSON.parse(getCartSnapshot());
+      if (Array.isArray(parsed) && parsed.some((item) => item && typeof item === "object" && ("price" in item || "original_price" in item))) {
+        saveCart(parsed as CartItem[]);
+      }
+    } catch {
+      saveCart([]);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
 

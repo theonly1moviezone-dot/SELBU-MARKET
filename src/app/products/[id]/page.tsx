@@ -60,7 +60,7 @@ export default function ProductDetailsPage() {
       if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
       else {
         setProduct(data as Product);
-        const [pricingResult, offerResult, premiumResult] = await Promise.all([
+        const [pricingResult, offerResult, premiumResult, mediaResult] = await Promise.all([
           supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
           supabase
             .from("product_price_offers")

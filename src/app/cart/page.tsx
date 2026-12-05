@@ -78,7 +78,8 @@ export default function CartPage() {
           <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
             <section className="space-y-4">
               {items.map((item) => {
-                const customerPrice = getCustomerPrice(item.price);
+                const customerPrice = item.customer_price ?? getCustomerPrice(item.price);
+                const originalCustomerPrice = item.original_customer_price ?? (item.original_price ? getCustomerPrice(item.original_price) : null);
                 const lineTotal = customerPrice * item.quantity;
 
                 return (
@@ -109,7 +110,7 @@ export default function CartPage() {
                       </h2>
 
                       {item.original_price && item.original_price > item.price ? (
-                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(getCustomerPrice(item.original_price))}</p>
+                        <p className="mt-1 text-xs font-semibold text-[#928779] line-through">{money(originalCustomerPrice ?? getCustomerPrice(item.original_price))}</p>
                       ) : null}
                       <p className={`mt-1 text-sm font-bold ${item.original_price && item.original_price > item.price ? "text-[#d17a00]" : "text-[#777168]"}`}>
                         {money(customerPrice)} kwa bidhaa

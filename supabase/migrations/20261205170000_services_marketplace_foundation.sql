@@ -59,9 +59,13 @@ SECURITY INVOKER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF auth.uid() IS NOT NULL AND auth.uid() = OLD.provider_id
-     AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.is_active IS DISTINCT FROM OLD.is_active) THEN
-    RAISE EXCEPTION 'Service moderation status can only be changed by SELBU moderators' USING ERRCODE = '42501';
+  IF auth.uid() IS NOT NULL AND auth.uid() = NEW.provider_id THEN
+    IF TG_OP = 'INSERT' AND (NEW.status <> 'pending' OR NEW.is_active <> false) THEN
+      RAISE EXCEPTION 'New service listings must enter moderation as pending and inactive' USING ERRCODE = '42501';
+    END IF;
+    IF TG_OP = 'UPDATE' AND (NEW.status IS DISTINCT FROM OLD.status OR NEW.is_active IS DISTINCT FROM OLD.is_active) THEN
+      RAISE EXCEPTION 'Service moderation status can only be changed by SELBU moderators' USING ERRCODE = '42501';
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -69,7 +73,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS selbu_prevent_service_provider_self_approval ON public.marketplace_services;
 CREATE TRIGGER selbu_prevent_service_provider_self_approval
-  BEFORE UPDATE ON public.marketplace_services
+  BEFORE INSERT OR UPDATE ON public.marketplace_services
   FOR EACH ROW EXECUTE FUNCTION public.selbu_prevent_service_provider_self_approval();
 
 CREATE TABLE IF NOT EXISTS public.marketplace_service_private (

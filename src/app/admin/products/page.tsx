@@ -43,6 +43,7 @@ export default function AdminProductsPage() {
       .select("id, name, description, price, category, stock, image_url, seller_id, created_at, moderation_status, truthfulness_confirmed")
       .eq("status", "pending")
       .eq("is_active", false)
+      .eq("moderation_status", "pending")
       .order("created_at", { ascending: true })
       .limit(100);
 

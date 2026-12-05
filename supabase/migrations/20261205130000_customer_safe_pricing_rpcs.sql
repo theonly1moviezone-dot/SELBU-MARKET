@@ -245,3 +245,143 @@ COMMENT ON FUNCTION public.get_selbu_active_product_offers_v1() IS
 -- Seller/admin workflows remain separate and are not affected by these revocations.
 REVOKE ALL ON FUNCTION public.get_selbu_product_customer_prices(bigint[]) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.search_selbu_marketplace_products(text,text,numeric,numeric,text,integer,integer) FROM PUBLIC, anon, authenticated;
+
+
+-- Seller-only product reads. These functions return the seller's own base prices
+-- only after checking the authenticated owner and approved seller application.
+CREATE OR REPLACE FUNCTION public.seller_list_own_products_v1()
+RETURNS TABLE (
+  id bigint,
+  created_at timestamptz,
+  name text,
+  description text,
+  price numeric,
+  category text,
+  image_url text,
+  stock integer,
+  is_active boolean,
+  status text,
+  moderation_status text,
+  moderation_reason text,
+  moderation_checked_at timestamptz,
+  moderation_provider text,
+  archived_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.seller_applications sa
+    WHERE sa.user_id = v_actor AND sa.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Approved seller access required' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT p.id, p.created_at, p.name, p.description, p.price::numeric,
+    p.category, p.image_url, p.stock, p.is_active, p.status,
+    p.moderation_status, p.moderation_reason, p.moderation_checked_at,
+    p.moderation_provider, p.archived_at
+  FROM public.products p
+  WHERE p.seller_id = v_actor
+  ORDER BY p.created_at DESC, p.id DESC;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.seller_get_own_product_v1(p_product_id bigint)
+RETURNS TABLE (
+  id bigint,
+  name text,
+  description text,
+  price numeric,
+  category text,
+  stock integer,
+  image_url text
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL OR p_product_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.seller_applications sa
+    WHERE sa.user_id = v_actor AND sa.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Approved seller access required' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT p.id, p.name, p.description, p.price::numeric, p.category, p.stock, p.image_url
+  FROM public.products p
+  WHERE p.id = p_product_id AND p.seller_id = v_actor;
+END;
+$function$;
+
+-- Admin-only moderation queue; base prices are disclosed only to allow-listed admins.
+CREATE OR REPLACE FUNCTION public.admin_list_pending_products_v1()
+RETURNS TABLE (
+  id bigint,
+  name text,
+  description text,
+  price numeric,
+  category text,
+  stock integer,
+  image_url text,
+  seller_id uuid,
+  created_at timestamptz,
+  moderation_status text,
+  truthfulness_confirmed boolean
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := auth.uid();
+BEGIN
+  IF v_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = v_actor
+  ) THEN
+    RAISE EXCEPTION 'Marketplace administrator access required' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT p.id, p.name, p.description, p.price::numeric, p.category,
+    p.stock, p.image_url, p.seller_id, p.created_at,
+    p.moderation_status, p.truthfulness_confirmed
+  FROM public.products p
+  WHERE p.status = 'pending' AND p.is_active = false
+    AND p.moderation_status = 'pending'
+  ORDER BY p.created_at ASC, p.id ASC
+  LIMIT 100;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.seller_list_own_products_v1() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.seller_get_own_product_v1(bigint) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_list_pending_products_v1() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.seller_list_own_products_v1() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.seller_get_own_product_v1(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_list_pending_products_v1() TO authenticated;
+
+-- RLS decides which product rows are visible; column grants now ensure that
+-- browser clients cannot read seller base prices through the table endpoint.
+-- Seller and admin base-price access is provided only by the owner/admin RPCs above.
+REVOKE SELECT ON TABLE public.products FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id, name, description, category, image_url, stock, created_at,
+  is_active, status, moderation_status, archived_at
+) ON TABLE public.products TO anon, authenticated;
+
+COMMENT ON FUNCTION public.seller_list_own_products_v1() IS
+  'Returns seller product details, including base prices, only for the authenticated approved seller who owns the rows.';
+COMMENT ON FUNCTION public.seller_get_own_product_v1(bigint) IS
+  'Returns one seller-owned product including base price after owner verification.';
+COMMENT ON FUNCTION public.admin_list_pending_products_v1() IS
+  'Returns pending moderation rows including seller base price only to allow-listed marketplace admins.';

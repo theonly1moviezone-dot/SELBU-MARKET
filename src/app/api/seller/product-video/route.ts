@@ -132,6 +132,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Video lazima iwe na urefu wa sekunde 30 au chini." }, { status: 400 });
     }
 
+    const { error: mediaInsertError } = await supabase.from("product_media").insert({
+      product_id: productId,
+      seller_id: user.id,
+      media_type: "video",
+      media_url: uploadResult.secure_url,
+      cloudinary_public_id: uploadResult.public_id,
+      media_bytes: uploadResult.bytes ?? null,
+      video_duration_seconds: uploadResult.duration,
+      sort_order: 20,
+    });
+    if (mediaInsertError) {
+      const destroyParams = { public_id: uploadedPublicId, timestamp: Math.floor(Date.now() / 1000).toString() };
+      const destroyForm = new FormData();
+      destroyForm.set("public_id", destroyParams.public_id);
+      destroyForm.set("timestamp", destroyParams.timestamp);
+      destroyForm.set("api_key", apiKey);
+      destroyForm.set("signature", cloudinarySignature(destroyParams, apiSecret));
+      await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/destroy`, { method: "POST", body: destroyForm, cache: "no-store" });
+      console.error("SELBU PRODUCT VIDEO DB INSERT ERROR:", mediaInsertError.message);
+      return NextResponse.json({ error: "Video imechakatwa lakini haikuweza kuunganishwa na bidhaa. Jaribu tena." }, { status: 500 });
+    }
+
     return NextResponse.json({
       success: true,
       media_url: uploadResult.secure_url,

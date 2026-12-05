@@ -7,6 +7,7 @@ export const PRODUCT_CATEGORIES = [
   { value: "Home & Furniture", label: "Home & Furniture", swahili: "Nyumbani na Samani" },
   { value: "Beauty & Health", label: "Beauty & Health", swahili: "Urembo na Afya" },
   { value: "Sports & Fitness", label: "Sports & Fitness", swahili: "Michezo na Mazoezi" },
+  { value: "Animals & Plants", label: "Animals & Plants", swahili: "Wanyama na Mimea" },
   { value: "Other", label: "Other", swahili: "Bidhaa Nyingine" },
 ] as const;
 

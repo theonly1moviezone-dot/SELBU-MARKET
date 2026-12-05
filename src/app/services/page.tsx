@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Search, MapPin, CalendarDays, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -19,6 +20,7 @@ type Service = {
 
 export default function ServicesMarketplacePage() {
   const [services, setServices] = useState<Service[]>([]);
+  const [mediaByService, setMediaByService] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,7 +38,17 @@ export default function ServicesMarketplacePage() {
         .limit(60);
       if (!active) return;
       if (queryError) setError("Huduma hazikuweza kupakiwa. Hakikisha migration ya huduma imewekwa.");
-      else setServices((data ?? []) as Service[]);
+      else {
+        const rows = (data ?? []) as Service[];
+        setServices(rows);
+        if (rows.length) {
+          const { data: mediaRows } = await supabase.from("marketplace_service_media")
+            .select("service_id, media_url, sort_order").in("service_id", rows.map(row => row.id)).order("sort_order", { ascending: true });
+          const firstImages: Record<string, string> = {};
+          for (const item of mediaRows ?? []) if (!firstImages[item.service_id]) firstImages[item.service_id] = item.media_url;
+          setMediaByService(firstImages);
+        }
+      }
       setLoading(false);
     }
     void loadServices();
@@ -82,7 +94,7 @@ export default function ServicesMarketplacePage() {
           <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((service) => (
               <Link key={service.id} href={`/services/${service.id}`} className="group rounded-2xl border border-[#e9e1d4] bg-white p-5 transition hover:-translate-y-0.5 hover:border-[#e2b45d] hover:shadow-lg">
-                <span className="inline-flex rounded-full bg-[#fff4df] px-3 py-1 text-[10px] font-black uppercase tracking-wide text-[#9a6200]">{service.service_category}</span>
+                {mediaByService[service.id] ? <Image src={mediaByService[service.id]} alt={service.title} width={800} height={450} unoptimized className="mb-4 h-40 w-full rounded-xl object-cover" /> : null}<span className="inline-flex rounded-full bg-[#fff4df] px-3 py-1 text-[10px] font-black uppercase tracking-wide text-[#9a6200]">{service.service_category}</span>
                 <h2 className="mt-3 text-lg font-black group-hover:text-[#a66c09]">{service.title}</h2>
                 <p className="mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[#777168]">{service.description}</p>
                 <p className="mt-4 flex items-center gap-2 text-xs text-[#777168]"><MapPin size={14} /> {service.location}</p>

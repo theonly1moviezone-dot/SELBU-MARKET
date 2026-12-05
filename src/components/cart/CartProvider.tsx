@@ -88,7 +88,12 @@ function subscribe(callback: () => void) {
 function saveCart(items: CartItem[]) {
   // Never persist seller/base prices in browser storage. Older cart entries are
   // sanitized on the next cart write, including price refreshes and quantity changes.
-  const safeItems = items.map(({ price: _sellerPrice, original_price: _originalSellerPrice, ...item }) => item);
+  const safeItems = items.map((item) => {
+    const safeItem = { ...item };
+    delete safeItem.price;
+    delete safeItem.original_price;
+    return safeItem;
+  });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(safeItems));
   window.dispatchEvent(new Event(CART_EVENT));
 }
@@ -132,7 +137,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const parsed: unknown = JSON.parse(getCartSnapshot());
       if (Array.isArray(parsed) && parsed.some((item) => item && typeof item === "object" && ("price" in item || "original_price" in item))) {
-        saveCart(parsed as CartItem[]);
+        const validItems = parsed.filter((item) => item && typeof item === "object") as CartItem[];
+        saveCart(validItems);
       }
     } catch {
       saveCart([]);

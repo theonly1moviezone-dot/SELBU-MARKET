@@ -172,6 +172,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS service_bookings_provider_slot_active_uidx
   WHERE status IN ('pending_provider_approval','awaiting_payment','paid','in_progress');
 CREATE INDEX IF NOT EXISTS service_bookings_buyer_created_idx ON public.service_bookings(buyer_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS service_bookings_provider_created_idx ON public.service_bookings(provider_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS service_bookings_payment_reference_uidx ON public.service_bookings(payment_reference) WHERE payment_reference IS NOT NULL;
 
 ALTER TABLE public.service_bookings ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.service_bookings FROM PUBLIC, anon, authenticated;
@@ -303,6 +304,7 @@ BEGIN
       provider_approved_at = CASE WHEN p_approve THEN pg_catalog.now() ELSE provider_approved_at END,
       updated_at = pg_catalog.now()
   WHERE id = p_booking_id AND provider_id = v_provider AND status = 'pending_provider_approval'
+    AND EXISTS (SELECT 1 FROM public.marketplace_services s WHERE s.id = service_bookings.service_id AND s.status = 'approved' AND s.is_active = true)
   RETURNING status INTO v_status;
   IF v_status IS NULL THEN RAISE EXCEPTION 'Booking not found or no longer awaiting approval' USING ERRCODE = 'P0002'; END IF;
   RETURN v_status;

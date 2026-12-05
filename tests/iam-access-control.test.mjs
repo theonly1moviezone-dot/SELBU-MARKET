@@ -33,3 +33,11 @@ test("permission migration provisions no super-admin and enforces explicit actio
   assert.match(sql, /revoke all on public\.platform_super_admins from public, anon, authenticated/i);
   assert.doesNotMatch(sql, /insert into public\.platform_super_admins\s*\(/i);
 });
+
+test("staff invitations require verified matching email and are one-time", async () => {
+  const sql = await read("../supabase/migrations/20261205190000_identity_access_and_staff_permissions.sql");
+  assert.match(sql, /platform_accept_staff_invite_v1/);
+  assert.match(sql, /email_verified/);
+  assert.match(sql, /v_invite\.email <> v_email/);
+  assert.match(sql, /accepted_at is null/);
+});

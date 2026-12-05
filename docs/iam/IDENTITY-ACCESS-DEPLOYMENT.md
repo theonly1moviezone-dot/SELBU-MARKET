@@ -19,7 +19,7 @@ Do not use an email address, user metadata, a browser request, or a user-supplie
 
 ## Operational notes
 - Existing active Customer Care memberships receive a permission set matching their current role. No membership is activated or promoted by this migration.
-- The Admin UI manages existing Auth users by UUID. Email invitations and email delivery are not included in this first migration.
+- The Admin UI manages existing Auth users by UUID and can create seven-day, one-time staff invitations. Email delivery is not configured; the admin must share the generated link through an approved channel.
 - The account status RPC defaults to `active` until an explicit suspension row exists.
 - The browser cannot read or write the account status, super-admin registry, or platform audit table directly.
 - Customer Care data RPCs still require AAL2 MFA and retain their existing role and assignment-scope checks.

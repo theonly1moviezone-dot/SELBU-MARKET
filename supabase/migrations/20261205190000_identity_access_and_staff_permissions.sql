@@ -356,3 +356,170 @@ revoke all on function public.customer_care_assert_staff_access(text,integer,int
 
 -- Only the service/database owner can provision the first super-admin row.
 -- No authenticated user can grant themselves platform or staff privileges.
+
+
+-- Invitation workflow: an invite can only be accepted by a signed-in, verified
+-- account whose verified email matches the invitation. No email is sent here;
+-- the super-admin shares the generated one-time link through an approved channel.
+create table if not exists public.platform_staff_invitations (
+  id uuid primary key default pg_catalog.gen_random_uuid(),
+  email text not null,
+  role text not null check (role in ('agent','senior_agent','supervisor','support_admin')),
+  department text not null check (department in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical')),
+  permissions jsonb not null default '{"actions":[]}'::jsonb
+    check (pg_catalog.jsonb_typeof(permissions) = 'object'),
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default pg_catalog.now(),
+  expires_at timestamptz not null default (pg_catalog.now() + interval '7 days'),
+  accepted_by uuid references auth.users(id) on delete set null,
+  accepted_at timestamptz,
+  revoked_at timestamptz,
+  constraint platform_staff_invitations_email_lower check (email = pg_catalog.lower(email)),
+  constraint platform_staff_invitations_expiry check (expires_at > created_at)
+);
+create index if not exists platform_staff_invitations_pending_email_idx
+  on public.platform_staff_invitations(email, expires_at)
+  where accepted_at is null and revoked_at is null;
+alter table public.platform_staff_invitations enable row level security;
+revoke all on public.platform_staff_invitations from public,anon,authenticated;
+
+create or replace function public.platform_admin_create_staff_invite_v1(
+  p_email text,
+  p_role text,
+  p_department text,
+  p_permissions jsonb default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_id uuid := pg_catalog.gen_random_uuid();
+  v_permissions jsonb;
+  v_allowed_actions text[] := array[
+    'list_requests','view_request_detail','update_request_status','claim_request',
+    'assign_ticket','add_internal_note','send_customer_reply','escalate_ticket',
+    'list_team','update_ticket_fields','lookup_order'
+  ];
+begin
+  if auth.uid() is null or not public.platform_is_current_user_super_admin_v1() then
+    raise exception 'Platform super-admin access required' using errcode = '42501';
+  end if;
+  if p_email is null or pg_catalog.length(pg_catalog.btrim(p_email)) > 320
+     or pg_catalog.btrim(p_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$' then
+    raise exception 'A valid staff email address is required' using errcode = '22023';
+  end if;
+  if p_role is null or p_role not in ('agent','senior_agent','supervisor','support_admin') then
+    raise exception 'Valid staff role is required' using errcode = '22023';
+  end if;
+  if p_department is null or p_department not in ('general','orders','payments','delivery','refunds','seller_support','account_security','technical') then
+    raise exception 'Valid staff department is required' using errcode = '22023';
+  end if;
+
+  v_permissions := coalesce(p_permissions,
+    jsonb_build_object('actions',
+      case p_role
+        when 'agent' then jsonb_build_array('list_requests','view_request_detail','update_request_status','claim_request','add_internal_note','send_customer_reply')
+        when 'senior_agent' then jsonb_build_array('list_requests','view_request_detail','update_request_status','claim_request','add_internal_note','send_customer_reply','escalate_ticket','update_ticket_fields')
+        else jsonb_build_array('list_requests','view_request_detail','update_request_status','claim_request','assign_ticket','add_internal_note','send_customer_reply','escalate_ticket','list_team','update_ticket_fields','lookup_order')
+      end
+    )
+  );
+  if pg_catalog.jsonb_typeof(v_permissions) <> 'object'
+     or pg_catalog.jsonb_typeof(v_permissions->'actions') <> 'array'
+     or exists (
+       select 1 from pg_catalog.jsonb_array_elements_text(v_permissions->'actions') as item(action)
+       where not (item.action = any(v_allowed_actions))
+     ) then
+    raise exception 'Invalid staff permissions payload' using errcode = '22023';
+  end if;
+
+  insert into public.platform_staff_invitations(id,email,role,department,permissions,created_by)
+  values(v_id,pg_catalog.lower(pg_catalog.btrim(p_email)),p_role,p_department,v_permissions,auth.uid());
+
+  insert into public.platform_staff_audit_logs(actor_user_id,action,details)
+  values(auth.uid(),'create_staff_invitation',
+    jsonb_build_object('invitation_id',v_id,'email',pg_catalog.lower(pg_catalog.btrim(p_email)),'role',p_role,'department',p_department));
+
+  return v_id;
+end;
+$$;
+
+create or replace function public.platform_accept_staff_invite_v1(p_invitation_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_email text := pg_catalog.lower(coalesce(auth.jwt()->>'email',''));
+  v_verified boolean := coalesce((auth.jwt()->>'email_verified')::boolean,false);
+  v_invite public.platform_staff_invitations%rowtype;
+begin
+  if v_actor is null then
+    raise exception 'Sign in before accepting a staff invitation' using errcode = '42501';
+  end if;
+  if not v_verified then
+    raise exception 'Verify your email address before accepting this invitation' using errcode = '42501';
+  end if;
+
+  select * into v_invite
+  from public.platform_staff_invitations
+  where id = p_invitation_id
+  for update;
+  if not found or v_invite.revoked_at is not null or v_invite.accepted_at is not null
+     or v_invite.expires_at <= pg_catalog.now() then
+    raise exception 'Invitation is invalid, expired, already used, or revoked' using errcode = '22023';
+  end if;
+  if v_invite.email <> v_email then
+    raise exception 'This invitation belongs to a different verified email address' using errcode = '42501';
+  end if;
+
+  insert into public.support_staff_memberships(user_id,role,is_active,department,permissions)
+  values(v_actor,v_invite.role,true,v_invite.department,v_invite.permissions)
+  on conflict(user_id) do update
+    set role = excluded.role,
+        is_active = true,
+        department = excluded.department,
+        permissions = excluded.permissions,
+        updated_at = pg_catalog.now();
+
+  update public.platform_staff_invitations
+  set accepted_by = v_actor, accepted_at = pg_catalog.now()
+  where id = p_invitation_id;
+
+  insert into public.platform_staff_audit_logs(actor_user_id,target_user_id,action,details)
+  values(v_actor,v_actor,'accept_staff_invitation',
+    jsonb_build_object('invitation_id',p_invitation_id,'role',v_invite.role,'department',v_invite.department));
+end;
+$$;
+
+create or replace function public.platform_admin_revoke_staff_invite_v1(p_invitation_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not public.platform_is_current_user_super_admin_v1() then
+    raise exception 'Platform super-admin access required' using errcode = '42501';
+  end if;
+  update public.platform_staff_invitations
+  set revoked_at = pg_catalog.now()
+  where id = p_invitation_id and accepted_at is null and revoked_at is null;
+  if not found then
+    raise exception 'Pending invitation not found' using errcode = 'P0002';
+  end if;
+  insert into public.platform_staff_audit_logs(actor_user_id,action,details)
+  values(auth.uid(),'revoke_staff_invitation',jsonb_build_object('invitation_id',p_invitation_id));
+end;
+$$;
+
+revoke all on function public.platform_admin_create_staff_invite_v1(text,text,text,jsonb) from public,anon;
+revoke all on function public.platform_accept_staff_invite_v1(uuid) from public,anon;
+revoke all on function public.platform_admin_revoke_staff_invite_v1(uuid) from public,anon;
+grant execute on function public.platform_admin_create_staff_invite_v1(text,text,text,jsonb) to authenticated;
+grant execute on function public.platform_accept_staff_invite_v1(uuid) to authenticated;
+grant execute on function public.platform_admin_revoke_staff_invite_v1(uuid) to authenticated;

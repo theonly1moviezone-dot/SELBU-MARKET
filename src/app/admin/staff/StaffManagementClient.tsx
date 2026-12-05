@@ -27,6 +27,8 @@ export default function StaffManagementClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteLink, setInviteLink] = useState("");
 
   const loadStaff = useCallback(async () => {
     setBusy(true);
@@ -79,6 +81,24 @@ export default function StaffManagementClient() {
     setBusy(false);
   }
 
+  async function createInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice(""); setInviteLink("");
+    const { data, error: inviteError } = await supabase.rpc("platform_admin_create_staff_invite_v1", {
+      p_email: inviteEmail.trim(),
+      p_role: role,
+      p_department: department,
+      p_permissions: null,
+    });
+    if (inviteError) setError(inviteError.message);
+    else {
+      setInviteLink(`${window.location.origin}/staff/invite/accept?invite=${data}`);
+      setInviteEmail("");
+      setNotice("Invitation imetengenezwa. Shiriki link hii na mfanyakazi husika.");
+    }
+    setBusy(false);
+  }
+
   async function revokeStaff(targetUserId: string) {
     if (!window.confirm("Una uhakika unataka kufuta ruhusa za staff huyu?")) return;
     setBusy(true); setError(""); setNotice("");
@@ -122,6 +142,16 @@ export default function StaffManagementClient() {
 
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+
+      <section className="rounded-2xl border border-[#e8e1d6] bg-white p-5 shadow-sm sm:p-6">
+        <h2 className="font-bold text-[#292622]">Tuma mwaliko wa staff</h2>
+        <p className="mt-1 text-xs leading-5 text-[#777168]">Mwaliko ni wa siku 7 na unaweza kukubaliwa tu na akaunti yenye email iliyothibitishwa inayolingana. Mfumo hautumi email moja kwa moja; nakili link na uitume kwa njia salama.</p>
+        <form onSubmit={createInvite} className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <input required type="email" value={inviteEmail} onChange={(e)=>setInviteEmail(e.target.value)} placeholder="staff@example.com" className="min-w-0 flex-1 rounded-xl border border-[#e8e1d6] px-3 py-3 text-sm"/>
+          <button disabled={busy} className="rounded-xl border border-[#d7a34a] px-5 py-3 text-sm font-bold text-[#8b5b09] disabled:opacity-50">Tengeneza invitation</button>
+        </form>
+        {inviteLink && <div className="mt-4 rounded-xl bg-[#fff8ec] p-3"><p className="break-all text-xs text-[#514b43]">{inviteLink}</p><button type="button" onClick={()=>void navigator.clipboard.writeText(inviteLink)} className="mt-2 text-xs font-bold text-[#9a6508] underline">Copy invitation link</button></div>}
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-[#e8e1d6] bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-[#eee8df] px-5 py-4"><h2 className="font-bold text-[#292622]">Staff memberships</h2><span className="text-xs text-[#777168]">{staff.length} records</span></div>

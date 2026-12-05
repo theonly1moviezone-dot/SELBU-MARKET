@@ -14,7 +14,6 @@ type Product = {
   id: number;
   name: string;
   description: string | null;
-  price: number;
   category: string | null;
   image_url: string | null;
   stock: number;
@@ -198,7 +197,7 @@ function ShopContent() {
                     </div>
                   </Link>
                   <div className="grid grid-cols-2 gap-2 px-3 pb-3 sm:px-4 sm:pb-4">
-                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, customer_price: product.customer_price, original_customer_price: product.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, customer_price: product.customer_price, original_customer_price: product.original_customer_price, image_url: product.image_url, category: product.category, stock: product.stock }); setAddedProductId(product.id); }} disabled={product.stock < 1} className="rounded-lg border border-[#e79508] px-2 py-2.5 text-[11px] font-bold text-[#9a6200] transition hover:bg-[#fff7e9] disabled:cursor-not-allowed disabled:opacity-50">
                       {addedProductId === product.id ? "Imeongezwa ✓" : "＋ Kikapuni"}
                     </button>
                     <button type="button" onClick={() => { addItem({ id: product.id, name: product.name, price: product.offer_price ?? Number(product.price), original_price: product.original_price, image_url: product.image_url, category: product.category, stock: product.stock }); router.push("/cart"); }} disabled={product.stock < 1} className="rounded-lg bg-[#e79508] px-2 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#cf8100] disabled:cursor-not-allowed disabled:opacity-50">

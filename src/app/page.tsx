@@ -24,6 +24,7 @@ const categoryImages: Record<string, string> = {
   "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
   "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
   "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
+  "Food & Drinks": "https://images.unsplash.com/photo-150467时?auto=format&fit=crop&w=700&q=85",
   "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
 
@@ -777,6 +778,30 @@ export default function Home() {
               </div>
             </a>
           ))}
+          <a
+            href="/services"
+            className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            <div className="h-[140px] w-[48%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3]">
+              <div
+                className="h-full w-full bg-cover bg-center transition duration-500 group-hover:scale-110"
+                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=700&q=85')" }}
+                role="img"
+                aria-label={sw ? "Huduma" : "Services"}
+              />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
+              <h3 className="text-[15px] font-semibold text-[#171614] sm:text-[16px]">
+                {sw ? "Huduma" : "Services"}
+              </h3>
+              <p className="mt-1 text-[12px] text-[#5d554c]">
+                {sw ? "Pata watoa huduma mbalimbali" : "Find service providers"}
+              </p>
+              <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">
+                →
+              </span>
+            </div>
+          </a>
         </div>
       </section>
 

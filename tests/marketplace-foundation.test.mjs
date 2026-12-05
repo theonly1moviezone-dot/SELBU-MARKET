@@ -17,6 +17,8 @@ test("Animals & Plants supports the expanded unit vocabulary without changing st
 test("service booking expiry has separate provider and payment deadlines", async () => {
   const sql = await readFile(migrationPath, "utf8");
   assert.match(sql, /provider_response_expires_at/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS provider_response_expires_at timestamptz,\\s*ADD COLUMN IF NOT EXISTS payment_expires_at timestamptz;/);
+  assert.match(sql, /ALTER COLUMN provider_response_expires_at\\s+SET DEFAULT/);
   assert.match(sql, /payment_expires_at/);
   assert.match(sql, /interval '24 hours'/);
   assert.match(sql, /interval '30 minutes'/);

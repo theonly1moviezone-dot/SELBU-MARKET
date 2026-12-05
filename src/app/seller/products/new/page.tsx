@@ -238,7 +238,7 @@ export default function NewProductPage() {
           .from("product-images")
           .remove([imagePath]);
 
-        throw new Error(`Bidhaa haikuhifadhiwa: ${insertError.message}`);
+        throw new Error(`Bidhaa haikuhifadhiwa: ${insertError?.message ?? "Hakuna taarifa ya bidhaa iliyorudishwa na database."}`);
       }
 
       let galleryWarning = "";

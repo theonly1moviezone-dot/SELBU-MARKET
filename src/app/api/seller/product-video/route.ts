@@ -167,3 +167,70 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Kuna tatizo wakati wa kuchakata video. Jaribu tena." }, { status: 500 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) {
+      return NextResponse.json({ error: "Ingia kwenye akaunti yako kwanza." }, { status: 401 });
+    }
+    const body = await request.json() as { productId?: unknown; mediaId?: unknown };
+    const productId = Number(body.productId);
+    const mediaId = typeof body.mediaId === "string" ? body.mediaId : "";
+    if (!Number.isSafeInteger(productId) || productId <= 0 || !mediaId) {
+      return NextResponse.json({ error: "Taarifa za video si sahihi." }, { status: 400 });
+    }
+
+    const { data: media, error: mediaError } = await supabase
+      .from("product_media")
+      .select("id, seller_id, cloudinary_public_id")
+      .eq("id", mediaId)
+      .eq("product_id", productId)
+      .eq("media_type", "video")
+      .maybeSingle();
+    if (mediaError || !media || media.seller_id !== user.id || !media.cloudinary_public_id) {
+      return NextResponse.json({ error: "Video haijapatikana au huna ruhusa ya kuiondoa." }, { status: 404 });
+    }
+
+    const { error: deleteError } = await supabase
+      .from("product_media")
+      .delete()
+      .eq("id", mediaId)
+      .eq("product_id", productId);
+    if (deleteError) {
+      return NextResponse.json({ error: "Video haikuweza kuondolewa kwenye bidhaa." }, { status: 500 });
+    }
+
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    if (!cloudName || !apiKey || !apiSecret) {
+      console.error("SELBU: video row deleted but Cloudinary credentials are missing; cleanup is pending.");
+      return NextResponse.json({ success: true, cleanupPending: true });
+    }
+
+    const destroyParams = {
+      public_id: media.cloudinary_public_id,
+      timestamp: Math.floor(Date.now() / 1000).toString(),
+    };
+    const destroyForm = new FormData();
+    destroyForm.set("public_id", destroyParams.public_id);
+    destroyForm.set("timestamp", destroyParams.timestamp);
+    destroyForm.set("api_key", apiKey);
+    destroyForm.set("signature", cloudinarySignature(destroyParams, apiSecret));
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/destroy`, {
+      method: "POST",
+      body: destroyForm,
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      console.error("SELBU CLOUDINARY VIDEO CLEANUP ERROR:", response.status);
+      return NextResponse.json({ success: true, cleanupPending: true });
+    }
+    return NextResponse.json({ success: true, cleanupPending: false });
+  } catch (error) {
+    console.error("SELBU PRODUCT VIDEO DELETE ERROR:", error);
+    return NextResponse.json({ error: "Kuna tatizo wakati wa kuondoa video." }, { status: 500 });
+  }
+}

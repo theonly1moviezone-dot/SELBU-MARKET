@@ -275,3 +275,41 @@ CREATE INDEX IF NOT EXISTS products_public_catalog_category_created_idx
 CREATE INDEX IF NOT EXISTS product_price_offers_active_product_idx
   ON public.product_price_offers(product_id, starts_at DESC, ends_at)
   WHERE is_active = true;
+
+CREATE OR REPLACE FUNCTION public.get_selbu_commission_quote_v1(p_seller_price numeric)
+RETURNS TABLE (
+  commission_rate numeric,
+  commission_amount numeric,
+  customer_price numeric
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_tier_count integer;
+  v_rate numeric;
+  v_commission numeric;
+BEGIN
+  IF p_seller_price IS NULL OR p_seller_price <= 0 THEN
+    RAISE EXCEPTION 'Enter a valid seller price' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT count(*)::integer, max(t.commission_rate)::numeric
+    INTO v_tier_count, v_rate
+  FROM public.marketplace_commission_tiers t
+  WHERE (t.min_price_exclusive IS NULL OR p_seller_price > t.min_price_exclusive)
+    AND (t.max_price_inclusive IS NULL OR p_seller_price <= t.max_price_inclusive);
+
+  IF v_tier_count <> 1 THEN
+    RAISE EXCEPTION 'Commission tier is not configured uniquely for this price' USING ERRCODE = '22023';
+  END IF;
+
+  v_commission := pg_catalog.round(p_seller_price * v_rate / 100, 2);
+  RETURN QUERY SELECT v_rate, v_commission, p_seller_price + v_commission;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_selbu_commission_quote_v1(numeric) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_selbu_commission_quote_v1(numeric) TO authenticated;
+

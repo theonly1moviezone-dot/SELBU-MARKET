@@ -19,6 +19,7 @@ Review and apply the new migrations in timestamp order after confirming that the
 7. `supabase/migrations/20261205150000_product_video_cloudinary.sql`
 8. `supabase/migrations/20261205160000_animals_plants_quantity_units.sql`
 9. `supabase/migrations/20261205170000_services_marketplace_foundation.sql`
+10. `supabase/migrations/20261205180000_marketplace_reliability_hardening.sql`
 
 The Customer Care scope migration expects the order-centric upgrade SQL to exist in the database. If it has not been applied, review and apply `supabase/sql/customer_care_order_centric_upgrade.sql` after its prerequisite Customer Care migrations and before migration 3.
 
@@ -101,3 +102,12 @@ Cloudinary free-plan usage is quota-limited (the published plan currently lists 
 ## Production acceptance still required
 
 After code review and migration deployment, run authenticated end-to-end tests for buyer checkout, seller listing/edit, admin moderation, Customer Care assignment and PII access, order lifecycle, refunds, and payout eligibility. Run load tests against a staging environment before making any claim of production-scale readiness.
+
+
+## Marketplace reliability hardening (migration 1800)
+
+Migration 1800 extends the Animals & Plants unit vocabulary with animal, plant, sack, bundle, and other labels. It deliberately preserves the existing integer stock model; fractional quantity checkout is not enabled because the current cart, order-item, and inventory paths are integer-based.
+
+New service bookings receive a 24-hour provider-response deadline. When a provider approves a booking, a 30-minute payment deadline is assigned. Expired pending bookings are cancelled without changing any payment to paid, issuing refunds, or transferring funds. If pg_cron is already installed, the migration creates or refreshes a one-minute expiry job; it does not install the extension. Existing bookings are left without new expiry deadlines so that applying this migration does not unexpectedly cancel legacy customer bookings.
+
+After applying migration 1800, verify the two expiry columns, the trigger, the expiry RPC grants, and (if pg_cron is enabled) the selbu-expire-service-bookings job in Supabase. If pg_cron is not installed, schedule public.expire_pending_service_bookings_v1() using an approved server-side scheduler with service-role credentials. Never call the payment confirmation RPC from a browser.

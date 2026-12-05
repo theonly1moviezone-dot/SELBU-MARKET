@@ -18,6 +18,8 @@ export type CartProduct = {
   image_url?: string | null;
   category?: string | null;
   stock?: number | null;
+  customer_price?: number;
+  original_customer_price?: number | null;
 };
 
 export type CartItem = CartProduct & {
@@ -101,6 +103,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           typeof item.name === "string" &&
           typeof item.price === "number" &&
           Number.isFinite(item.price) &&
+          (item.customer_price === undefined || (typeof item.customer_price === "number" && Number.isFinite(item.customer_price) && item.customer_price >= 0)) &&
+          (item.original_customer_price == null || (typeof item.original_customer_price === "number" && Number.isFinite(item.original_customer_price) && item.original_customer_price >= 0)) &&
           typeof item.quantity === "number" &&
           Number.isInteger(item.quantity) &&
           item.quantity > 0
@@ -183,7 +187,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       // Bei ya awali ya seller haibadilishwi kwenye cart.
       subtotal: items.reduce(
         (total, item) =>
-          total + getCustomerPrice(item.price) * item.quantity,
+          total + (item.customer_price ?? getCustomerPrice(item.price)) * item.quantity,
         0
       ),
 

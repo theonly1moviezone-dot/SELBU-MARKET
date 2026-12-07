@@ -248,6 +248,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      return NextResponse.json(
+        {
+          error: "Database ya SELBU haijaunganishwa kwenye mazingira ya server. Kagua NEXT_PUBLIC_SUPABASE_URL na NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY bila kushiriki thamani zake hadharani.",
+          errorCode: "SUPABASE_CONFIG_MISSING",
+        },
+        { status: 503 }
+      );
+    }
+
     const supabase = await createSupabaseServerClient();
 
     // Resolve identity, suspension, and approved-seller status on the server.

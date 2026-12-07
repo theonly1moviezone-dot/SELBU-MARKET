@@ -71,3 +71,11 @@ test("category questions are answered deterministically from canonical configura
   assert.ok(route.includes('getVerifiedCategoryAnswer(english ? "en" : "sw")'));
   assert.ok(route.includes("max_completion_tokens: 1400"));
 });
+
+
+test("account mode answers distinguish buyer, seller and dual-role preferences", () => {
+  assert.ok(route.includes("function isAccountModesQuestion"));
+  assert.ok(route.includes("Buyer & Seller"));
+  assert.ok(route.includes("seller application to be approved"));
+  assert.ok(route.includes("Vipengele vya biashara ya muuzaji vinahitaji ombi la seller kuidhinishwa"));
+});

@@ -82,6 +82,18 @@ function isProductCategoryQuestion(message: string): boolean {
   if (isSubcategoryQuestion(normalized)) return false;
   return /\b(category|categories|kategori|makundi|groups of products|product groups|aina za bidhaa|bidhaa zimegawanywa)\b/.test(normalized);
 }
+function isAccountModesQuestion(message: string): boolean {
+  const normalized = normalizeIntentText(message);
+  if (/\b(my account|account yangu|akaunti yangu|yangu)\b/.test(normalized)) return false;
+  return /\b(account|akaunti)\b/.test(normalized) && /\b(type|types|mode|modes|aina|ngapi|how many)\b/.test(normalized);
+}
+function getAccountModesAnswer(language: "sw" | "en"): string {
+  if (language === "en") {
+    return "SELBU MARKET supports three account usage modes:\n1. Buyer — for discovering and purchasing products or services.\n2. Seller — for applying to sell and managing an approved seller business.\n3. Buyer & Seller — for users who want to use both marketplace sides.\n\nImportant: choosing Seller or Buyer & Seller does not itself approve seller access. Seller business features require the seller application to be approved.";
+  }
+  return "SELBU MARKET ina modes tatu za matumizi ya akaunti:\n1. Buyer (Mnunuzi) — kutafuta na kununua bidhaa au huduma.\n2. Seller (Muuzaji) — kuomba kuuza na kusimamia biashara baada ya kuidhinishwa.\n3. Buyer & Seller (Mnunuzi na Muuzaji) — kutumia pande zote mbili za soko.\n\nMuhimu: kuchagua Seller au Buyer & Seller hakumaanishi kuwa tayari umeidhinishwa kuuza. Vipengele vya biashara ya muuzaji vinahitaji ombi la seller kuidhinishwa.";
+}
+
 function getVerifiedCategoryAnswer(language: "sw" | "en"): string {
   const names = PRODUCT_CATEGORIES.map((category, index) => (index + 1) + ". " + (language === "sw" ? category.swahili : category.label));
   if (language === "en") return "SELBU MARKET currently has " + PRODUCT_CATEGORIES.length + " configured main product categories:\n" + names.join("\n") + "\n\nThis count comes from the canonical product-category configuration. It counts main product categories only, not subcategories. A separate active subcategory count is not verified by this source.";
@@ -321,6 +333,12 @@ export async function POST(request: Request) {
         { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
         { status: 429, headers: { "Retry-After": "60" } }
       );
+    }
+    if (isAccountModesQuestion(message)) {
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|akaunti|kwenye|soko)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|types|modes)\b/.test(normalized);
+      return NextResponse.json({ success: true, reply: getAccountModesAnswer(english ? "en" : "sw"), source: "src/lib/access-control.ts and seller approval workflow", verified: true });
     }
     // Deterministic answer from the canonical product category configuration.
     if (isProductCategoryQuestion(message)) {

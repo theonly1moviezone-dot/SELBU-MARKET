@@ -52,7 +52,7 @@ KANUNI ZA BEI NA COMMISSION:
 26. Kwa taarifa za oda za mnunuzi, tumia gross_amount kama kiasi cha bidhaa alicholipia.
 27. Kwa taarifa za mauzo ya seller, tumia seller_amount kama kiasi kinachomhusu seller.
 28. Usichanganye taarifa za mauzo ya seller na taarifa za manunuzi ya buyer.
-29. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.
+29. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.\n30. Risiti ni halali kwa jibu lako tu ikiwa ipo kwenye AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS. Oda inayosubiri malipo si risiti.\n31. Refund itajwe kuwa imethibitishwa tu ikiwa rekodi ipo kwenye AUTHENTICATED BUYER VERIFIED REFUNDS.\n32. Seller payout eligibility si pesa iliyohamishwa, si salio linaloweza kutolewa, na si uthibitisho wa malipo. Tumia status na hold_reason zilizo kwenye rekodi pekee.\n33. Usionyeshe taarifa za payout za seller kwa mtu ambaye hana sellerStatus approved.
 
 `;
 
@@ -126,6 +126,12 @@ function parseCartItems(value: unknown): IncomingCartItem[] {
 
 function isOrderQuestion(message: string) {
   return /\b(oda|maagizo|order|orders|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|malipo|payment|paid|risiti|receipt|muamala|transaction)\b/i.test(
+    message
+  );
+}
+
+function isPaymentQuestion(message: string) {
+  return /\\b(malipo|payment|payments|paid|risiti|receipt|refund|refunds|rejesho|kurudisha fedha|payout|payouts|muamala|transaction|transactions|fedha zangu)\\b/i.test(
     message
   );
 }
@@ -493,7 +499,62 @@ export async function POST(request: Request) {
         }
       }
 
-      // 5. CUSTOMER NOTIFICATIONS
+      // 5. VERIFIED BUYER RECEIPTS AND REFUNDS; only rows owned by this user.
+      if (isPaymentQuestion(message)) {
+        const [receiptResult, refundResult] = await Promise.all([
+          supabase
+            .from("marketplace_payment_receipts")
+            .select("receipt_number, order_number, provider_name, payment_method, amount_paid, currency, paid_at")
+            .eq("buyer_id", userId)
+            .order("paid_at", { ascending: false })
+            .limit(10),
+          supabase
+            .from("marketplace_refund_transactions")
+            .select("order_id, provider_name, amount, currency, verified_at")
+            .eq("buyer_id", userId)
+            .order("verified_at", { ascending: false })
+            .limit(10),
+        ]);
+
+        if (receiptResult.error) {
+          console.error("SELBU AI PAYMENT RECEIPTS ERROR:", receiptResult.error.message);
+          contextSections.push("BUYER PAYMENT RECEIPTS: Risiti hazikuweza kuthibitishwa kwa sasa.");
+        } else {
+          contextSections.push(
+            `AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS:\n${JSON.stringify(receiptResult.data ?? [], null, 2)}`
+          );
+        }
+
+        if (refundResult.error) {
+          console.error("SELBU AI REFUND RECORDS ERROR:", refundResult.error.message);
+          contextSections.push("BUYER REFUNDS: Taarifa za refund hazikuweza kuthibitishwa kwa sasa.");
+        } else {
+          contextSections.push(
+            `AUTHENTICATED BUYER VERIFIED REFUNDS:\n${JSON.stringify(refundResult.data ?? [], null, 2)}`
+          );
+        }
+
+        // Seller financial eligibility is private to this approved seller.
+        if (accessContext?.sellerStatus === "approved") {
+          const { data: payoutRows, error: payoutError } = await supabase
+            .from("seller_payout_eligibility")
+            .select("order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, hold_reason, created_at")
+            .eq("seller_id", userId)
+            .order("created_at", { ascending: false })
+            .limit(20);
+
+          if (payoutError) {
+            console.error("SELBU AI SELLER PAYOUT ERROR:", payoutError.message);
+            contextSections.push("SELLER PAYOUT ELIGIBILITY: Taarifa za payout hazikuweza kuthibitishwa kwa sasa.");
+          } else {
+            contextSections.push(
+              `AUTHENTICATED SELLER PAYOUT ELIGIBILITY (NOT A PAYMENT OR WITHDRAWABLE BALANCE):\n${JSON.stringify(payoutRows ?? [], null, 2)}`
+            );
+          }
+        }
+      }
+
+      // 6. CUSTOMER NOTIFICATIONS
       if (isNotificationQuestion(message)) {
         const {
           data: notifications,

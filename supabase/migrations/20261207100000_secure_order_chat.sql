@@ -167,10 +167,10 @@ ON CONFLICT (order_item_id) DO NOTHING;
 INSERT INTO public.marketplace_order_chat_messages(chat_id, sender_id, message_type, body)
 SELECT c.id, NULL, 'system',
   'SELBU MARKET • Muhtasari rasmi wa oda: ' || COALESCE(o.order_number, '—') ||
-  E'\\nBidhaa: ' || oi.product_name ||
-  E'\\nIdadi: ' || oi.quantity::text ||
-  E'\\nJumla ya bidhaa: TZS ' || COALESCE(oi.gross_amount, oi.unit_price * oi.quantity, 0)::text ||
-  E'\\nTumia mazungumzo haya kwa mawasiliano yanayohusu oda hii pekee.'
+  E'\nBidhaa: ' || oi.product_name ||
+  E'\nIdadi: ' || oi.quantity::text ||
+  E'\nJumla ya bidhaa: TZS ' || COALESCE(oi.gross_amount, oi.unit_price * oi.quantity, 0)::text ||
+  E'\nTumia mazungumzo haya kwa mawasiliano yanayohusu oda hii pekee.'
 FROM public.marketplace_order_chats c
 JOIN public.order_items oi ON oi.id = c.order_item_id
 JOIN public.orders o ON o.id = oi.order_id

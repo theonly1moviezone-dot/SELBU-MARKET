@@ -389,13 +389,17 @@ export async function POST(request: Request) {
         .order("created_at", { ascending: false })
         .limit(12);
       if (searchTerms.length > 0) {
-        const serviceTerms = searchTerms.slice(0, 3);
-        serviceQuery = serviceQuery.or(serviceTerms.flatMap((term) => [
-          `title.ilike.%${term}%`,
-          `description.ilike.%${term}%`,
-          `service_category.ilike.%${term}%`,
-          `location.ilike.%${term}%`,
-        ]).join(","));
+        const serviceTerms = searchTerms.filter((term) =>
+          !["huduma", "service", "services", "booking", "bookings", "miadi", "provider", "mtoa"].includes(term)
+        ).slice(0, 3);
+        if (serviceTerms.length > 0) {
+          serviceQuery = serviceQuery.or(serviceTerms.flatMap((term) => [
+            `title.ilike.%${term}%`,
+            `description.ilike.%${term}%`,
+            `service_category.ilike.%${term}%`,
+            `location.ilike.%${term}%`,
+          ]).join(","));
+        }
       }
       const { data: services, error: servicesError } = await serviceQuery;
       contextSections.push(servicesError
@@ -712,7 +716,7 @@ export async function POST(request: Request) {
             .eq("provider_id", userId)
             .order("created_at", { ascending: false }).limit(25),
           supabase.from("service_bookings")
-            .select("id, service_id, buyer_id, scheduled_at, status, payment_status, service_price_snapshot, advance_amount_snapshot, paid_at, buyer_received_at, created_at")
+            .select("id, service_id, scheduled_at, status, payment_status, service_price_snapshot, advance_amount_snapshot, paid_at, buyer_received_at, created_at")
             .eq("provider_id", userId)
             .order("created_at", { ascending: false }).limit(25),
         ]);

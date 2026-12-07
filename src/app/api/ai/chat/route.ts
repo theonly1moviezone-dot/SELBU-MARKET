@@ -601,7 +601,7 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
         },
       ],
       max_completion_tokens: 900,
-      temperature: 0.3,
+      temperature: 0.1,
     });
 
     const reply =

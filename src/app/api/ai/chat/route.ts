@@ -241,8 +241,8 @@ export async function POST(request: Request) {
 
       return NextResponse.json(
         {
-          error:
-            "SELBU AI haijaunganishwa vizuri. Tafadhali wasiliana na administrator.",
+          error: "Groq API key haijawekwa kwenye mazingira ya server. Kagua GROQ_API_KEY bila kushiriki thamani yake hadharani.",
+          errorCode: "GROQ_API_KEY_MISSING",
         },
         { status: 500 }
       );
@@ -762,8 +762,8 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
 
       return NextResponse.json(
         {
-          error:
-            "SELBU AI haikupata jibu kwa sasa. Tafadhali jaribu tena.",
+          error: "Model ya SELBU AI imerudisha jibu tupu. Kagua GROQ_MODEL na model inayotumika.",
+          errorCode: "GROQ_EMPTY_RESPONSE",
         },
         { status: 502 }
       );

@@ -23,7 +23,7 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
   content:
-    "Habari! Karibu SELBU MARKET. Mimi ni SELBU AI, msaidizi wako wa ununuzi na uuzaji. Naweza kukusaidia kupata bidhaa, kuelewa bei, matumizi ya duka au huduma za akaunti yako. Unahitaji msaada gani leo?",
+    "Habari! Karibu SELBU MARKET. Mimi ni SELBU AI. Naweza kukusaidia kutumia SELBU, kutafuta bidhaa, kuelewa oda na malipo, na kupata taarifa za akaunti yako kulingana na ruhusa zako. Unahitaji msaada gani leo?",
 };
 
 export default function SELBUChat() {
@@ -91,6 +91,13 @@ export default function SELBUChat() {
             product_id: item.id,
             quantity: item.quantity,
           })),
+          history: messages
+            .filter((item) => item.id !== "welcome")
+            .slice(-8)
+            .map((item) => ({
+              role: item.role,
+              content: item.content,
+            })),
         }),
       });
 

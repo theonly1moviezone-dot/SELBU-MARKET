@@ -142,7 +142,7 @@ function isSellerApplicationQuestion(message: string) {
 }
 
 function isAddressQuestion(message: string) {
-  return /\b(anwani|address|delivery|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
+  return /\b(anwani|address|delivery address|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
 }
 
 function isPaymentQuestion(message: string) {

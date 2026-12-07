@@ -251,8 +251,16 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
 
     // Resolve identity, suspension, and approved-seller status on the server.
-    // Never use editable user_metadata as an authorization source.
-    const accessContext = await getAccessContext();
+    // If identity metadata is temporarily unavailable, keep public marketplace
+    // help working but do not load any private buyer/seller records.
+    let accessContext: Awaited<ReturnType<typeof getAccessContext>> = null;
+    let identityLookupFailed = false;
+    try {
+      accessContext = await getAccessContext();
+    } catch (identityError) {
+      identityLookupFailed = true;
+      console.error("SELBU AI IDENTITY CONTEXT ERROR:", identityError);
+    }
     if (accessContext?.accountStatus === "suspended") {
       return NextResponse.json(
         { error: "Akaunti yako imesimamishwa. Wasiliana na Customer Care." },
@@ -280,16 +288,15 @@ export async function POST(request: Request) {
         );
 
       if (!missingRateLimitRpc) {
-        console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
-        return NextResponse.json(
-          { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
-          { status: 503 }
+        console.error("SELBU AI RATE LIMIT RPC FAILED; using bounded local fallback:", {
+          code: rateLimitError.code,
+          message: rateLimitError.message,
+        });
+      } else {
+        console.warn(
+          "SELBU AI rate-limit RPC haipo Supabase; inatumika fallback ya muda ya instance."
         );
       }
-
-      console.warn(
-        "SELBU AI rate-limit RPC haipo Supabase; inatumika fallback ya muda ya instance."
-      );
       if (!checkLocalAiRateLimit(request, authenticatedUser?.id ?? null, aiRateLimit, aiRateWindowSeconds)) {
         return NextResponse.json(
           { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
@@ -307,6 +314,11 @@ export async function POST(request: Request) {
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
+    if (identityLookupFailed) {
+      contextSections.push(
+        "ACCOUNT CONTEXT: Uthibitishaji wa taarifa binafsi haukupatikana kwa muda. Jibu maswali ya jumla ya SELBU pekee; usidai kuwa umeona oda, malipo, taarifa za akaunti au taarifa nyingine binafsi."
+      );
+    }
 
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase

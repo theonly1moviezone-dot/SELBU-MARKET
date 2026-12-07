@@ -135,6 +135,33 @@ function isSellerApplicationQuestion(message: string) {
   );
 }
 
+function isAddressQuestion(message: string) {
+  return /\b(anwani|address|delivery address|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
+}
+
+function isPaymentQuestion(message: string) {
+  return /\b(malipo|payment|payments|paid|risiti|receipt|refund|refunds|rejesho|kurudisha fedha|payout|payouts|muamala|transaction|transactions|fedha zangu)\b/i.test(message);
+}
+
+function isSupportQuestion(message: string) {
+  return /\b(customer care|msaada|support|tiketi|ticket|malalamiko|complaint|support request)\b/i.test(message);
+}
+
+function isSellerBusinessQuestion(message: string) {
+  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|sales|commission|kamisheni|payout|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu)\b/i.test(message);
+}
+
+function safeHistory(value: unknown): Array<{ role: "user" | "assistant"; content: string }> {
+  if (!Array.isArray(value)) return [];
+  return value.slice(-8).flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const item = entry as Record<string, unknown>;
+    if ((item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") return [];
+    const content = item.content.trim().slice(0, 1000);
+    return content ? [{ role: item.role, content }] : [];
+  });
+}
+
 export async function POST(request: Request) {
   try {
     let body: Record<string, unknown>;
@@ -167,6 +194,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const conversationHistory = safeHistory(body.history);
     const apiKey = process.env.GROQ_API_KEY;
 
     if (!apiKey) {
@@ -381,7 +409,7 @@ export async function POST(request: Request) {
     }
 
     // Personal information is only queried for an authenticated user.
-    if (authenticatedUser) {
+    if (authenticatedUser && !accessContext?.staffRole) {
       const userId = authenticatedUser.id;
 
       // 3. BUYER ORDERS
@@ -510,6 +538,76 @@ export async function POST(request: Request) {
         }
       }
 
+      // BUYER ACCOUNT: private records are fetched only for this verified user,
+      // only for the matching intent, and remain subject to Supabase RLS.
+      if (isAddressQuestion(message)) {
+        const { data, error } = await supabase
+          .from("customer_addresses")
+          .select("label, full_name, phone, country, region, district, ward, street, house_number, delivery_instructions, is_default")
+          .eq("user_id", userId)
+          .order("is_default", { ascending: false })
+          .limit(5);
+        contextSections.push(error
+          ? "BUYER DELIVERY ADDRESSES: Anwani hazikuweza kuthibitishwa kwa sasa."
+          : `AUTHENTICATED BUYER DELIVERY ADDRESSES:\n${JSON.stringify(data ?? [], null, 2)}`);
+      }
+
+      if (isPaymentQuestion(message) && accessContext?.preferredMode !== "seller") {
+        const [receipts, refunds, cancellations] = await Promise.all([
+          supabase.from("marketplace_payment_receipts")
+            .select("receipt_number, order_number, provider_name, payment_method, amount_paid, currency, paid_at, verification_statement")
+            .eq("buyer_id", userId).order("paid_at", { ascending: false }).limit(10),
+          supabase.from("marketplace_refund_transactions")
+            .select("order_id, amount, currency, refund_status, verified_at, created_at")
+            .eq("buyer_id", userId).order("created_at", { ascending: false }).limit(10),
+          supabase.from("order_cancellation_requests")
+            .select("request_reference, order_id, reason_code, request_status, decision_reason, created_at, updated_at")
+            .eq("buyer_id", userId).order("created_at", { ascending: false }).limit(10),
+        ]);
+        contextSections.push("AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS:\n" + JSON.stringify(receipts.error ? [] : receipts.data ?? [], null, 2));
+        contextSections.push("AUTHENTICATED BUYER VERIFIED REFUNDS:\n" + JSON.stringify(refunds.error ? [] : refunds.data ?? [], null, 2));
+        contextSections.push("AUTHENTICATED BUYER CANCELLATION REQUESTS:\n" + JSON.stringify(cancellations.error ? [] : cancellations.data ?? [], null, 2));
+        if (receipts.error || refunds.error || cancellations.error) {
+          console.error("SELBU AI BUYER FINANCIAL CONTEXT ERROR:", receipts.error?.message, refunds.error?.message, cancellations.error?.message);
+        }
+      }
+
+      if (isSupportQuestion(message)) {
+        const { data, error } = await supabase
+          .from("customer_support_requests")
+          .select("reference_number, category, order_number, subject, status, created_at, updated_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        contextSections.push(error
+          ? "BUYER SUPPORT REQUESTS: Historia ya maombi ya msaada haikuweza kupatikana."
+          : `AUTHENTICATED USER SUPPORT REQUESTS:\n${JSON.stringify(data ?? [], null, 2)}`);
+      }
+
+      // SELLER ACCOUNT: approved sellers can access only their own listings,
+      // own payout eligibility and own subscription summary.
+      if (accessContext?.sellerStatus === "approved" && isSellerBusinessQuestion(message)) {
+        const [sellerProducts, payoutRows, subscription] = await Promise.all([
+          supabase.from("products")
+            .select("id, name, category, price, stock, status, is_active, moderation_status, created_at")
+            .eq("seller_id", userId)
+            .order("created_at", { ascending: false }).limit(25),
+          supabase.from("seller_payout_eligibility")
+            .select("gross_amount, commission_amount, net_amount, eligibility_status, hold_reason, evaluated_at, created_at")
+            .eq("seller_id", userId)
+            .order("created_at", { ascending: false }).limit(25),
+          supabase.from("premium_subscriptions")
+            .select("status, amount, currency, billing_period_days, starts_at, expires_at, auto_renew")
+            .eq("seller_id", userId).maybeSingle(),
+        ]);
+        contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS:\n" + JSON.stringify(sellerProducts.error ? [] : sellerProducts.data ?? [], null, 2));
+        contextSections.push("AUTHENTICATED SELLER PAYOUT ELIGIBILITY (NOT A PAYMENT OR TRANSFER):\n" + JSON.stringify(payoutRows.error ? [] : payoutRows.data ?? [], null, 2));
+        contextSections.push("AUTHENTICATED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(subscription.error ? null : subscription.data, null, 2));
+        if (sellerProducts.error || payoutRows.error || subscription.error) {
+          console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message);
+        }
+      }
+
       // 6. SELLER APPLICATION
       if (isSellerApplicationQuestion(message)) {
         const {
@@ -574,6 +672,10 @@ ${databaseContext}
 
 Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibitisha. Usibuni majibu.`,
         },
+        ...conversationHistory.map((item) => ({
+          role: item.role,
+          content: item.content,
+        })),
         {
           role: "user",
           content: message.trim(),

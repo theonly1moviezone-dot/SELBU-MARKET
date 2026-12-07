@@ -91,6 +91,10 @@ export default function SELBUChat() {
             product_id: item.id,
             quantity: item.quantity,
           })),
+          history: messages
+            .filter((entry) => entry.id !== WELCOME_MESSAGE.id)
+            .slice(-8)
+            .map(({ role, content }) => ({ role, content })),
         }),
       });
 

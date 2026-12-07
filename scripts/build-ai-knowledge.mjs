@@ -37,7 +37,9 @@ function safeText(value) {
   const text = clean(value);
   if (!text || text.length < 2 || text.length > 180) return null;
   if (SECRET.test(text)) return null;
-  if (/[{}$]|process\.env|supabase|select\(|insert\(|update\(/i.test(text)) return null;
+  if (/[{}$;]|process\.env|supabase|select\(|insert\(|update\(|useState|useEffect|=>|&&|\|\||\?\./i.test(text)) return null;
+  if (/^(?:const|let|var|return|import|export|function|async|await|true|false|null|undefined)\b/i.test(text)) return null;
+  if (/^(?:\)|\(|\{|\}|\[|\]|:|;|,|\?)/.test(text)) return null;
   if (/^(className|style|onClick|onChange|key|ref|src|alt)$/i.test(text)) return null;
   return text;
 }
@@ -64,7 +66,8 @@ function extract(file) {
   // Links za ndani tu; hakuna URL za nje.
   for (const match of source.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)) {
     const href = match[1];
-    if (!href.includes("${") && !SECRET.test(href)) links.add(href);
+    const privateRoute = /\/(admin|platform-admin|customer-care|staff|internal|super-admin)(\/|$)/i.test(href);
+    if (!href.includes("${") && !SECRET.test(href) && !privateRoute) links.add(href);
   }
 
   return {
@@ -76,7 +79,7 @@ function extract(file) {
 
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
-  if (/\/admin(\/|$)/i.test(normalized)) return "admin";
+  if (/\/(admin|platform-admin|customer-care|staff|internal|super-admin)(\/|$)/i.test(normalized)) return "admin";
   if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
   if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
   return "public";
@@ -115,15 +118,15 @@ fs.writeFileSync(
   `      item.labels.length ? "Visible information: " + item.labels.join(" | ") : "",\n` +
   `      item.links.length ? "Internal links: " + item.links.join(", ") : "",\n` +
   `    ].filter(Boolean);\n` +
-  `    return parts.join("\\\\n");\n` +
-  `  }).join("\\\\n\\\\n");\n` +
+  `    return parts.join("\\n");\n` +
+  `  }).join("\\n\\n");\n` +
   `}\n\n` +
   `export function getSelbuKnowledge(accountType?: string) {\n` +
   `  const sections = [format(KNOWLEDGE.public)];\n` +
   `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));\n` +
   `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));\n` +
   `  // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.\n` +
-  `  return sections.filter(Boolean).join("\\\\n\\\\n").slice(0, 12000);\n` +
+  `  return sections.filter(Boolean).join("\\n\\n").slice(0, 12000);\n` +
   `}\n`
 );
 

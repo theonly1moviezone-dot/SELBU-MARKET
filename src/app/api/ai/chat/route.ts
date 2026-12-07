@@ -125,7 +125,7 @@ function parseCartItems(value: unknown): IncomingCartItem[] {
 }
 
 function isOrderQuestion(message: string) {
-  return /\b(oda|maagizo|order|orders|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza)\b/i.test(
+  return /\b(oda|maagizo|order|orders|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|malipo|payment|paid|risiti|receipt|muamala|transaction)\b/i.test(
     message
   );
 }

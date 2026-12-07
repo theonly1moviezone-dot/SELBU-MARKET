@@ -89,6 +89,14 @@ export default function OrderChatPage() {
   }
 
   if (authLoading || !user || loading) return <main className="grid min-h-screen place-items-center bg-[#fffaf4] text-sm text-[#777168]">Inafungua mazungumzo ya oda...</main>;
+  if (!chat) return (
+    <main className="min-h-screen bg-[#fffaf4] p-6 text-[#292622]">
+      <div className="mx-auto max-w-xl rounded-2xl border border-[#eee5d8] bg-white p-6">
+        <Link href="/orders" className="inline-flex items-center gap-2 text-sm font-bold text-[#8a6a3d]"><ArrowLeft size={16}/> Rudi kwenye oda</Link>
+        <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error || "Mazungumzo hayajapatikana."}</p>
+      </div>
+    </main>
+  );
 
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-7 text-[#292622] sm:py-10">

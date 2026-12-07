@@ -79,7 +79,7 @@ function extract(file) {
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
   // Never index staff/admin/internal workspace copy into customer-facing AI knowledge.
-  if (/\/(admin|customer-care|staff|internal|private|backoffice)(\/|$)/i.test(normalized)) return "admin";
+  if (/\/(admin|\(admin\)|customer-care|staff|\(staff\)|internal|private|backoffice)(\/|$)/i.test(normalized)) return "admin";
   if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
   if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
   return "public";

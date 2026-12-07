@@ -168,6 +168,35 @@ function safeHistory(value: unknown): Array<{ role: "user" | "assistant"; conten
   });
 }
 
+type LocalRateLimitEntry = { count: number; resetAt: number };
+const localRateLimitGlobal = globalThis as typeof globalThis & {
+  __selbuAiRateLimits?: Map<string, LocalRateLimitEntry>;
+};
+
+function checkLocalAiRateLimit(request: Request, userId: string | null, limit: number, windowSeconds: number) {
+  const store = (localRateLimitGlobal.__selbuAiRateLimits ??= new Map());
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    || request.headers.get("x-real-ip") || "unknown";
+  const key = userId ? `user:${userId}` : `ip:${ip}`;
+  const now = Date.now();
+  if (store.size > 5000) {
+    for (const [entryKey, entry] of store) if (entry.resetAt <= now) store.delete(entryKey);
+    while (store.size > 5000) {
+      const oldest = store.keys().next().value;
+      if (!oldest) break;
+      store.delete(oldest);
+    }
+  }
+  const current = store.get(key);
+  if (!current || current.resetAt <= now) {
+    store.set(key, { count: 1, resetAt: now + windowSeconds * 1000 });
+    return true;
+  }
+  if (current.count >= limit) return false;
+  current.count += 1;
+  return true;
+}
+
 export async function POST(request: Request) {
   try {
     let body: Record<string, unknown>;
@@ -215,11 +244,25 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      return NextResponse.json(
+        { error: "Database ya SELBU haijaunganishwa. Kagua mipangilio ya Supabase bila kushiriki siri zake.", errorCode: "SUPABASE_CONFIG_MISSING" },
+        { status: 503 }
+      );
+    }
+
     const supabase = await createSupabaseServerClient();
 
-    // Resolve identity, suspension, and approved-seller status on the server.
-    // Never use editable user_metadata as an authorization source.
-    const accessContext = await getAccessContext();
+    // If identity resolution is unavailable, public SELBU help remains usable.
+    // No private buyer/seller records are loaded without verified identity.
+    let accessContext: Awaited<ReturnType<typeof getAccessContext>> = null;
+    let identityLookupFailed = false;
+    try {
+      accessContext = await getAccessContext();
+    } catch (identityError) {
+      identityLookupFailed = true;
+      console.error("SELBU AI IDENTITY CONTEXT ERROR:", identityError);
+    }
     if (accessContext?.accountStatus === "suspended") {
       return NextResponse.json(
         { error: "Akaunti yako imesimamishwa. Wasiliana na Customer Care." },
@@ -228,20 +271,24 @@ export async function POST(request: Request) {
     }
     const authenticatedUser = accessContext?.user ?? null;
 
+    const aiRateLimit = authenticatedUser ? 30 : 15;
+    const aiRateWindowSeconds = 60;
     const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
       "selbu_ai_rate_limit_v1",
-      { p_limit: authenticatedUser ? 30 : 15, p_window_seconds: 60 }
+      { p_limit: aiRateLimit, p_window_seconds: aiRateWindowSeconds }
     );
 
+    const localAllowed = rateLimitError
+      ? checkLocalAiRateLimit(request, authenticatedUser?.id ?? null, aiRateLimit, aiRateWindowSeconds)
+      : true;
     if (rateLimitError) {
-      console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
-      return NextResponse.json(
-        { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
-        { status: 503 }
-      );
+      console.error("SELBU AI RATE LIMIT RPC FAILED; using bounded local fallback:", {
+        code: rateLimitError.code,
+        message: rateLimitError.message,
+      });
     }
 
-    if (!rateLimit?.allowed) {
+    if ((!rateLimitError && !rateLimit?.allowed) || (rateLimitError && !localAllowed)) {
       return NextResponse.json(
         { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
         { status: 429, headers: { "Retry-After": "60" } }
@@ -251,6 +298,9 @@ export async function POST(request: Request) {
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
+    if (identityLookupFailed) {
+      contextSections.push("ACCOUNT CONTEXT: Uthibitishaji wa akaunti haukupatikana kwa muda. Jibu maswali ya jumla ya SELBU pekee; usidai kuona taarifa binafsi.");
+    }
 
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase

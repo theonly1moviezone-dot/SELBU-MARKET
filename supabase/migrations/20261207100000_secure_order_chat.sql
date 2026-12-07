@@ -5,8 +5,8 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS public.marketplace_order_chats (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_item_id uuid NOT NULL UNIQUE REFERENCES public.order_items(id) ON DELETE RESTRICT,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  last_message_at timestamptz NOT NULL DEFAULT now(),
+  created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  last_message_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   closed_at timestamptz,
   closed_reason text
 );
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.marketplace_order_chat_messages (
   message_type text NOT NULL DEFAULT 'text'
     CHECK (message_type IN ('text','system','payment_receipt')),
   body text NOT NULL CHECK (char_length(trim(body)) BETWEEN 1 AND 3000),
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT pg_catalog.now()
 );
 
 CREATE INDEX IF NOT EXISTS marketplace_order_chat_messages_chat_created_idx
@@ -99,7 +99,7 @@ BEGIN
   IF NEW.status IN ('delivered','cancelled','refunded','expired')
      AND OLD.status IS DISTINCT FROM NEW.status THEN
     UPDATE public.marketplace_order_chats
-    SET closed_at = COALESCE(closed_at, now()),
+    SET closed_at = COALESCE(closed_at, pg_catalog.now()),
         closed_reason = COALESCE(closed_reason, 'order_item_' || NEW.status)
     WHERE order_item_id = NEW.id;
   END IF;
@@ -146,7 +146,7 @@ BEGIN
 
   IF NEW.status IN ('delivered','cancelled','refunded','expired') THEN
     UPDATE public.marketplace_order_chats
-    SET closed_at = now(), closed_reason = 'item_already_terminal'
+    SET closed_at = pg_catalog.now(), closed_reason = 'item_already_terminal'
     WHERE id = v_chat_id;
   END IF;
   RETURN NEW;

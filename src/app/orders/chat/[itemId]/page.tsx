@@ -46,12 +46,16 @@ export default function OrderChatPage() {
 
     const { data: itemData } = await supabase
       .from("order_items")
-      .select("order_id,orders(order_number)")
+      .select("order_id")
       .eq("id", params.itemId)
       .maybeSingle();
-    const order = Array.isArray(itemData?.orders) ? itemData.orders[0] : itemData?.orders;
-    if (order && typeof order === "object" && "order_number" in order) {
-      setOrderNumber(String(order.order_number));
+    if (itemData?.order_id) {
+      const { data: orderData } = await supabase
+        .from("orders")
+        .select("order_number")
+        .eq("id", itemData.order_id)
+        .maybeSingle();
+      if (orderData?.order_number) setOrderNumber(orderData.order_number);
     }
     setLoading(false);
   }, [user, params.itemId]);

@@ -33,6 +33,13 @@ test("staff sessions do not receive customer or internal staff records through t
   assert.match(knowledgeBuilder, /admin\|customer-care\|staff\|internal\|private\|backoffice/);
 });
 
+test("public services and each user's own service bookings are scoped correctly", () => {
+  assert.match(route, /\.from\("marketplace_services"\)[\s\S]*?\.eq\("status", "approved"\)[\s\S]*?\.eq\("is_active", true\)/);
+  assert.match(route, /\.from\("service_bookings"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
+  assert.match(route, /\.from\("service_bookings"\)[\s\S]*?\.eq\("provider_id", userId\)/);
+  assert.doesNotMatch(route, /service_booking_private/);
+});
+
 test("database failures are not represented as empty account histories", () => {
   assert.match(route, /DATABASE_QUERY_FAILED/);
   assert.match(route, /do not claim there are no receipts/);

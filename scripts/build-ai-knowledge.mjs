@@ -119,7 +119,7 @@ fs.writeFileSync(
   `      item.links.length ? "Internal links: " + item.links.join(", ") : "",\n` +
   `    ].filter(Boolean);\n` +
   `    return parts.join("\\n");\n` +
-  `  }).join("\\\\n\\\\n");\n` +
+  `  }).join("\\n\\n");\n` +
   `}\n\n` +
   `export function getSelbuKnowledge(accountType?: string) {\n` +
   `  const sections = [format(KNOWLEDGE.public).slice(0, 5000)];\n` +

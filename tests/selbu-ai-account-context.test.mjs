@@ -79,3 +79,12 @@ test("account mode answers distinguish buyer, seller and dual-role preferences",
   assert.ok(route.includes("seller application to be approved"));
   assert.ok(route.includes("Vipengele vya biashara ya muuzaji vinahitaji ombi la seller kuidhinishwa"));
 });
+
+
+test("public deterministic facts do not depend on Supabase or the Groq provider being configured", () => {
+  const categoryHandler = route.indexOf("if (isAccountModesQuestion(message) || isProductCategoryQuestion(message) || isSubcategoryQuestion(message))");
+  assert.ok(categoryHandler >= 0);
+  assert.ok(categoryHandler < route.indexOf("const apiKey = process.env.GROQ_API_KEY"));
+  assert.ok(categoryHandler < route.indexOf("createSupabaseServerClient()"));
+  assert.ok(route.includes("checkLocalAiRateLimit(request, null, 30, 60)"));
+});

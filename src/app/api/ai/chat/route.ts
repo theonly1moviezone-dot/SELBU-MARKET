@@ -269,6 +269,39 @@ export async function POST(request: Request) {
       );
     }
 
+    if (isAccountModesQuestion(message) || isProductCategoryQuestion(message) || isSubcategoryQuestion(message)) {
+      if (!checkLocalAiRateLimit(request, null, 30, 60)) {
+        return NextResponse.json(
+          { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
+          { status: 429, headers: { "Retry-After": "60" } }
+        );
+      }
+    if (isAccountModesQuestion(message)) {
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|akaunti|kwenye|soko)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|types|modes)\b/.test(normalized);
+      return NextResponse.json({ success: true, reply: getAccountModesAnswer(english ? "en" : "sw"), source: "src/lib/access-control.ts and seller approval workflow", verified: true });
+    }
+    // Deterministic answer from the canonical product category configuration.
+    if (isProductCategoryQuestion(message)) {
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je|hii|hizi|hizo)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|list|count|are|does|do)\b/.test(normalized);
+      return NextResponse.json({ success: true, reply: getVerifiedCategoryAnswer(english ? "en" : "sw"), source: "src/lib/product-categories.ts", verified: true });
+    }
+    if (isSubcategoryQuestion(message)) {
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|list)\b/.test(normalized);
+      return NextResponse.json({
+        success: true,
+        reply: english ? "I cannot verify a separate subcategory list or count from the current authoritative product-category source. I will not guess. Please contact SELBU MARKET Customer Care for confirmation." : "Samahani, chanzo rasmi nilichothibitisha kinaorodhesha categories kuu za bidhaa pekee; hakithibitishi orodha au idadi tofauti ya subcategories. Sitabashiri idadi hiyo. Tafadhali wasiliana na SELBU MARKET Customer Care kwa uthibitisho.",
+        source: "src/lib/product-categories.ts", verified: false
+      });
+    }
+
+    }
+
     const conversationHistory = safeHistory(body.history);
     const apiKey = process.env.GROQ_API_KEY;
 
@@ -334,30 +367,6 @@ export async function POST(request: Request) {
         { status: 429, headers: { "Retry-After": "60" } }
       );
     }
-    if (isAccountModesQuestion(message)) {
-      const normalized = normalizeIntentText(message);
-      const hasSwahili = /\b(kuna|ngapi|aina|za|akaunti|kwenye|soko)\b/.test(normalized);
-      const english = !hasSwahili && /\b(how|many|what|which|types|modes)\b/.test(normalized);
-      return NextResponse.json({ success: true, reply: getAccountModesAnswer(english ? "en" : "sw"), source: "src/lib/access-control.ts and seller approval workflow", verified: true });
-    }
-    // Deterministic answer from the canonical product category configuration.
-    if (isProductCategoryQuestion(message)) {
-      const normalized = normalizeIntentText(message);
-      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je|hii|hizi|hizo)\b/.test(normalized);
-      const english = !hasSwahili && /\b(how|many|what|which|list|count|are|does|do)\b/.test(normalized);
-      return NextResponse.json({ success: true, reply: getVerifiedCategoryAnswer(english ? "en" : "sw"), source: "src/lib/product-categories.ts", verified: true });
-    }
-    if (isSubcategoryQuestion(message)) {
-      const normalized = normalizeIntentText(message);
-      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je)\b/.test(normalized);
-      const english = !hasSwahili && /\b(how|many|what|which|list)\b/.test(normalized);
-      return NextResponse.json({
-        success: true,
-        reply: english ? "I cannot verify a separate subcategory list or count from the current authoritative product-category source. I will not guess. Please contact SELBU MARKET Customer Care for confirmation." : "Samahani, chanzo rasmi nilichothibitisha kinaorodhesha categories kuu za bidhaa pekee; hakithibitishi orodha au idadi tofauti ya subcategories. Sitabashiri idadi hiyo. Tafadhali wasiliana na SELBU MARKET Customer Care kwa uthibitisho.",
-        source: "src/lib/product-categories.ts", verified: false
-      });
-    }
-
     const cartItems = parseCartItems(body.cartItems);
     const searchTerms = extractSearchTerms(message);
 

@@ -593,7 +593,7 @@ export async function POST(request: Request) {
       // SELLER ACCOUNT: approved sellers can access only their own listings,
       // own payout eligibility and own subscription summary.
       if (accessContext?.sellerStatus === "approved" && isSellerBusinessQuestion(message)) {
-        const [sellerProducts, payoutRows, subscription] = await Promise.all([
+        const [sellerProducts, payoutRows, subscription, sellerSales] = await Promise.all([
           supabase.from("products")
             .select("id, name, category, price, stock, status, is_active, moderation_status, created_at")
             .eq("seller_id", userId)
@@ -605,12 +605,17 @@ export async function POST(request: Request) {
           supabase.from("premium_subscriptions")
             .select("status, amount, currency, billing_period_days, starts_at, expires_at, auto_renew")
             .eq("seller_id", userId).maybeSingle(),
+          supabase.from("order_items")
+            .select("product_name, quantity, seller_amount, status, created_at, delivered_at")
+            .eq("seller_id", userId)
+            .order("created_at", { ascending: false }).limit(50),
         ]);
         contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS:\n" + JSON.stringify(sellerProducts.error ? [] : sellerProducts.data ?? [], null, 2));
         contextSections.push("AUTHENTICATED SELLER PAYOUT ELIGIBILITY (NOT A PAYMENT OR TRANSFER):\n" + JSON.stringify(payoutRows.error ? [] : payoutRows.data ?? [], null, 2));
         contextSections.push("AUTHENTICATED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(subscription.error ? null : subscription.data, null, 2));
-        if (sellerProducts.error || payoutRows.error || subscription.error) {
-          console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message);
+        contextSections.push("AUTHENTICATED SELLER SALES (own order items only; seller_amount is seller-side amount):\n" + JSON.stringify(sellerSales.error ? [] : sellerSales.data ?? [], null, 2));
+        if (sellerProducts.error || payoutRows.error || subscription.error || sellerSales.error) {
+          console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message, sellerSales.error?.message);
         }
       }
 

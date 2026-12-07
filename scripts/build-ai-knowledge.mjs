@@ -66,7 +66,7 @@ function extract(file) {
   // Links za ndani tu; hakuna URL za nje.
   for (const match of source.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)) {
     const href = match[1];
-    if (!href.includes("${") && !SECRET.test(href)) links.add(href);
+    const privateRoute = /\\/(admin|platform-admin|customer-care|staff|internal|super-admin)(\\/|$)/i.test(href);\n    if (!href.includes("${") && !SECRET.test(href) && !privateRoute) links.add(href);
   }
 
   return {
@@ -78,7 +78,7 @@ function extract(file) {
 
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
-  if (/\/(admin|customer-care|staff|internal|super-admin)(\/|$)/i.test(normalized)) return "admin";
+  if (/\/(admin|platform-admin|customer-care|staff|internal|super-admin)(\/|$)/i.test(normalized)) return "admin";
   if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
   if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
   return "public";

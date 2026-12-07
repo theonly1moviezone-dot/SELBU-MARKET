@@ -324,11 +324,15 @@ export async function POST(request: Request) {
     }
     // Deterministic answer from the canonical product category configuration.
     if (isProductCategoryQuestion(message)) {
-      const english = /\b(how|many|what|which|list|category|categories)\b/i.test(message);
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je|hii|hizi|hizo)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|list|count|are|does|do)\b/.test(normalized);
       return NextResponse.json({ success: true, reply: getVerifiedCategoryAnswer(english ? "en" : "sw"), source: "src/lib/product-categories.ts", verified: true });
     }
     if (isSubcategoryQuestion(message)) {
-      const english = /\b(how|many|what|which|list|subcategory|subcategories)\b/i.test(message);
+      const normalized = normalizeIntentText(message);
+      const hasSwahili = /\b(kuna|ngapi|aina|za|ndani|soko|bidhaa|makundi|je)\b/.test(normalized);
+      const english = !hasSwahili && /\b(how|many|what|which|list)\b/.test(normalized);
       return NextResponse.json({
         success: true,
         reply: english ? "I cannot verify a separate subcategory list or count from the current authoritative product-category source. I will not guess. Please contact SELBU MARKET Customer Care for confirmation." : "Samahani, chanzo rasmi nilichothibitisha kinaorodhesha categories kuu za bidhaa pekee; hakithibitishi orodha au idadi tofauti ya subcategories. Sitabashiri idadi hiyo. Tafadhali wasiliana na SELBU MARKET Customer Care kwa uthibitisho.",

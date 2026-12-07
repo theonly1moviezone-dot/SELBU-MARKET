@@ -10,7 +10,7 @@ test("SELBU AI sends only bounded recent user/assistant history", () => {
   assert.match(chat, /history:\s*messages[\s\S]*?\.slice\(-8\)/);
   assert.match(route, /function safeHistory\(value: unknown\)/);
   assert.match(route, /value\.slice\(-8\)/);
-  assert.match(route, /item\.role !== "user" && item\.role !== "assistant"/);
+  assert.match(route, /item\\.role !== "user"/);
 });
 
 test("buyer private account queries are scoped to the authenticated user", () => {

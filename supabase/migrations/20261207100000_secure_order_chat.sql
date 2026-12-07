@@ -202,4 +202,19 @@ CREATE TRIGGER selbu_order_chat_verified_receipt_message
 AFTER INSERT ON public.marketplace_payment_receipts
 FOR EACH ROW EXECUTE FUNCTION public.selbu_order_chat_add_verified_receipt_message_v1();
 
+-- Backfill official payment receipt messages for verified receipts already present.
+INSERT INTO public.marketplace_order_chat_messages(chat_id, sender_id, message_type, body)
+SELECT c.id, NULL, 'payment_receipt',
+  'SELBU MARKET • Risiti rasmi: malipo ya oda ' || pr.order_number ||
+  ' yamethibitishwa. Kiasi: ' || pr.currency || ' ' || pr.amount_paid::text ||
+  '. Namba ya risiti: ' || pr.receipt_number ||
+  '. Taarifa hii imetolewa baada ya risiti ya malipo kuthibitishwa na mfumo.'
+FROM public.marketplace_order_chats c
+JOIN public.order_items oi ON oi.id = c.order_item_id
+JOIN public.marketplace_payment_receipts pr ON pr.order_id = oi.order_id
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.marketplace_order_chat_messages m
+  WHERE m.chat_id = c.id AND m.message_type = 'payment_receipt'
+);
+
 COMMIT;

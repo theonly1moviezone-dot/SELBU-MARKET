@@ -118,15 +118,15 @@ fs.writeFileSync(
   `      item.labels.length ? "Visible information: " + item.labels.join(" | ") : "",\n` +
   `      item.links.length ? "Internal links: " + item.links.join(", ") : "",\n` +
   `    ].filter(Boolean);\n` +
-  `    return parts.join("\\\\n");\n` +
+  `    return parts.join("\\n");\n` +
   `  }).join("\\\\n\\\\n");\n` +
   `}\n\n` +
   `export function getSelbuKnowledge(accountType?: string) {\n` +
-  `  const sections = [format(KNOWLEDGE.public)];\n` +
-  `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));\n` +
-  `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));\n` +
+  `  const sections = [format(KNOWLEDGE.public).slice(0, 5000)];\n` +
+  `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer).slice(0, 4000));\n` +
+  `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller).slice(0, 5000));\n` +
   `  // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.\n` +
-  `  return sections.filter(Boolean).join("\\\\n\\\\n").slice(0, 12000);\n` +
+  `  return sections.filter(Boolean).join("\\n\\n").slice(0, 14000);\n` +
   `}\n`
 );
 

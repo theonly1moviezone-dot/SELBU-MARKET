@@ -63,8 +63,11 @@ export function decideSelbuRequest(
     return { allowed: true, reason: "greeting" };
   }
 
-  if (normalized.length <= 100 && FOLLOW_UP.test(normalized) && hasSelbuContext(history)) {
-    return { allowed: true, reason: "follow_up" };
+  if (normalized.length <= 100 && FOLLOW_UP.test(normalized)) {
+    if (hasSelbuContext(history)) {
+      return { allowed: true, reason: "follow_up" };
+    }
+    return { allowed: false, reason: "out_of_scope", reply: SCOPE_REFUSAL };
   }
 
   if (SCOPE_TERMS.test(normalized)) {

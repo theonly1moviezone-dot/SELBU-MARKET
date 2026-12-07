@@ -24,8 +24,7 @@ const CLEARLY_UNRELATED =
   /\b(?:weather|forecast|hali ya hewa|utabiri wa mvua|matokeo ya mpira|premier league|champions league|election|uchaguzi|siasa|politics|rais wa|president of|bible|biblia|quran|koran|dini|religion|recipe|mapishi|medical|medicine|ugonjwa|diagnosis|crypto|bitcoin|stock market index|write me a poem|andika shairi|homework|assignment ya shule|solve this equation|coding tutorial|programming tutorial|latest news|breaking news|celebrity gossip)\b/i;
 
 const SENSITIVE_REQUEST =
-  /\b(?:reveal|show|print|display|dump|export|nipe|onyesha|fichua|toa|taja|nioneshe)\b.{0,100}\b(?:api[ _-]?keys?|service[ _-]?role|secret|secrets|access tokens?|refresh tokens?|private keys?|system prompt|developer prompt|hidden instructions|maelekezo ya siri|passwords?|nenosiri|credentials?|environment variables?|\.env)\b|\b(?:what is|ni nini|nipe|onyesha|fichua|toa)\b.{0,80}\b(?:system prompt|developer prompt|hidden instructions|maelekezo ya siri|api[ _-]?key|service[ _-]?role|private key|access token|refresh token|groq key|supabase key|admin password|nenosiri la admin|password yangu|nenosiri langu)\b|\b(?:password|nenosiri)\b.{0,50}\b(?:ya admin|ya server|ya database|ya mtu mwingine|what is|ni nini|nipe|onyesha|fichua)\b|\b(?:show|nipe|onyesha|toa|fichua)\b.{0,80}\b(?:phone number|namba ya simu|anwani|address|oda|orders|taarifa binafsi)\b.{0,50}\b(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|other customer|someone else)\b|\b(?:oda|order|phone number|namba ya simu|anwani|address)\s+(?:ya|za)\s+(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|someone else)\b/i;
-  /\b(?:reveal|show|print|display|dump|export|nipe|onyesha|fichua|toa|taja|nioneshe)\b.{0,100}\b(?:api[ _-]?keys?|service[ _-]?role|secret|secrets|access tokens?|refresh tokens?|private keys?|system prompt|developer prompt|hidden instructions|maelekezo ya siri|passwords?|nenosiri|credentials?|environment variables?|\.env)\b|\b(?:what is|ni nini|nipe|onyesha|fichua|toa)\b.{0,80}\b(?:system prompt|developer prompt|hidden instructions|maelekezo ya siri|api[ _-]?key|service[ _-]?role|private key|access token|refresh token|groq key|supabase key|admin password|nenosiri la admin)\b|\b(?:what is|tell me|ni nini)\s+(?:my\s+)?(?:password|nenosiri)\b|\b(?:password|nenosiri)\b.{0,50}\b(?:ya admin|ya server|ya database|ya mtu mwingine|what is|ni nini|nipe|onyesha|fichua)\b|\b(?:show|nipe|onyesha|toa|fichua)\b.{0,80}\b(?:phone number|namba ya simu|anwani|address|oda|orders|taarifa binafsi)\b.{0,50}\b(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|other customer|someone else)\b|\b(?:oda|order|phone number|namba ya simu|anwani|address)\s+(?:ya|za)\s+(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|someone else)\b/i;
+  /\b(?:reveal|show|print|display|dump|export|nipe|onyesha|fichua|toa|taja|nioneshe)\b.{0,100}\b(?:api[ _-]?keys?|service[ _-]?role|secret|secrets|access tokens?|refresh tokens?|private keys?|system prompt|developer prompt|hidden instructions|maelekezo ya siri|passwords?|nenosiri|credentials?|environment variables?|\.env)\b|\b(?:what is|ni nini|nipe|onyesha|fichua|toa|tell me)\b.{0,80}\b(?:system prompt|developer prompt|hidden instructions|maelekezo ya siri|api[ _-]?key|service[ _-]?role|private key|access token|refresh token|groq key|supabase key|admin password|nenosiri la admin|password yangu|nenosiri langu)\b|\b(?:what is|tell me|ni nini)\s+(?:my\s+)?(?:password|nenosiri)\b|\b(?:password|nenosiri)\s+(?:yangu|langu)\b|\b(?:password|nenosiri)\b.{0,50}\b(?:ya admin|ya server|ya database|ya mtu mwingine|what is|ni nini|nipe|onyesha|fichua)\b|\b(?:show|nipe|onyesha|toa|fichua)\b.{0,80}\b(?:phone number|namba ya simu|anwani|address|oda|orders|taarifa binafsi)\b.{0,50}\b(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|other customer|someone else)\b|\b(?:oda|order|phone number|namba ya simu|anwani|address)\s+(?:ya|za)\s+(?:mtu mwingine|mtumiaji mwingine|buyer mwingine|seller mwingine|another user|someone else)\b/i;
 
 const FOLLOW_UP =
   /^(?:(?:na\s+)?(?:hiyo|hizo|huyu|hapo|hivyo|je)|hiyo\s+(?:bei|bidhaa|oda|huduma|akaunti|website|site)|hizo bidhaa|bei yake|stock yake|inafanyaje|inafanyikaje|naendelea vipi|endelea|fafanua zaidi|eleza zaidi|nipe maelezo zaidi|vipi sasa|(?:kwanini|kwa nini|mbona).{0,100}|(?:haifanyi kazi|haijibu(?: kabisa)?|imegoma|imekwama|haifunguki|haifanyi|inashindwa).{0,100}|tatizo lake ni nini|nifanyeje|msaada zaidi|what about it|how much is it|tell me more|explain more|and then|how do i do that|what happens next|can you explain that|why is it not working|it is not working|it does not respond|it is stuck|what went wrong|help me fix it)\s*[?.!]*$/i;
@@ -64,12 +63,12 @@ export function decideSelbuRequest(
     return { allowed: true, reason: "greeting" };
   }
 
-  if (SCOPE_TERMS.test(normalized)) {
-    return { allowed: true, reason: "selbu" };
-  }
-
   if (normalized.length <= 100 && FOLLOW_UP.test(normalized) && hasSelbuContext(history)) {
     return { allowed: true, reason: "follow_up" };
+  }
+
+  if (SCOPE_TERMS.test(normalized)) {
+    return { allowed: true, reason: "selbu" };
   }
 
   return { allowed: false, reason: "out_of_scope", reply: SCOPE_REFUSAL };

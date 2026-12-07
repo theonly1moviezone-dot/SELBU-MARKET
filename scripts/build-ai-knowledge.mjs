@@ -125,7 +125,7 @@ fs.writeFileSync(
   `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));\n` +
   `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));\n` +
   `  // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.\n` +
-  `  return sections.filter(Boolean).join("\\\\n\\\\n").slice(0, 12000);\n` +
+  `  return sections.filter(Boolean).join("\\n\\n").slice(0, 12000);\n` +
   `}\n`
 );
 

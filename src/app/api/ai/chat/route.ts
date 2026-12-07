@@ -128,6 +128,46 @@ function parseCartItems(value: unknown): IncomingCartItem[] {
   return parsed;
 }
 
+type LocalRateLimitEntry = { count: number; resetAt: number };
+
+const localRateLimitGlobal = globalThis as typeof globalThis & {
+  __selbuAiRateLimits?: Map<string, LocalRateLimitEntry>;
+};
+
+function checkLocalAiRateLimit(
+  request: Request,
+  userId: string | null,
+  limit: number,
+  windowSeconds: number
+): boolean {
+  const store = (localRateLimitGlobal.__selbuAiRateLimits ??= new Map());
+  const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const clientIp = forwardedFor || request.headers.get("x-real-ip") || "unknown";
+  const key = userId ? `user:${userId}` : `ip:${clientIp}`;
+  const now = Date.now();
+
+  // Bound memory usage and discard expired entries.
+  if (store.size > 5000) {
+    for (const [entryKey, entry] of store) {
+      if (entry.resetAt <= now) store.delete(entryKey);
+    }
+    while (store.size > 5000) {
+      const oldestKey = store.keys().next().value;
+      if (!oldestKey) break;
+      store.delete(oldestKey);
+    }
+  }
+
+  const current = store.get(key);
+  if (!current || current.resetAt <= now) {
+    store.set(key, { count: 1, resetAt: now + windowSeconds * 1000 });
+    return true;
+  }
+  if (current.count >= limit) return false;
+  current.count += 1;
+  return true;
+}
+
 function isOrderQuestion(message: string) {
   return /\b(oda|maagizo|order|orders|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|malipo|payment|paid|risiti|receipt|muamala|transaction)\b/i.test(
     message
@@ -221,25 +261,48 @@ export async function POST(request: Request) {
     }
     const authenticatedUser = accessContext?.user ?? null;
 
+    const aiRateLimit = authenticatedUser ? 30 : 15;
+    const aiRateWindowSeconds = 60;
     const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
       "selbu_ai_rate_limit_v1",
-      { p_limit: authenticatedUser ? 30 : 15, p_window_seconds: 60 }
+      { p_limit: aiRateLimit, p_window_seconds: aiRateWindowSeconds }
     );
 
     if (rateLimitError) {
-      console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
-      return NextResponse.json(
-        { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
-        { status: 503 }
-      );
-    }
+      // Older/live Supabase projects may not yet have this optional RPC deployed.
+      // Keep AI available with a bounded per-instance fallback rather than returning
+      // 503 for every chat message. Other database errors still fail closed.
+      const missingRateLimitRpc =
+        rateLimitError.code === "PGRST202" ||
+        rateLimitError.code === "42883" ||
+        /selbu_ai_rate_limit_v1.*(not found|schema cache)|function .* does not exist/i.test(
+          rateLimitError.message ?? ""
+        );
 
-    if (!rateLimit?.allowed) {
+      if (!missingRateLimitRpc) {
+        console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
+        return NextResponse.json(
+          { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
+          { status: 503 }
+        );
+      }
+
+      console.warn(
+        "SELBU AI rate-limit RPC haipo Supabase; inatumika fallback ya muda ya instance."
+      );
+      if (!checkLocalAiRateLimit(request, authenticatedUser?.id ?? null, aiRateLimit, aiRateWindowSeconds)) {
+        return NextResponse.json(
+          { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
+          { status: 429, headers: { "Retry-After": "60" } }
+        );
+      }
+    } else if (!rateLimit?.allowed) {
       return NextResponse.json(
         { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
         { status: 429, headers: { "Retry-After": "60" } }
       );
     }
+
     const cartItems = parseCartItems(body.cartItems);
     const searchTerms = extractSearchTerms(message);
 

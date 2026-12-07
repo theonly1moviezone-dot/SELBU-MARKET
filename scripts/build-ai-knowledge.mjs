@@ -38,6 +38,8 @@ function safeText(value) {
   if (!text || text.length < 2 || text.length > 180) return null;
   if (SECRET.test(text)) return null;
   if (/[{}$]|process\.env|supabase|select\(|insert\(|update\(/i.test(text)) return null;
+  if (/\b(const|let|var|return|import|export|function|async|await|useState|useEffect|set[A-Z][A-Za-z]+)\b|=>|&&|\|\||\?\./i.test(text)) return null;
+  if (/^(?:\)|\(|\{|\}|\[|\]|:|;|,|\?)/.test(text)) return null;
   if (/^(className|style|onClick|onChange|key|ref|src|alt)$/i.test(text)) return null;
   return text;
 }
@@ -76,7 +78,8 @@ function extract(file) {
 
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
-  if (/\/admin(\/|$)/i.test(normalized)) return "admin";
+  // Never index staff/admin/internal workspace copy into customer-facing AI knowledge.
+  if (/\/(admin|customer-care|staff|internal|private|backoffice)(\/|$)/i.test(normalized)) return "admin";
   if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
   if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
   return "public";

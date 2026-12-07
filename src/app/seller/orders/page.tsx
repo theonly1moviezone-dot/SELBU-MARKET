@@ -251,7 +251,10 @@ export default function SellerOrdersPage() {
                       </td>
 
                       <td className="px-3 py-4 text-[#292622]">
-                        {item.product_name}
+                        <div className="font-semibold">{item.product_name}</div>
+                        <Link href={`/orders/chat/${item.id}`} className="mt-2 inline-flex text-xs font-bold text-[#9a6500] hover:underline">
+                          Fungua chat ya oda
+                        </Link>
                       </td>
 
                       <td className="px-3 py-4">

@@ -50,3 +50,12 @@ test("parses only bounded user and assistant history messages", () => {
     { role: "assistant", content: "I can help with your order." },
   ]);
 });
+
+
+test("allows natural troubleshooting follow-ups after a SELBU conversation", () => {
+  const history = [{ role: "user", content: "SELBU AI inasaidiaje kwenye website?" }];
+  assert.equal(decideSelbuRequest("Kwa nini haifanyi kazi?", history).reason, "follow_up");
+  assert.equal(decideSelbuRequest("Haijibu kabisa, nifanyeje?", history).reason, "follow_up");
+  assert.equal(decideSelbuRequest("Why is it not working?", history).reason, "follow_up");
+  assert.equal(decideSelbuRequest("Nipe hali ya hewa ya Dar es Salaam", history).reason, "out_of_scope");
+});

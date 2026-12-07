@@ -241,18 +241,36 @@ export async function POST(request: Request) {
 
       return NextResponse.json(
         {
-          error:
-            "SELBU AI haijaunganishwa vizuri. Tafadhali wasiliana na administrator.",
+          error: "Groq API key haijawekwa kwenye mazingira ya server. Kagua GROQ_API_KEY bila kushiriki thamani yake hadharani.",
+          errorCode: "GROQ_API_KEY_MISSING",
         },
         { status: 500 }
+      );
+    }
+
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      return NextResponse.json(
+        {
+          error: "Database ya SELBU haijaunganishwa kwenye mazingira ya server. Kagua NEXT_PUBLIC_SUPABASE_URL na NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY bila kushiriki thamani zake hadharani.",
+          errorCode: "SUPABASE_CONFIG_MISSING",
+        },
+        { status: 503 }
       );
     }
 
     const supabase = await createSupabaseServerClient();
 
     // Resolve identity, suspension, and approved-seller status on the server.
-    // Never use editable user_metadata as an authorization source.
-    const accessContext = await getAccessContext();
+    // If identity metadata is temporarily unavailable, keep public marketplace
+    // help working but do not load any private buyer/seller records.
+    let accessContext: Awaited<ReturnType<typeof getAccessContext>> = null;
+    let identityLookupFailed = false;
+    try {
+      accessContext = await getAccessContext();
+    } catch (identityError) {
+      identityLookupFailed = true;
+      console.error("SELBU AI IDENTITY CONTEXT ERROR:", identityError);
+    }
     if (accessContext?.accountStatus === "suspended") {
       return NextResponse.json(
         { error: "Akaunti yako imesimamishwa. Wasiliana na Customer Care." },
@@ -280,16 +298,15 @@ export async function POST(request: Request) {
         );
 
       if (!missingRateLimitRpc) {
-        console.error("SELBU AI RATE LIMIT ERROR:", rateLimitError.message);
-        return NextResponse.json(
-          { error: "SELBU AI haipatikani kwa muda. Tafadhali jaribu tena baadaye." },
-          { status: 503 }
+        console.error("SELBU AI RATE LIMIT RPC FAILED; using bounded local fallback:", {
+          code: rateLimitError.code,
+          message: rateLimitError.message,
+        });
+      } else {
+        console.warn(
+          "SELBU AI rate-limit RPC haipo Supabase; inatumika fallback ya muda ya instance."
         );
       }
-
-      console.warn(
-        "SELBU AI rate-limit RPC haipo Supabase; inatumika fallback ya muda ya instance."
-      );
       if (!checkLocalAiRateLimit(request, authenticatedUser?.id ?? null, aiRateLimit, aiRateWindowSeconds)) {
         return NextResponse.json(
           { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
@@ -307,6 +324,11 @@ export async function POST(request: Request) {
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
+    if (identityLookupFailed) {
+      contextSections.push(
+        "ACCOUNT CONTEXT: Uthibitishaji wa taarifa binafsi haukupatikana kwa muda. Jibu maswali ya jumla ya SELBU pekee; usidai kuwa umeona oda, malipo, taarifa za akaunti au taarifa nyingine binafsi."
+      );
+    }
 
     // 1. LIVE PRODUCT SEARCH
     let productQuery = supabase
@@ -740,8 +762,8 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
 
       return NextResponse.json(
         {
-          error:
-            "SELBU AI haikupata jibu kwa sasa. Tafadhali jaribu tena.",
+          error: "Model ya SELBU AI imerudisha jibu tupu. Kagua GROQ_MODEL na model inayotumika.",
+          errorCode: "GROQ_EMPTY_RESPONSE",
         },
         { status: 502 }
       );
@@ -754,15 +776,36 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
   } catch (error: unknown) {
     console.error("SELBU AI API ERROR:", error);
 
+    let errorCode = "SELBU_AI_INTERNAL_ERROR";
+    let userMessage = "SELBU AI imeshindwa kujibu kwa sasa. Kagua server logs kwa error code hii.";
+
     if (error instanceof OpenAI.APIError) {
       console.error("Groq API status:", error.status);
       console.error("Groq API code:", error.code);
+
+      if (error.status === 401 || error.status === 403) {
+        errorCode = "GROQ_AUTH_FAILED";
+        userMessage = "Muunganisho wa Groq umekataliwa. Kagua GROQ_API_KEY kwenye mazingira ya server.";
+      } else if (error.status === 429) {
+        errorCode = "GROQ_RATE_LIMITED";
+        userMessage = "Groq imefikia kikomo cha maombi au salio. Jaribu tena baadaye au kagua akaunti ya provider.";
+      } else if (error.status && error.status >= 500) {
+        errorCode = "GROQ_PROVIDER_UNAVAILABLE";
+        userMessage = "Huduma ya Groq haipatikani kwa sasa. Jaribu tena baadaye.";
+      } else {
+        errorCode = "GROQ_REQUEST_FAILED";
+        userMessage = "Ombi la SELBU AI limekataliwa na Groq. Kagua model na mipangilio ya provider.";
+      }
+    } else if (error instanceof OpenAI.APIConnectionError) {
+      errorCode = "GROQ_CONNECTION_FAILED";
+      userMessage = "Server imeshindwa kuwasiliana na Groq. Kagua internet au network ya server.";
+    } else if (error instanceof Error && /NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/i.test(error.message)) {
+      errorCode = "SUPABASE_CONFIG_MISSING";
+      userMessage = "Muunganisho wa database haujakamilika. Kagua mipangilio ya Supabase kwenye server.";
     }
 
     return NextResponse.json(
-      {
-        error: "SELBU AI imeshindwa kujibu kwa sasa.",
-      },
+      { error: userMessage, errorCode },
       { status: 502 }
     );
   }

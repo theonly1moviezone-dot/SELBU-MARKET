@@ -219,7 +219,7 @@ WHERE NOT EXISTS (
 
 CREATE OR REPLACE FUNCTION public.selbu_order_chat_close_on_terminal_order_status_v1()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $function$
 BEGIN
   IF NEW.status IN ('delivered','cancelled','refunded','expired')
      AND OLD.status IS DISTINCT FROM NEW.status THEN
@@ -231,7 +231,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 REVOKE ALL ON FUNCTION public.selbu_order_chat_close_on_terminal_order_status_v1() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS selbu_order_chat_close_on_terminal_order_status ON public.orders;
 CREATE TRIGGER selbu_order_chat_close_on_terminal_order_status

@@ -766,15 +766,36 @@ Tumia taarifa hizi tu. Kama taarifa muhimu haipo, eleza kuwa hujaweza kuithibiti
   } catch (error: unknown) {
     console.error("SELBU AI API ERROR:", error);
 
+    let errorCode = "SELBU_AI_INTERNAL_ERROR";
+    let userMessage = "SELBU AI imeshindwa kujibu kwa sasa. Kagua server logs kwa error code hii.";
+
     if (error instanceof OpenAI.APIError) {
       console.error("Groq API status:", error.status);
       console.error("Groq API code:", error.code);
+
+      if (error.status === 401 || error.status === 403) {
+        errorCode = "GROQ_AUTH_FAILED";
+        userMessage = "Muunganisho wa Groq umekataliwa. Kagua GROQ_API_KEY kwenye mazingira ya server.";
+      } else if (error.status === 429) {
+        errorCode = "GROQ_RATE_LIMITED";
+        userMessage = "Groq imefikia kikomo cha maombi au salio. Jaribu tena baadaye au kagua akaunti ya provider.";
+      } else if (error.status && error.status >= 500) {
+        errorCode = "GROQ_PROVIDER_UNAVAILABLE";
+        userMessage = "Huduma ya Groq haipatikani kwa sasa. Jaribu tena baadaye.";
+      } else {
+        errorCode = "GROQ_REQUEST_FAILED";
+        userMessage = "Ombi la SELBU AI limekataliwa na Groq. Kagua model na mipangilio ya provider.";
+      }
+    } else if (error instanceof OpenAI.APIConnectionError) {
+      errorCode = "GROQ_CONNECTION_FAILED";
+      userMessage = "Server imeshindwa kuwasiliana na Groq. Kagua internet au network ya server.";
+    } else if (error instanceof Error && /NEXT_PUBLIC_SUPABASE_URL|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/i.test(error.message)) {
+      errorCode = "SUPABASE_CONFIG_MISSING";
+      userMessage = "Muunganisho wa database haujakamilika. Kagua mipangilio ya Supabase kwenye server.";
     }
 
     return NextResponse.json(
-      {
-        error: "SELBU AI imeshindwa kujibu kwa sasa.",
-      },
+      { error: userMessage, errorCode },
       { status: 502 }
     );
   }

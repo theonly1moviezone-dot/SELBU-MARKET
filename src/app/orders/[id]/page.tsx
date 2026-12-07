@@ -475,6 +475,9 @@ export default function OrderDetailsPage() {
                     <p className="mt-1 text-sm text-[#77716a]">
                       Idadi: {item.quantity}
                     </p>
+                    <Link href={`/orders/chat/${item.id}`} className="mt-3 inline-flex items-center rounded-lg border border-[#e9d1aa] px-3 py-2 text-xs font-bold text-[#875500] hover:bg-[#fff8eb]">
+                      Ongea na seller kuhusu bidhaa hii
+                    </Link>
                   </div>
 
                   <span className="h-fit rounded-full bg-[#fff2d9] px-3 py-2 text-sm font-semibold text-[#875500]">

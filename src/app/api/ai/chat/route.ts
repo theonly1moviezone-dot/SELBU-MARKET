@@ -43,16 +43,16 @@ KANUNI ZA LAZIMA:
 19. Tofautisha sera za jumla na hali halisi ya muamala. Hali ya malipo/oda ithibitishwe na database pekee.
 
 KANUNI ZA BEI NA COMMISSION:
-14. Kwa mnunuzi, bei ya kuonyesha ni customer_price pekee.
-15. Kwa bidhaa zilizo kwenye cart, tumia customer_line_total kuonyesha jumla ya bidhaa kulingana na quantity.
-16. Usionyeshe seller price, commission rate au commission amount kwa mnunuzi.
-17. Usionyeshe commission kama gharama tofauti kwa mnunuzi.
-18. Usiongeze commission tena kwenye customer_price au customer_line_total. Tayari imejumuishwa.
-19. Usibuni au kukadiria bei. Tumia bei iliyotolewa kwenye VERIFIED DATABASE CONTEXT.
-20. Kwa taarifa za oda za mnunuzi, tumia gross_amount kama kiasi cha bidhaa alicholipia.
-21. Kwa taarifa za mauzo ya seller, tumia seller_amount kama kiasi kinachomhusu seller.
-22. Usichanganye taarifa za mauzo ya seller na taarifa za manunuzi ya buyer.
-23. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.
+20. Kwa mnunuzi, bei ya kuonyesha ni customer_price pekee.
+21. Kwa bidhaa zilizo kwenye cart, tumia customer_line_total kuonyesha jumla ya bidhaa kulingana na quantity.
+22. Usionyeshe seller price, commission rate au commission amount kwa mnunuzi.
+23. Usionyeshe commission kama gharama tofauti kwa mnunuzi.
+24. Usiongeze commission tena kwenye customer_price au customer_line_total. Tayari imejumuishwa.
+25. Usibuni au kukadiria bei. Tumia bei iliyotolewa kwenye VERIFIED DATABASE CONTEXT.
+26. Kwa taarifa za oda za mnunuzi, tumia gross_amount kama kiasi cha bidhaa alicholipia.
+27. Kwa taarifa za mauzo ya seller, tumia seller_amount kama kiasi kinachomhusu seller.
+28. Usichanganye taarifa za mauzo ya seller na taarifa za manunuzi ya buyer.
+29. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.
 
 `;
 

@@ -154,7 +154,11 @@ function isSupportQuestion(message: string) {
 }
 
 function isSellerBusinessQuestion(message: string) {
-  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|sales|commission|kamisheni|payout|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu)\b/i.test(message);
+  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|sales|commission|kamisheni|payout|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking)\b/i.test(message);
+}
+
+function isServiceQuestion(message: string) {
+  return /\b(huduma|service|services|booking|bookings|appointment|miadi|mtoa huduma|provider)\b/i.test(message);
 }
 
 function safeHistory(value: unknown): Array<{ role: "user" | "assistant"; content: string }> {
@@ -373,6 +377,31 @@ export async function POST(request: Request) {
           2
         )}`
       );
+    }
+
+    // 1B. PUBLIC SERVICE DISCOVERY: expose only approved and active listings.
+    if (isServiceQuestion(message)) {
+      let serviceQuery = supabase
+        .from("marketplace_services")
+        .select("id, title, service_category, description, location, price, advance_amount, duration_minutes")
+        .eq("status", "approved")
+        .eq("is_active", true)
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (searchTerms.length > 0) {
+        const serviceTerms = searchTerms.slice(0, 3);
+        serviceQuery = serviceQuery.or(serviceTerms.flatMap((term) => [
+          `title.ilike.%${term}%`,
+          `description.ilike.%${term}%`,
+          `service_category.ilike.%${term}%`,
+          `location.ilike.%${term}%`,
+        ]).join(","));
+      }
+      const { data: services, error: servicesError } = await serviceQuery;
+      contextSections.push(servicesError
+        ? "PUBLIC SERVICE SEARCH: DATABASE_QUERY_FAILED; do not claim there are no services."
+        : "LIVE APPROVED SELBU SERVICES:\n" + JSON.stringify(services ?? [], null, 2));
+      if (servicesError) console.error("SELBU AI SERVICE SEARCH ERROR:", servicesError.message);
     }
 
     // 2. CART: trust product IDs and quantities only.
@@ -594,6 +623,19 @@ export async function POST(request: Request) {
         }
       }
 
+      if (isServiceQuestion(message)) {
+        const { data: buyerBookings, error: buyerBookingsError } = await supabase
+          .from("service_bookings")
+          .select("id, service_id, scheduled_at, status, payment_status, service_price_snapshot, advance_amount_snapshot, paid_at, buyer_received_at, created_at")
+          .eq("buyer_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        contextSections.push(buyerBookingsError
+          ? "BUYER SERVICE BOOKINGS: DATABASE_QUERY_FAILED; do not claim the user has no bookings."
+          : "AUTHENTICATED BUYER SERVICE BOOKINGS:\n" + JSON.stringify(buyerBookings ?? [], null, 2));
+        if (buyerBookingsError) console.error("SELBU AI BUYER SERVICE BOOKINGS ERROR:", buyerBookingsError.message);
+      }
+
       // BUYER ACCOUNT: private records are fetched only for this verified user,
       // only for the matching intent, and remain subject to Supabase RLS.
       if (isAddressQuestion(message)) {
@@ -649,7 +691,7 @@ export async function POST(request: Request) {
       // SELLER ACCOUNT: approved sellers can access only their own listings,
       // own payout eligibility and own subscription summary.
       if (accessContext?.sellerStatus === "approved" && isSellerBusinessQuestion(message)) {
-        const [sellerProducts, payoutRows, subscription, sellerSales] = await Promise.all([
+        const [sellerProducts, payoutRows, subscription, sellerSales, sellerServices, providerBookings] = await Promise.all([
           supabase.from("products")
             .select("id, name, category, price, stock, status, is_active, moderation_status, created_at")
             .eq("seller_id", userId)
@@ -665,6 +707,14 @@ export async function POST(request: Request) {
             .select("product_name, quantity, seller_amount, status, created_at, delivered_at")
             .eq("seller_id", userId)
             .order("created_at", { ascending: false }).limit(50),
+          supabase.from("marketplace_services")
+            .select("id, title, service_category, description, location, price, advance_amount, duration_minutes, status, is_active, created_at")
+            .eq("provider_id", userId)
+            .order("created_at", { ascending: false }).limit(25),
+          supabase.from("service_bookings")
+            .select("id, service_id, buyer_id, scheduled_at, status, payment_status, service_price_snapshot, advance_amount_snapshot, paid_at, buyer_received_at, created_at")
+            .eq("provider_id", userId)
+            .order("created_at", { ascending: false }).limit(25),
         ]);
         contextSections.push(sellerProducts.error
           ? "AUTHENTICATED SELLER OWN PRODUCTS: DATABASE_QUERY_FAILED; do not claim there are no products."
@@ -677,9 +727,15 @@ export async function POST(request: Request) {
           : "AUTHENTICATED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(subscription.data, null, 2));
         contextSections.push(sellerSales.error
           ? "AUTHENTICATED SELLER SALES: DATABASE_QUERY_FAILED; do not claim there are no sales."
-          : "AUTHENTICATED SELLER SALES (own order items only; seller_amount is seller-side amount):\n" + JSON.stringify(sellerSales.data ?? [], null, 2));
-        if (sellerProducts.error || payoutRows.error || subscription.error || sellerSales.error) {
-          console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message, sellerSales.error?.message);
+          : "AUTHENTICATED SELLER SALES (latest 50 own order items only; seller_amount is seller-side amount, not a complete lifetime total):\n" + JSON.stringify(sellerSales.data ?? [], null, 2));
+        contextSections.push(sellerServices.error
+          ? "AUTHENTICATED SELLER SERVICE LISTINGS: DATABASE_QUERY_FAILED."
+          : "AUTHENTICATED SELLER SERVICE LISTINGS:\n" + JSON.stringify(sellerServices.data ?? [], null, 2));
+        contextSections.push(providerBookings.error
+          ? "AUTHENTICATED SERVICE PROVIDER BOOKINGS: DATABASE_QUERY_FAILED."
+          : "AUTHENTICATED SERVICE PROVIDER BOOKINGS:\n" + JSON.stringify(providerBookings.data ?? [], null, 2));
+        if (sellerProducts.error || payoutRows.error || subscription.error || sellerSales.error || sellerServices.error || providerBookings.error) {
+          console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message, sellerSales.error?.message, sellerServices.error?.message, providerBookings.error?.message);
         }
       }
 

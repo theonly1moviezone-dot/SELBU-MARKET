@@ -75,11 +75,15 @@ function normalizeIntentText(value: string): string {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s&]/g, " ").replace(/\s+/g, " ").trim();
 }
 function isSubcategoryQuestion(message: string): boolean {
-  return /\b(subcategory|subcategories|sub category|sub categories|sub-kategori|subkategori)\b/.test(normalizeIntentText(message));
+  const normalized = normalizeIntentText(message);
+  const serviceContext = /\b(service|services|huduma)\b/.test(normalized) && !/\b(product|bidhaa)\b/.test(normalized);
+  if (serviceContext) return false;
+  return /\b(subcategory|subcategories|sub category|sub categories|sub-kategori|subkategori)\b/.test(normalized);
 }
 function isProductCategoryQuestion(message: string): boolean {
   const normalized = normalizeIntentText(message);
-  if (isSubcategoryQuestion(normalized)) return false;
+  const serviceContext = /\b(service|services|huduma)\b/.test(normalized) && !/\b(product|bidhaa)\b/.test(normalized);
+  if (serviceContext || isSubcategoryQuestion(normalized)) return false;
   return /\b(category|categories|kategori|makundi|groups of products|product groups|aina za bidhaa|bidhaa zimegawanywa)\b/.test(normalized);
 }
 function isAccountModesQuestion(message: string): boolean {

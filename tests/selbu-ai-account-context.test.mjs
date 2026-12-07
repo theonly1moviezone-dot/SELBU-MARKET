@@ -88,3 +88,8 @@ test("public deterministic facts do not depend on Supabase or the Groq provider 
   assert.ok(categoryHandler < route.indexOf("createSupabaseServerClient()"));
   assert.ok(route.includes("checkLocalAiRateLimit(request, null, 30, 60)"));
 });
+
+test("product-category intent does not misclassify service-category questions", () => {
+  assert.ok(route.includes("const serviceContext ="));
+  assert.ok(route.includes("if (serviceContext || isSubcategoryQuestion(normalized)) return false;"));
+});

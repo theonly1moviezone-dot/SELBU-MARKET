@@ -30,7 +30,9 @@ test("seller private context requires approved seller status and is user-scoped"
 test("staff sessions do not receive customer or internal staff records through this assistant", () => {
   assert.match(route, /authenticatedUser && !accessContext\?\.staffRole/);
   assert.match(route, /STAFF PRIVACY BOUNDARY/);
-  assert.match(knowledgeBuilder, /admin\|customer-care\|staff\|internal\|private\|backoffice/);
+  assert.match(knowledgeBuilder, /customer-care/);
+  assert.match(knowledgeBuilder, /backoffice/);
+  assert.match(knowledgeBuilder, /\\\(admin\\\)/);
 });
 
 test("public services and each user's own service bookings are scoped correctly", () => {

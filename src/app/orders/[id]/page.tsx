@@ -10,6 +10,7 @@ import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
 import { Copy, Check } from "lucide-react";
+import { SELBU_FEATURES } from "@/lib/feature-flags";
 
 type OrderItem = {
   id: string;
@@ -91,9 +92,8 @@ export default function OrderDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [orderNumberCopied, setOrderNumberCopied] = useState(false);
   const [error, setError] = useState("");
-  const [confirmingItemId, setConfirmingItemId] = useState<string | null>(
-    null
-  );
+  const [confirmingItemId, setConfirmingItemId] = useState<string | null>(null);
+  const [pendingReceiptItemId, setPendingReceiptItemId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [clockNow, setClockNow] = useState(() => Date.now());
@@ -195,12 +195,6 @@ export default function OrderDetailsPage() {
   const confirmDelivery = async (itemId: string) => {
     if (confirmingItemId) return;
 
-    const confirmed = window.confirm(
-      "Je, una uhakika kuwa umepokea bidhaa hii? Baada ya kuthibitisha, hali ya bidhaa itabadilika kuwa Imepokelewa."
-    );
-
-    if (!confirmed) return;
-
     setConfirmingItemId(itemId);
     setActionMessage("");
     setActionError("");
@@ -221,10 +215,8 @@ export default function OrderDetailsPage() {
         throw new Error("Imeshindikana kuthibitisha kupokea bidhaa.");
       }
 
-      setActionMessage(
-        "Umefanikiwa kuthibitisha kuwa umepokea bidhaa."
-      );
-
+      setPendingReceiptItemId(null);
+      setActionMessage("Umefanikiwa kuthibitisha kupokea bidhaa. Rekodi ya oda imesasishwa.");
       await loadOrder(false);
     } catch (err) {
       const message =
@@ -293,6 +285,38 @@ export default function OrderDetailsPage() {
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622]">
       <div className="mx-auto max-w-5xl space-y-6">
+      {pendingReceiptItemId && (() => {
+        const selectedItem = items.find((item) => item.id === pendingReceiptItemId);
+        if (!selectedItem) return null;
+        const amount = Number(selectedItem.gross_amount ?? (Number(selectedItem.unit_price) * selectedItem.quantity + Number(selectedItem.commission_amount ?? 0)));
+        return (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
+            <section role="dialog" aria-modal="true" aria-labelledby="receipt-confirm-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-amber-700">
+                <Check size={24} />
+              </div>
+              <h2 id="receipt-confirm-title" className="mt-4 text-center text-xl font-black text-[#292622]">Confirm Product Received</h2>
+              <p className="mt-3 text-sm leading-6 text-[#625d55]">
+                Natangaza kuwa nimepokea bidhaa hii na kuthibitisha kuwa iko katika hali nzuri. Tafadhali thibitisha tu ikiwa umeipokea kweli.
+              </p>
+              <div className="mt-4 rounded-xl bg-[#faf7f1] p-4 text-sm">
+                <p className="font-bold">{selectedItem.product_name}</p>
+                <div className="mt-2 flex justify-between gap-3"><span className="text-[#777168]">Idadi</span><strong>{selectedItem.quantity}</strong></div>
+                <div className="mt-1 flex justify-between gap-3"><span className="text-[#777168]">Jumla ya bidhaa</span><strong>{money(amount)}</strong></div>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-[#777168]">
+                Uthibitisho huu utarekodi kupokea bidhaa. Hauahidi wala kuanzisha uhamisho wa fedha kwa seller; release ya fedha itafanyika tu kupitia mfumo wa malipo uliothibitishwa na SELBU.
+              </p>
+              {actionError && <p role="alert" className="mt-3 text-sm text-red-700">{actionError}</p>}
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button type="button" disabled={confirmingItemId !== null} onClick={() => { setPendingReceiptItemId(null); setActionError(""); }} className="rounded-xl border border-[#e9e1d4] px-4 py-3 text-sm font-bold text-[#514b43] disabled:opacity-60">GO BACK</button>
+                <button type="button" disabled={confirmingItemId !== null} onClick={() => void confirmDelivery(selectedItem.id)} className="rounded-xl bg-[#e79508] px-4 py-3 text-sm font-black text-white disabled:opacity-60">{confirmingItemId === selectedItem.id ? "INATHIBITISHA..." : "CONFIRM RECEIPT"}</button>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
+
         <Link
           href="/orders"
           className="text-sm font-medium text-[#a66a00] hover:underline"
@@ -452,6 +476,9 @@ export default function OrderDetailsPage() {
                     <p className="mt-1 text-sm text-[#77716a]">
                       Idadi: {item.quantity}
                     </p>
+                    {SELBU_FEATURES.orderChat && <Link href={`/orders/chat/${item.id}`} className="mt-3 inline-flex items-center rounded-lg border border-[#e9d1aa] px-3 py-2 text-xs font-bold text-[#875500] hover:bg-[#fff8eb]">
+                      Ongea na seller kuhusu bidhaa hii
+                    </Link>}
                   </div>
 
                   <span className="h-fit rounded-full bg-[#fff2d9] px-3 py-2 text-sm font-semibold text-[#875500]">
@@ -531,13 +558,13 @@ export default function OrderDetailsPage() {
 
                     <button
                       type="button"
-                      onClick={() => confirmDelivery(item.id)}
+                      onClick={() => setPendingReceiptItemId(item.id)}
                       disabled={confirmingItemId !== null}
                       className="mt-4 w-full rounded-xl bg-[#e79508] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#c77d00] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {confirmingItemId === item.id
                         ? "Inathibitisha..."
-                        : "Thibitisha nimepokea bidhaa"}
+                        : "I HAVE RECEIVED"}
                     </button>
                   </div>
                 )}
@@ -545,7 +572,7 @@ export default function OrderDetailsPage() {
                 {item.status === "delivered" && (
                   <div className="rounded-xl border border-green-200 bg-green-50 p-4">
                     <p className="text-sm font-semibold text-green-800">
-                      ✓ Umethibitisha kupokea bidhaa hii.
+                      ✓ Umehakikisha kupokea bidhaa hii.
                     </p>
                   </div>
                 )}

@@ -164,7 +164,7 @@ export default function OrderCancellationPanel({
   if (!eligible) return null;
 
   return (
-    <section className="rounded-2xl border border-[#e9e1d4] bg-white p-5 shadow-sm">
+    <section id="order-cancellation" className="scroll-mt-24 rounded-2xl border border-[#e9e1d4] bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-black text-[#292622]">Unahitaji kusitisha oda?</h2>

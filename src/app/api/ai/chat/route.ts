@@ -604,7 +604,7 @@ export async function POST(request: Request) {
           .order("is_default", { ascending: false })
           .limit(5);
         contextSections.push(error
-          ? "BUYER DELIVERY ADDRESSES: Anwani hazikuweza kuthibitishwa kwa sasa."
+          ? "BUYER DELIVERY ADDRESSES: DATABASE_QUERY_FAILED. Usiseme kuwa hakuna anwani; mwambie mtumiaji kuwa taarifa hazikuweza kupakiwa."
           : `AUTHENTICATED BUYER DELIVERY ADDRESSES:\n${JSON.stringify(data ?? [], null, 2)}`);
       }
 
@@ -620,9 +620,15 @@ export async function POST(request: Request) {
             .select("request_reference, order_id, reason_code, request_status, decision_reason, created_at, updated_at")
             .eq("buyer_id", userId).order("created_at", { ascending: false }).limit(10),
         ]);
-        contextSections.push("AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS:\n" + JSON.stringify(receipts.error ? [] : receipts.data ?? [], null, 2));
-        contextSections.push("AUTHENTICATED BUYER VERIFIED REFUNDS:\n" + JSON.stringify(refunds.error ? [] : refunds.data ?? [], null, 2));
-        contextSections.push("AUTHENTICATED BUYER CANCELLATION REQUESTS:\n" + JSON.stringify(cancellations.error ? [] : cancellations.data ?? [], null, 2));
+        contextSections.push(receipts.error
+          ? "AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS: DATABASE_QUERY_FAILED; do not claim there are no receipts."
+          : "AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS:\n" + JSON.stringify(receipts.data ?? [], null, 2));
+        contextSections.push(refunds.error
+          ? "AUTHENTICATED BUYER VERIFIED REFUNDS: DATABASE_QUERY_FAILED; do not claim there are no refunds."
+          : "AUTHENTICATED BUYER VERIFIED REFUNDS:\n" + JSON.stringify(refunds.data ?? [], null, 2));
+        contextSections.push(cancellations.error
+          ? "AUTHENTICATED BUYER CANCELLATION REQUESTS: DATABASE_QUERY_FAILED; do not claim there are no requests."
+          : "AUTHENTICATED BUYER CANCELLATION REQUESTS:\n" + JSON.stringify(cancellations.data ?? [], null, 2));
         if (receipts.error || refunds.error || cancellations.error) {
           console.error("SELBU AI BUYER FINANCIAL CONTEXT ERROR:", receipts.error?.message, refunds.error?.message, cancellations.error?.message);
         }
@@ -636,7 +642,7 @@ export async function POST(request: Request) {
           .order("created_at", { ascending: false })
           .limit(10);
         contextSections.push(error
-          ? "BUYER SUPPORT REQUESTS: Historia ya maombi ya msaada haikuweza kupatikana."
+          ? "BUYER SUPPORT REQUESTS: DATABASE_QUERY_FAILED; do not claim the user has no requests."
           : `AUTHENTICATED USER SUPPORT REQUESTS:\n${JSON.stringify(data ?? [], null, 2)}`);
       }
 
@@ -660,10 +666,18 @@ export async function POST(request: Request) {
             .eq("seller_id", userId)
             .order("created_at", { ascending: false }).limit(50),
         ]);
-        contextSections.push("AUTHENTICATED SELLER OWN PRODUCTS:\n" + JSON.stringify(sellerProducts.error ? [] : sellerProducts.data ?? [], null, 2));
-        contextSections.push("AUTHENTICATED SELLER PAYOUT ELIGIBILITY (NOT A PAYMENT OR TRANSFER):\n" + JSON.stringify(payoutRows.error ? [] : payoutRows.data ?? [], null, 2));
-        contextSections.push("AUTHENTICATED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(subscription.error ? null : subscription.data, null, 2));
-        contextSections.push("AUTHENTICATED SELLER SALES (own order items only; seller_amount is seller-side amount):\n" + JSON.stringify(sellerSales.error ? [] : sellerSales.data ?? [], null, 2));
+        contextSections.push(sellerProducts.error
+          ? "AUTHENTICATED SELLER OWN PRODUCTS: DATABASE_QUERY_FAILED; do not claim there are no products."
+          : "AUTHENTICATED SELLER OWN PRODUCTS:\n" + JSON.stringify(sellerProducts.data ?? [], null, 2));
+        contextSections.push(payoutRows.error
+          ? "AUTHENTICATED SELLER PAYOUT ELIGIBILITY: DATABASE_QUERY_FAILED; do not claim there is no payout record."
+          : "AUTHENTICATED SELLER PAYOUT ELIGIBILITY (NOT A PAYMENT OR TRANSFER):\n" + JSON.stringify(payoutRows.data ?? [], null, 2));
+        contextSections.push(subscription.error
+          ? "AUTHENTICATED SELLER PREMIUM SUBSCRIPTION: DATABASE_QUERY_FAILED."
+          : "AUTHENTICATED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(subscription.data, null, 2));
+        contextSections.push(sellerSales.error
+          ? "AUTHENTICATED SELLER SALES: DATABASE_QUERY_FAILED; do not claim there are no sales."
+          : "AUTHENTICATED SELLER SALES (own order items only; seller_amount is seller-side amount):\n" + JSON.stringify(sellerSales.data ?? [], null, 2));
         if (sellerProducts.error || payoutRows.error || subscription.error || sellerSales.error) {
           console.error("SELBU AI SELLER BUSINESS CONTEXT ERROR:", sellerProducts.error?.message, payoutRows.error?.message, subscription.error?.message, sellerSales.error?.message);
         }

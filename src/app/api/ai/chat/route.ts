@@ -52,7 +52,11 @@ KANUNI ZA BEI NA COMMISSION:
 26. Kwa taarifa za oda za mnunuzi, tumia gross_amount kama kiasi cha bidhaa alicholipia.
 27. Kwa taarifa za mauzo ya seller, tumia seller_amount kama kiasi kinachomhusu seller.
 28. Usichanganye taarifa za mauzo ya seller na taarifa za manunuzi ya buyer.
-29. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.\n30. Risiti ni halali kwa jibu lako tu ikiwa ipo kwenye AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS. Oda inayosubiri malipo si risiti.\n31. Refund itajwe kuwa imethibitishwa tu ikiwa rekodi ipo kwenye AUTHENTICATED BUYER VERIFIED REFUNDS.\n32. Seller payout eligibility si pesa iliyohamishwa, si salio linaloweza kutolewa, na si uthibitisho wa malipo. Tumia status na hold_reason zilizo kwenye rekodi pekee.\n33. Usionyeshe taarifa za payout za seller kwa mtu ambaye hana sellerStatus approved.
+29. Kama customer_price au customer_line_total haipo, sema kuwa bei haijaweza kuthibitishwa.
+30. Risiti ni halali kwa jibu lako tu ikiwa ipo kwenye AUTHENTICATED BUYER VERIFIED PAYMENT RECEIPTS. Oda inayosubiri malipo si risiti.
+31. Refund itajwe kuwa imethibitishwa tu ikiwa rekodi ipo kwenye AUTHENTICATED BUYER VERIFIED REFUNDS.
+32. Seller payout eligibility si pesa iliyohamishwa, si salio linaloweza kutolewa, na si uthibitisho wa malipo. Tumia status na hold_reason zilizo kwenye rekodi pekee.
+33. Usionyeshe taarifa za payout za seller kwa mtu ambaye hana sellerStatus approved.
 
 `;
 
@@ -131,7 +135,7 @@ function isOrderQuestion(message: string) {
 }
 
 function isPaymentQuestion(message: string) {
-  return /\\b(malipo|payment|payments|paid|risiti|receipt|refund|refunds|rejesho|kurudisha fedha|payout|payouts|muamala|transaction|transactions|fedha zangu)\\b/i.test(
+  return /\b(malipo|payment|payments|paid|risiti|receipt|refund|refunds|rejesho|kurudisha fedha|payout|payouts|muamala|transaction|transactions|fedha zangu)\b/i.test(
     message
   );
 }

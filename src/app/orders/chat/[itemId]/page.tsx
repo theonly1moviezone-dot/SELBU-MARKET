@@ -63,7 +63,11 @@ export default function OrderChatPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { router.replace("/login"); return; }
-    void load();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void load();
+    });
+    return () => { active = false; };
   }, [authLoading, user, router, load]);
 
   useEffect(() => {

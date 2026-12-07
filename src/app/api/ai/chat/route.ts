@@ -142,7 +142,7 @@ function isSellerApplicationQuestion(message: string) {
 }
 
 function isAddressQuestion(message: string) {
-  return /\b(anwani|address|delivery address|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
+  return /\b(anwani|address|delivery|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
 }
 
 function isPaymentQuestion(message: string) {
@@ -154,7 +154,7 @@ function isSupportQuestion(message: string) {
 }
 
 function isSellerBusinessQuestion(message: string) {
-  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|sales|commission|kamisheni|payout|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking)\b/i.test(message);
+  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|nimeuza|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking)\b/i.test(message);
 }
 
 function isServiceQuestion(message: string) {

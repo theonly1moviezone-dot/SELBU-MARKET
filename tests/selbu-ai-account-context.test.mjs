@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const route = fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8");
+const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
+const knowledgeBuilder = fs.readFileSync("scripts/build-ai-knowledge.mjs", "utf8");
+
+test("SELBU AI sends only bounded recent user/assistant history", () => {
+  assert.match(chat, /history:\s*messages[\s\S]*?\.slice\(-8\)/);
+  assert.match(route, /function safeHistory\(value: unknown\)/);
+  assert.match(route, /value\.slice\(-8\)/);
+  assert.match(route, /item\.role !== "user" && item\.role !== "assistant"/);
+});
+
+test("buyer private account queries are scoped to the authenticated user", () => {
+  assert.match(route, /\.from\("customer_addresses"\)[\s\S]*?\.eq\("user_id", userId\)/);
+  assert.match(route, /\.from\("marketplace_payment_receipts"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
+  assert.match(route, /\.from\("marketplace_refund_transactions"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
+  assert.match(route, /\.from\("customer_support_requests"\)[\s\S]*?\.eq\("user_id", userId\)/);
+});
+
+test("seller private context requires approved seller status and is user-scoped", () => {
+  assert.match(route, /accessContext\?\.sellerStatus === "approved" && isSellerBusinessQuestion\(message\)/);
+  assert.match(route, /\.from\("products"\)[\s\S]*?\.eq\("seller_id", userId\)/);
+  assert.match(route, /\.from\("seller_payout_eligibility"\)[\s\S]*?\.eq\("seller_id", userId\)/);
+  assert.match(route, /\.from\("order_items"\)[\s\S]*?\.eq\("seller_id", userId\)/);
+});
+
+test("staff sessions do not receive customer or internal staff records through this assistant", () => {
+  assert.match(route, /authenticatedUser && !accessContext\?\.staffRole/);
+  assert.match(route, /STAFF PRIVACY BOUNDARY/);
+  assert.match(knowledgeBuilder, /admin\|customer-care\|staff\|internal\|private\|backoffice/);
+});
+
+test("database failures are not represented as empty account histories", () => {
+  assert.match(route, /DATABASE_QUERY_FAILED/);
+  assert.match(route, /do not claim there are no receipts/);
+  assert.match(route, /do not claim there are no sales/);
+});
+
+test("SELBU AI prompt restricts responses to SELBU MARKET", () => {
+  assert.match(route, /Wewe ni msaidizi wa SELBU MARKET pekee/);
+  assert.match(route, /Ikiwa swali halihusu SELBU MARKET/);
+});

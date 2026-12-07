@@ -71,7 +71,7 @@ WITH CHECK (
     WHERE c.id = marketplace_order_chat_messages.chat_id
       AND c.closed_at IS NULL
       AND oi.status NOT IN ('delivered','cancelled','refunded','expired')
-      AND o.status NOT IN ('cancelled','refunded','expired')
+      AND o.status NOT IN ('delivered','cancelled','refunded','expired')
       AND (o.buyer_id = (SELECT auth.uid()) OR oi.seller_id = (SELECT auth.uid()))
   )
 );
@@ -216,5 +216,26 @@ WHERE NOT EXISTS (
   SELECT 1 FROM public.marketplace_order_chat_messages m
   WHERE m.chat_id = c.id AND m.message_type = 'payment_receipt'
 );
+
+CREATE OR REPLACE FUNCTION public.selbu_order_chat_close_on_terminal_order_status_v1()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+BEGIN
+  IF NEW.status IN ('delivered','cancelled','refunded','expired')
+     AND OLD.status IS DISTINCT FROM NEW.status THEN
+    UPDATE public.marketplace_order_chats c
+    SET closed_at = COALESCE(c.closed_at, pg_catalog.now()),
+        closed_reason = COALESCE(c.closed_reason, 'order_' || NEW.status)
+    FROM public.order_items oi
+    WHERE oi.id = c.order_item_id AND oi.order_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$;
+REVOKE ALL ON FUNCTION public.selbu_order_chat_close_on_terminal_order_status_v1() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS selbu_order_chat_close_on_terminal_order_status ON public.orders;
+CREATE TRIGGER selbu_order_chat_close_on_terminal_order_status
+AFTER UPDATE OF status ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.selbu_order_chat_close_on_terminal_order_status_v1();
 
 COMMIT;

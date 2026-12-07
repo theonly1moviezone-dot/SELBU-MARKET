@@ -19,7 +19,7 @@ test("order chat rejects messages after terminal fulfillment states", () => {
 });
 
 test("official order summary and verified receipt messages are system generated", () => {
-  assert.match(migration, /'Official SELBU message'/); // message content is system-owned in the chat UI
+  assert.match(page, /Official SELBU message/);
   assert.match(migration, /selbu_order_chat_create_for_item_v1/);
   assert.match(migration, /selbu_order_chat_add_verified_receipt_message_v1/);
   assert.match(migration, /AFTER INSERT ON public\.marketplace_payment_receipts/);

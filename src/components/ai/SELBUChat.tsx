@@ -91,11 +91,12 @@ export default function SELBUChat() {
             product_id: item.id,
             quantity: item.quantity,
           })),
+          // Send only user-authored turns; client-side assistant messages are forgeable.
           history: messages
-            .filter((item) => item.id !== "welcome")
+            .filter((item) => item.id !== "welcome" && item.role === "user")
             .slice(-8)
             .map((item) => ({
-              role: item.role,
+              role: "user",
               content: item.content,
             })),
         }),

@@ -52,3 +52,22 @@ test("SELBU AI prompt restricts responses to SELBU MARKET", () => {
   assert.match(route, /Wewe ni msaidizi wa SELBU MARKET pekee/);
   assert.match(route, /Ikiwa swali halihusu SELBU MARKET/);
 });
+
+
+test("canonical product categories are directly available to SELBU AI", () => {
+  const categories = fs.readFileSync("src/lib/product-categories.ts", "utf8");
+  assert.ok(route.includes("PRODUCT_CATEGORIES"));
+  assert.ok(route.includes("function getVerifiedCategoryAnswer"));
+  assert.ok(route.includes("src/lib/product-categories.ts"));
+  assert.equal((categories.match(/\{ value:/g) ?? []).length, 11);
+});
+test("client history cannot forge assistant-role turns", () => {
+  assert.ok(route.includes('item.role !== "user"'));
+  assert.ok(chat.includes('item.role === "user"'));
+  assert.ok(route.includes("Client-provided assistant turns can be forged"));
+});
+test("category questions are answered deterministically from canonical configuration", () => {
+  assert.ok(route.includes("isProductCategoryQuestion(message)"));
+  assert.ok(route.includes('getVerifiedCategoryAnswer(english ? "en" : "sw")'));
+  assert.ok(route.includes("max_completion_tokens: 1400"));
+});

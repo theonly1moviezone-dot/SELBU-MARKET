@@ -99,6 +99,6 @@ test("generated website knowledge is query-ranked and includes page headings wit
   assert.match(knowledgeBuilder, /headings/);
   assert.match(knowledgeBuilder, /scoreEntry/);
   assert.ok(knowledgeBuilder.includes('getSelbuKnowledge(accountType?: string, question = "")'));
-  assert.ok(knowledgeBuilder.includes("never expose admin/staff knowledge"));
+  assert.ok(knowledgeBuilder.includes("admin/staff knowledge is excluded"));
   assert.ok(route.includes('getSelbuKnowledge(!authenticatedUser ? "public"') && route.includes(", message)}"));
 });

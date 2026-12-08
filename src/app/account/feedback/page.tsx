@@ -108,12 +108,12 @@ export default function FeedbackPage() {
           </div>
           <h1 className="mt-4 text-2xl font-black sm:text-3xl">Share Your Feedback</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#e2dbd0]">
-            Maoni yako yanatusaidia kuboresha SELBU MARKET. Sehemu hii ni kwa mapendekezo na uzoefu wako wa kutumia tovuti; kwa tatizo la oda au malipo, tumia Customer Care.
+            Maoni yako yanatusaidia kuboresha SELBU MARKET. Tuambie unachokipenda, changamoto ulizokutana nazo, au maboresho unayotamani kuyaona.
           </p>
         </section>
 
         <form onSubmit={submitFeedback} className="mt-6 rounded-3xl border border-[#eee5d8] bg-white p-5 shadow-sm sm:p-7">
-          <label htmlFor="feedback-message" className="block text-sm font-extrabold">Tuambie kuhusu uzoefu wako</label>
+          <label htmlFor="feedback-message" className="block text-sm font-extrabold">Andika maoni yako</label>
           <textarea
             id="feedback-message"
             value={message}

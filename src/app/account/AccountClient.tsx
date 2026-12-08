@@ -363,7 +363,7 @@ export default function AccountClient() {
     },
     {
       href: "/account/feedback",
-      label: "Share Your Feedback",
+      label: "Feedback",
       detail: "Tuma mapendekezo ya kuboresha SELBU MARKET",
       icon: MessageSquareText,
     },

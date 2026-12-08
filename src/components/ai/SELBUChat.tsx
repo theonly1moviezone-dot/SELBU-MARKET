@@ -17,6 +17,7 @@ type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  navigation?: { route: string; page: string };
 };
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -119,6 +120,12 @@ export default function SELBUChat() {
         id: crypto.randomUUID(),
         role: "assistant",
         content: data.reply,
+        ...(data.navigation &&
+        typeof data.navigation.route === "string" &&
+        data.navigation.route.startsWith("/") &&
+        typeof data.navigation.page === "string"
+          ? { navigation: data.navigation }
+          : {}),
       };
 
       setMessages((previous) => [
@@ -261,6 +268,14 @@ export default function SELBUChat() {
                   }`}
                 >
                   {message.content}
+                  {message.navigation && (
+                    <a
+                      href={message.navigation.route}
+                      className="mt-3 inline-flex items-center rounded-lg bg-[#e79508] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#cf8100]"
+                    >
+                      Fungua ukurasa
+                    </a>
+                  )}
                 </div>
               </div>
             ))}

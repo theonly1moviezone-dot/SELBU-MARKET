@@ -134,7 +134,7 @@ fs.writeFileSync(
   `// Generated automatically. Do not edit manually.
 const KNOWLEDGE = ${serialized} as const;
 
-type KnowledgeEntry = {
+const STOP_WORDS = new Set(["na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika", "hii", "hizo", "hizi", "huyo", "hiyo", "vipi", "nini", "gani", "tafadhali", "naomba", "nataka", "ninataka", "una", "unaweza", "je", "mimi", "yangu", "zangu", "the", "and", "for", "with", "from", "this", "that", "what", "where", "how", "can", "you", "please", "show", "me", "find", "get", "want", "need"]);\n\ntype KnowledgeEntry = {
   file: string;
   headings: readonly string[];
   labels: readonly string[];
@@ -148,7 +148,7 @@ function normalize(value: string) {
 
 function queryTerms(question: string) {
   return [...new Set(normalize(question).split(" ").filter(
-    (word) => word.length > 2 && !${"STOP_WORDS"}.has(word)
+    (word) => word.length > 2 && !STOP_WORDS.has(word)
   ))].slice(0, 12);
 }
 

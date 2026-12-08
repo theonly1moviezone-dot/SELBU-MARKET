@@ -171,41 +171,43 @@ function formatEntry(item: KnowledgeEntry) {
   ].filter(Boolean).join("\\n");
 }
 
-function selectRelevant(items: readonly KnowledgeEntry[], terms: string[]) {
-  return items.map((item, index) => ({
+function selectRelevant(items: readonly KnowledgeEntry[], terms: string[], maxChars: number) {
+  const ranked = items.map((item, index) => ({
     item,
     index,
     score: terms.length ? scoreEntry(item, terms) : 0,
-  })).sort((a, b) => b.score - a.score || a.index - b.index)
-    .slice(0, 24).map((entry) => entry.item);
+  })).sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const output: string[] = [];
+  let used = 0;
+  for (const entry of ranked) {
+    if (output.length >= 24) break;
+    const formatted = formatEntry(entry.item);
+    if (used + formatted.length + 2 > maxChars) continue;
+    output.push(formatted);
+    used += formatted.length + 2;
+  }
+  return output;
 }
 
 export function getSelbuKnowledge(accountType?: string, question = "") {
   const terms = queryTerms(question);
   const sections = [
     "PUBLIC WEBSITE KNOWLEDGE",
-    ...selectRelevant(KNOWLEDGE.public, terms).map(formatEntry),
+    ...selectRelevant(KNOWLEDGE.public, terms, 10000),
   ];
 
   if (accountType === "buyer" || accountType === "both") {
     sections.push("BUYER WEBSITE KNOWLEDGE",
-      ...selectRelevant(KNOWLEDGE.buyer, terms).map(formatEntry));
+      ...selectRelevant(KNOWLEDGE.buyer, terms, 8000));
   }
   if (accountType === "seller" || accountType === "both") {
     sections.push("SELLER WEBSITE KNOWLEDGE",
-      ...selectRelevant(KNOWLEDGE.seller, terms).map(formatEntry));
+      ...selectRelevant(KNOWLEDGE.seller, terms, 8000));
   }
 
-  // Keep whole page entries where possible; never expose admin/staff knowledge here.
-  const output: string[] = [];
-  let length = 0;
-  for (const section of sections) {
-    const nextLength = section.length + 2;
-    if (length + nextLength > 26000) break;
-    output.push(section);
-    length += nextLength;
-  }
-  return output.join("\\n\\n");
+  // Separate budgets preserve relevant account-specific pages; admin/staff knowledge is excluded.
+  return sections.join("\\n\\n");
 }
 `
 );

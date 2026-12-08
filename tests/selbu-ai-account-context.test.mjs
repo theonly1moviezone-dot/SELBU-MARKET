@@ -94,10 +94,11 @@ test("product-category intent does not misclassify service-category questions", 
   assert.ok(route.includes("if (serviceContext || isSubcategoryQuestion(normalized)) return false;"));
 });
 
-\ntest("generated website knowledge is query-ranked and includes page headings without exposing admin knowledge", () => {
+
+test("generated website knowledge is query-ranked and includes page headings without exposing admin knowledge", () => {
   assert.match(knowledgeBuilder, /headings/);
   assert.match(knowledgeBuilder, /scoreEntry/);
-  assert.match(knowledgeBuilder, /getSelbuKnowledge\(accountType\?\?, question = ""\)/);
-  assert.match(knowledgeBuilder, /admin\\/staff knowledge/);
+  assert.ok(knowledgeBuilder.includes('getSelbuKnowledge(accountType?: string, question = "")'));
+  assert.ok(knowledgeBuilder.includes("never expose admin/staff knowledge"));
   assert.match(route, /getSelbuKnowledge\([\\s\\S]*?, message\)/);
 });

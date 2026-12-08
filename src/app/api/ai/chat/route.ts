@@ -883,7 +883,7 @@ export async function POST(request: Request) {
           role: "system",
           content: `${SYSTEM_PROMPT}
 
-ORODHA RASMI YA PRODUCT CATEGORIES (CONFIGURATION SOURCE):\n${PRODUCT_CATEGORIES.map((category) => `${category.value} / ${category.swahili}`).join("\n")}\nIdadi ya categories kuu zilizosanidiwa: ${PRODUCT_CATEGORIES.length}. Hii si live count ya subcategories.\n\nMAARIFA YA WEBSITE YA SELBU MARKET:\n${getSelbuKnowledge(!authenticatedUser ? "public" : accessContext?.preferredMode === "both" ? "both" : accessContext?.sellerStatus === "approved" ? "seller" : "buyer")}
+ORODHA RASMI YA PRODUCT CATEGORIES (CONFIGURATION SOURCE):\n${PRODUCT_CATEGORIES.map((category) => `${category.value} / ${category.swahili}`).join("\n")}\nIdadi ya categories kuu zilizosanidiwa: ${PRODUCT_CATEGORIES.length}. Hii si live count ya subcategories.\n\nMAARIFA YA WEBSITE YA SELBU MARKET:\n${getSelbuKnowledge(!authenticatedUser ? "public" : accessContext?.preferredMode === "both" ? "both" : accessContext?.sellerStatus === "approved" ? "seller" : "buyer", message)}
 
 ========================
 VERIFIED SELBU MARKET DATABASE CONTEXT

@@ -19,6 +19,7 @@ import {
   MapPin,
   CircleHelp,
   ShieldCheck,
+  MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
@@ -359,6 +360,12 @@ export default function AccountClient() {
       label: "Account Security",
       detail: "Nenosiri na usalama wa akaunti",
       icon: ShieldCheck,
+    },
+    {
+      href: "/account/feedback",
+      label: "Share Your Feedback",
+      detail: "Tuma mapendekezo ya kuboresha SELBU MARKET",
+      icon: MessageSquareText,
     },
     {
       href: "/account/support",

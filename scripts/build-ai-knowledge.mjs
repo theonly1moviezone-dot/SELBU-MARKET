@@ -10,6 +10,13 @@ const SKIP = new Set([
 ]);
 
 const SECRET = /api[_ -]?key|service[_ -]?role|password|secret|token|private[_ -]?key|gsk_|sk-[a-z0-9]{10,}|eyJ[a-zA-Z0-9_-]{20,}/i;
+const STOP_WORDS = new Set([
+  "na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika", "hii", "hizo",
+  "hizi", "huyo", "hiyo", "vipi", "nini", "gani", "tafadhali", "naomba",
+  "nataka", "ninataka", "una", "unaweza", "je", "mimi", "yangu", "zangu",
+  "the", "and", "for", "with", "from", "this", "that", "what", "where",
+  "how", "can", "you", "please", "show", "me", "find", "get", "want", "need",
+]);
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -25,19 +32,23 @@ function walk(dir) {
 
 function clean(value) {
   return value
+    .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function safeText(value) {
   const text = clean(value);
-  if (!text || text.length < 2 || text.length > 180) return null;
+  if (!text || text.length < 2 || text.length > 240) return null;
   if (SECRET.test(text)) return null;
   if (/[{}$]|process\.env|supabase|select\(|insert\(|update\(/i.test(text)) return null;
+  if (/\b(const|let|var|return|import|export|function|async|await|useState|useEffect|set[A-Z][A-Za-z]+)\b|=>|&&|\|\||\?\./i.test(text)) return null;
+  if (/^(?:\)|\(|\{|\}|\[|\]|:|;|,|\?)/.test(text)) return null;
   if (/^(className|style|onClick|onChange|key|ref|src|alt)$/i.test(text)) return null;
   return text;
 }
@@ -45,23 +56,36 @@ function safeText(value) {
 function extract(file) {
   const source = fs.readFileSync(file, "utf8");
   const labels = new Set();
+  const headings = new Set();
   const links = new Set();
 
-  // Maandishi yanayoonekana ndani ya JSX.
-  for (const match of source.matchAll(/>([^<>]{2,180})</g)) {
+  // Visible JSX copy. Keep it as page evidence, not proof that a workflow completed.
+  for (const match of source.matchAll(/>([^<>]{2,240})</g)) {
     const value = safeText(match[1]);
     if (value) labels.add(value);
   }
 
-  // Majina na maelezo ya controls zinazoonekana.
+  // Headings are weighted more strongly during question-aware retrieval.
+  for (const match of source.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)) {
+    const value = safeText(match[1]);
+    if (value) headings.add(value);
+  }
+
+  // Visible names and descriptions of controls.
   for (const match of source.matchAll(
-    /\b(?:placeholder|aria-label|title|alt)\s*=\s*["']([^"']{2,180})["']/g
+    /\b(?:placeholder|aria-label|title|alt)\s*=\s*["']([^"']{2,240})["']/g
   )) {
     const value = safeText(match[1]);
     if (value) labels.add(value);
   }
 
-  // Links za ndani tu; hakuna URL za nje.
+  // Static page metadata descriptions, when present.
+  for (const match of source.matchAll(/\bdescription\s*:\s*["']([^"']{2,240})["']/g)) {
+    const value = safeText(match[1]);
+    if (value) headings.add(value);
+  }
+
+  // Internal links only; never collect environment or external destinations.
   for (const match of source.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)) {
     const href = match[1];
     if (!href.includes("${") && !SECRET.test(href)) links.add(href);
@@ -69,14 +93,16 @@ function extract(file) {
 
   return {
     file: path.relative(ROOT, file).replaceAll("\\", "/"),
-    labels: [...labels].slice(0, 80),
-    links: [...links].slice(0, 40),
+    headings: [...headings].slice(0, 24),
+    labels: [...labels].slice(0, 100),
+    links: [...links].slice(0, 50),
   };
 }
 
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
-  if (/\/admin(\/|$)/i.test(normalized)) return "admin";
+  // Never index admin, Customer Care, staff or internal workspace copy for customers.
+  if (/\/(admin|\(admin\)|customer-care|staff|\(staff\)|internal|private|backoffice)(\/|$)/i.test(normalized)) return "admin";
   if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
   if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
   return "public";
@@ -97,8 +123,7 @@ const knowledge = {
 
 for (const file of files) {
   const item = extract(file);
-  const role = roleFor(file);
-  knowledge[role].push(item);
+  knowledge[roleFor(file)].push(item);
 }
 
 const serialized = JSON.stringify(knowledge, null, 2);
@@ -106,30 +131,90 @@ const serialized = JSON.stringify(knowledge, null, 2);
 fs.mkdirSync(path.dirname(OUTPUT), { recursive: true });
 fs.writeFileSync(
   OUTPUT,
-  `// Generated automatically. Do not edit manually.\n` +
-  `const KNOWLEDGE = ${serialized} as const;\n\n` +
-  `function format(items: readonly any[]) {\n` +
-  `  return items.map((item) => {\n` +
-  `    const parts = [\n` +
-  `      "Page/component: " + item.file,\n` +
-  `      item.labels.length ? "Visible information: " + item.labels.join(" | ") : "",\n` +
-  `      item.links.length ? "Internal links: " + item.links.join(", ") : "",\n` +
-  `    ].filter(Boolean);\n` +
-  `    return parts.join("\\\\n");\n` +
-  `  }).join("\\\\n\\\\n");\n` +
-  `}\n\n` +
-  `export function getSelbuKnowledge(accountType?: string) {\n` +
-  `  const sections = [format(KNOWLEDGE.public)];\n` +
-  `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));\n` +
-  `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));\n` +
-  `  // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.\n` +
-  `  return sections.filter(Boolean).join("\\\\n\\\\n").slice(0, 12000);\n` +
-  `}\n`
+  `// Generated automatically. Do not edit manually.
+const KNOWLEDGE = ${serialized} as const;
+
+const STOP_WORDS = new Set(["na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika", "hii", "hizo", "hizi", "huyo", "hiyo", "vipi", "nini", "gani", "tafadhali", "naomba", "nataka", "ninataka", "una", "unaweza", "je", "mimi", "yangu", "zangu", "the", "and", "for", "with", "from", "this", "that", "what", "where", "how", "can", "you", "please", "show", "me", "find", "get", "want", "need"]);\n\ntype KnowledgeEntry = {
+  file: string;
+  headings: readonly string[];
+  labels: readonly string[];
+  links: readonly string[];
+};
+
+function normalize(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+}
+
+function queryTerms(question: string) {
+  return [...new Set(normalize(question).split(" ").filter(
+    (word) => word.length > 2 && !STOP_WORDS.has(word)
+  ))].slice(0, 12);
+}
+
+function scoreEntry(entry: KnowledgeEntry, terms: string[]) {
+  const pathText = normalize(entry.file);
+  const headingText = normalize(entry.headings.join(" "));
+  const labelText = normalize(entry.labels.join(" "));
+  return terms.reduce((score, term) =>
+    score + (pathText.includes(term) ? 5 : 0)
+      + (headingText.includes(term) ? 3 : 0)
+      + (labelText.includes(term) ? 1 : 0), 0);
+}
+
+function formatEntry(item: KnowledgeEntry) {
+  return [
+    "Source page: " + item.file,
+    item.headings.length ? "Page purpose/headings: " + item.headings.join(" | ") : "",
+    item.labels.length ? "Visible interface text: " + item.labels.join(" | ") : "",
+    item.links.length ? "Internal navigation links: " + item.links.join(", ") : "",
+  ].filter(Boolean).join("\\n");
+}
+
+function selectRelevant(items: readonly KnowledgeEntry[], terms: string[], maxChars: number) {
+  const ranked = items.map((item, index) => ({
+    item,
+    index,
+    score: terms.length ? scoreEntry(item, terms) : 0,
+  })).sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const output: string[] = [];
+  let used = 0;
+  for (const entry of ranked) {
+    if (output.length >= 24) break;
+    const formatted = formatEntry(entry.item);
+    if (used + formatted.length + 2 > maxChars) continue;
+    output.push(formatted);
+    used += formatted.length + 2;
+  }
+  return output;
+}
+
+export function getSelbuKnowledge(accountType?: string, question = "") {
+  const terms = queryTerms(question);
+  const sections = [
+    "PUBLIC WEBSITE KNOWLEDGE",
+    ...selectRelevant(KNOWLEDGE.public, terms, 10000),
+  ];
+
+  if (accountType === "buyer" || accountType === "both") {
+    sections.push("BUYER WEBSITE KNOWLEDGE",
+      ...selectRelevant(KNOWLEDGE.buyer, terms, 8000));
+  }
+  if (accountType === "seller" || accountType === "both") {
+    sections.push("SELLER WEBSITE KNOWLEDGE",
+      ...selectRelevant(KNOWLEDGE.seller, terms, 8000));
+  }
+
+  // Separate budgets preserve relevant account-specific pages; admin/staff knowledge is excluded.
+  return sections.join("\\n\\n");
+}
+`
 );
 
 console.log("SELBU AI knowledge generated successfully.");
 console.log("Public pages:", knowledge.public.length);
 console.log("Buyer pages:", knowledge.buyer.length);
 console.log("Seller pages:", knowledge.seller.length);
-console.log("Admin pages detected:", knowledge.admin.length);
+console.log("Admin pages detected (excluded):", knowledge.admin.length);
 console.log("Output:", path.relative(ROOT, OUTPUT));

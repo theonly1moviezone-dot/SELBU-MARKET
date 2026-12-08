@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "npm run ai:knowledge",
     "dev": "next dev",
+    "prebuild": "npm run ai:knowledge",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

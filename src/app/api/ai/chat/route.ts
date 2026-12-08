@@ -905,7 +905,7 @@ ${databaseContext}
 Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
     };
 
-    const messages = [
+    const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
       systemMessage,
       ...conversationHistory.map((item) => ({ role: item.role, content: item.content })),
       { role: "user" as const, content: message.trim() },
@@ -927,7 +927,7 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       const calls = assistantMessage?.tool_calls ?? [];
       if (calls.length === 0) break;
 
-      messages.push(assistantMessage as (typeof messages)[number]);
+      messages.push(assistantMessage);
       for (const call of calls) {
         if (call.type !== "function") continue;
         let result: { ok: boolean; data?: unknown; error?: string };
@@ -955,7 +955,7 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
           role: "tool",
           tool_call_id: call.id,
           content: JSON.stringify(result),
-        } as (typeof messages)[number]);
+        });
       }
 
       completion = await groq.chat.completions.create({

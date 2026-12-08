@@ -10,14 +10,6 @@ const SKIP = new Set([
 ]);
 
 const SECRET = /api[_ -]?key|service[_ -]?role|password|secret|token|private[_ -]?key|gsk_|sk-[a-z0-9]{10,}|eyJ[a-zA-Z0-9_-]{20,}/i;
-const STOP_WORDS = new Set([
-  "na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika", "hii", "hizo",
-  "hizi", "huyo", "hiyo", "vipi", "nini", "gani", "tafadhali", "naomba",
-  "nataka", "ninataka", "una", "unaweza", "je", "mimi", "yangu", "zangu",
-  "the", "and", "for", "with", "from", "this", "that", "what", "where",
-  "how", "can", "you", "please", "show", "me", "find", "get", "want", "need",
-]);
-
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

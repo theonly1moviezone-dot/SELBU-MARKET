@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -244,20 +245,8 @@ export default function WishlistPage() {
       {/* HEADER */}
       <header className="border-b border-[#e9d9c5] bg-[#f8ecdf]">
         <div className="mx-auto flex max-w-[1300px] items-center justify-between gap-3 px-4 py-4 sm:px-7 lg:px-10">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-10 w-9 items-center justify-center rounded-lg bg-[#e79508] text-2xl text-[#292622]">
-              ♟
-            </div>
-
-            <div>
-              <div className="text-xl font-black tracking-tight sm:text-2xl">
-                <span className="text-[#e79508]">SELBU</span>
-                <span className="ml-1 text-[#171614]">MARKET</span>
-              </div>
-              <p className="text-[10px] text-[#665b50]">
-                Soko lako la mtandaoni.
-              </p>
-            </div>
+          <Link href="/" className="flex min-w-0 items-center">
+            <BrandLogo size="small" showTagline />
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-4">

@@ -10,18 +10,18 @@ type ToolResult = {
 
 const PAGE_ROUTES: Record<string, string> = {
   home: "/",
-  products: "/products",
+  products: "/shop",
   cart: "/cart",
   orders: "/orders",
   account: "/account",
   addresses: "/account/addresses",
   payments: "/account/payments",
-  notifications: "/notifications",
+  notifications: "/account/notifications",
   seller_center: "/seller",
   seller_products: "/seller/products",
   seller_orders: "/seller/orders",
   seller_services: "/seller/services",
-  customer_care: "/customer-care",
+  customer_care: "/account/support",
 };
 
 function parseObject(value: string): Record<string, unknown> {
@@ -52,7 +52,7 @@ export async function executeSelbuAgentTool(
 
   if (name === "open_selbu_page") {
     const page = args.page;
-    if (typeof page !== "string" || !(page in PAGE_ROUTES)) {
+    if (typeof page !== "string" || !Object.hasOwn(PAGE_ROUTES, page)) {
       return { ok: false, error: "Page is not in the approved navigation list." };
     }
     const sellerPages = ["seller_center", "seller_products", "seller_orders", "seller_services"];
@@ -69,47 +69,34 @@ export async function executeSelbuAgentTool(
       return { ok: false, error: "Provide a product name or category." };
     }
 
-    let request = supabase
-      .from("products")
-      .select("id,name,description,category,stock,quantity_unit")
-      .eq("is_active", true)
-      .eq("status", "active")
-      .eq("moderation_status", "approved")
-      .gt("stock", 0)
-      .is("archived_at", null);
+    // Use the database-owned search RPC: it applies visibility rules and the
+    // authoritative customer price (including active offers and commission).
+    // This also avoids interpolating untrusted text into PostgREST .or() syntax.
+    const { data, error } = await supabase.rpc("search_selbu_marketplace_products_v2", {
+      p_category: category || null,
+      p_search: query || null,
+      p_min_customer_price: null,
+      p_max_customer_price: null,
+      p_sort: "newest",
+      p_offset: 0,
+      p_limit: 8,
+    });
 
-    const filters: string[] = [];
-    if (query.length >= 2) {
-      const safeQuery = query.replace(/[,%()]/g, " ").trim();
-      if (safeQuery) {
-        filters.push(`name.ilike.%${safeQuery}%`, `description.ilike.%${safeQuery}%`);
-      }
-    }
-    if (category) filters.push(`category.ilike.%${category.replace(/[,%()]/g, " ")}%`);
-    if (filters.length) request = request.or(filters.join(","));
-
-    const { data, error } = await request.order("created_at", { ascending: false }).limit(8);
     if (error) return { ok: false, error: "Product search could not be verified." };
-
-    const ids = (data ?? []).map((item) => item.id);
-    const { data: prices, error: priceError } = ids.length
-      ? await supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: ids })
-      : { data: [], error: null };
-    if (priceError) return { ok: false, error: "Current customer prices could not be verified." };
-
-    const priceMap = new Map<number, number>();
-    for (const row of prices ?? []) priceMap.set(Number(row.product_id), Number(row.customer_price));
 
     return {
       ok: true,
-      data: (data ?? []).map((item) => ({
+      data: (data ?? []).map((item: { id: number; name: string; description: string | null; category: string | null; stock: number; quantity_unit: string | null; customer_price: number | string | null; original_customer_price: number | string | null }) => ({
         id: item.id,
         name: item.name,
         description: item.description,
         category: item.category,
         stock: item.stock,
         unit: item.quantity_unit,
-        customer_price: priceMap.get(Number(item.id)) ?? null,
+        customer_price: item.customer_price == null ? null : Number(item.customer_price),
+        original_customer_price: item.original_customer_price == null
+          ? null
+          : Number(item.original_customer_price),
       })),
     };
   }

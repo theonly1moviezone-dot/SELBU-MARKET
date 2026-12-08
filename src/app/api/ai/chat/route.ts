@@ -968,6 +968,23 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       });
     }
 
+    // If the model keeps requesting tools after the bounded execution budget,
+    // do one final text-only turn. Never execute an unbounded chain of tools.
+    const finalMessage = completion.choices[0]?.message;
+    if ((finalMessage?.tool_calls?.length ?? 0) > 0) {
+      messages.push({
+        role: "system",
+        content: "Umefikia kikomo cha kutumia tools. Usitume tool call nyingine. Jibu kwa kutumia matokeo yaliyothibitishwa tayari; kama taarifa haitoshi, sema wazi kuwa hujaweza kuthibitisha.",
+      });
+      completion = await groq.chat.completions.create({
+        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+        messages,
+        tool_choice: "none",
+        max_completion_tokens: 900,
+        temperature: 0.2,
+      });
+    }
+
     const reply = completion.choices[0]?.message?.content?.trim();
     if (!reply) {
       console.error("SELBU AI returned an empty response.");

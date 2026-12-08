@@ -123,6 +123,7 @@ export default function SELBUChat() {
         ...(data.navigation &&
         typeof data.navigation.route === "string" &&
         data.navigation.route.startsWith("/") &&
+        !data.navigation.route.startsWith("//") &&
         typeof data.navigation.page === "string"
           ? { navigation: data.navigation }
           : {}),

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { publicSupabase } from "@/lib/supabase-public";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useAuth } from "@/components/shared/AuthProvider";
@@ -413,23 +414,10 @@ export default function Home() {
           {/* LOGO */}
           <Link
             href="/"
-            className="flex min-w-0 shrink-0 items-center gap-2"
+            className="flex min-w-0 shrink-0 items-center"
             aria-label="SELBU MARKET Home"
           >
-            <div className="flex h-9 w-8 shrink-0 items-center justify-center rounded-b-xl rounded-t-md bg-[#e79508] text-2xl text-[#292622] shadow-md sm:h-14 sm:w-12 sm:text-4xl lg:h-16 lg:w-14">
-              <span>♟</span>
-            </div>
-
-            <div className="min-w-0">
-              <div className="whitespace-nowrap text-[16px] font-black leading-none tracking-[-0.07em] sm:text-[27px] lg:text-[34px]">
-                <span className="text-[#e79508]">SELBU</span>
-                <span className="ml-1 text-[#171614]">MARKET</span>
-              </div>
-
-              <p className="mt-1 hidden text-center text-[9px] font-semibold text-[#292622] sm:block sm:text-[12px] lg:text-[15px]">
-                Soko lako la mtandaoni.
-              </p>
-            </div>
+            <BrandLogo size="small" showTagline />
           </Link>
 
           {/* DESKTOP NAVIGATION */}

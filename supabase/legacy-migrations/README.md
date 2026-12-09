@@ -1,8 +1,11 @@
 # Legacy Supabase migrations
 
-These SQL files are preserved for historical reference. They were applied during
-the earlier SELBU build when the original schema was created through the
-Supabase dashboard/manual SQL workflow.
+These SQL files are preserved for historical reference. They were authored
+during the earlier SELBU build, when much of the application schema was created
+through the Supabase dashboard/manual SQL workflow. They are not a complete
+bootstrap sequence for an empty PostgreSQL database, and the live project's
+empty migration-history table does not prove that each file was recorded as
+applied.
 
 They are intentionally outside `supabase/migrations/` so a fresh Supabase Local
 database does not try to replay these incremental changes before its original

@@ -79,7 +79,7 @@ test("prior visible chat messages are not submitted as trusted model context", (
 test("category questions are answered deterministically from canonical configuration", () => {
   assert.ok(route.includes("isProductCategoryQuestion(message)"));
   assert.ok(route.includes('getVerifiedCategoryAnswer(english ? "en" : "sw")'));
-  assert.ok(route.includes("max_completion_tokens: 1400"));
+  assert.match(route, /max_completion_tokens: toolChoice === "auto" \? 1400 : 900/);
 });
 
 

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export type AccessContext = {
@@ -16,8 +16,8 @@ export type AccessContext = {
   preferredMode: "buyer" | "seller" | "both" | null;
 };
 
-export async function getAccessContext(): Promise<AccessContext | null> {
-  const supabase = await createSupabaseServerClient();
+export async function getAccessContext(client?: SupabaseClient): Promise<AccessContext | null> {
+  const supabase = client ?? await createSupabaseServerClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
 
   if (authError || !authData.user) return null;

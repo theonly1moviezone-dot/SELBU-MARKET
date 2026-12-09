@@ -1,2 +1,0 @@
--- Superseded by the applied Supabase migration 20261209141054_seller_payout_provider_validation.
--- Kept as a no-op version marker so local migration history does not re-run the DDL.

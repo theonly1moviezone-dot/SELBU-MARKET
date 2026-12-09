@@ -9,7 +9,7 @@ const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
 test("SELBU AI exposes only explicit read-only retrieval and navigation tools", () => {
   for (const name of [
     "search_selbu_products", "get_my_cart", "get_my_orders", "get_my_notifications",
-    "get_my_payments", "get_my_addresses", "get_my_support_requests",
+    "get_my_payments", "get_my_addresses", "get_my_service_bookings", "get_my_support_requests",
     "get_my_seller_overview", "open_selbu_page",
   ]) assert.ok(tools.includes('name: "' + name + '"'));
   assert.match(tools, /return \{ ok: false, error: "This tool is not available\." \}/);
@@ -46,7 +46,7 @@ test("navigation is restricted to approved internal routes and seller approval",
 });
 
 test("Groq tool-calling loop is bounded and tool execution is server-side", () => {
-  assert.match(route, /tools: SELBU_AGENT_TOOLS/);
+  assert.match(route, /tools: availableTools/);
   assert.match(route, /for \(let round = 0; round < 3; round \+= 1\)/);
   assert.match(route, /executeSelbuAgentTool\(/);
   assert.match(route, /tool_choice: "none"/);
@@ -100,7 +100,7 @@ test("seller AI commission totals are aggregated for the authenticated seller on
 });
 
 test("buyer-only AI tools require an active Buyer role", () => {
-  assert.match(tools, /buyerOnlyTools = \["get_my_orders", "get_my_payments", "get_my_addresses"\]/);
+  assert.match(tools, /buyerOnlyTools = \["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"\]/);
   assert.match(tools, /Activate Buyer functionality to access buyer account records/);
   assert.match(tools, /distinct_product_count: items.length/);
   assert.match(tools, /distinct_product_count: 0/);

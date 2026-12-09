@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
+import AccountModeButton from "@/components/account/AccountModeButton";
 
 type SellerApplication = {
   business_name: string;
@@ -646,13 +647,21 @@ export default function AccountClient() {
               )}
             </div>
 
-            <Link
-              href={sellerHref}
-              className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
-            >
-              {sellerLabel}
-              <ArrowRight size={17} />
-            </Link>
+            {sellerRoleActive && application?.status === "approved" ? (
+              <AccountModeButton
+                mode="seller"
+                href="/seller"
+                className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
+              >
+                {sellerLabel} <ArrowRight size={17} />
+              </AccountModeButton>
+            ) : (
+              <Link href={sellerHref}
+                className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto">
+                {sellerLabel}
+                <ArrowRight size={17} />
+              </Link>
+            )}
           </div>
         </section>
 

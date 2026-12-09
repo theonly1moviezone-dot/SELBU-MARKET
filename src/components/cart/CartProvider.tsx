@@ -340,7 +340,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } else {
       saveGuestCart(items.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item));
     }
-  }, [items, user?.id, persistAccountItem, removeItem]);
+  }, [items, user, persistAccountItem, removeItem]);
 
   const clearCart = useCallback(() => {
     if (user) {

@@ -106,3 +106,10 @@ test("buyer-only AI tools require an active Buyer role", () => {
   assert.match(tools, /distinct_product_count: 0/);
   assert.match(route, /accessContext\?\.buyerRoleActive === true/);
 });
+
+test("SELBU AI retrieves only the current buyer's own wallet and wallet transactions", () => {
+  assert.match(tools, /from\("selbu_wallet_accounts"\)/);
+  assert.match(tools, /from\("selbu_wallet_transactions"\)/);
+  assert.match(tools, /\.eq\("user_id", userId!\)/);
+  assert.match(tools, /wallet_transactions:/);
+});

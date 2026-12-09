@@ -110,12 +110,15 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        if (accountType === "seller" || accountType === "both") {
-          router.push("/sell");
-        } else {
-          router.push("/account");
+        if (accountType === "buyer" || accountType === "both") {
+          const { error: roleError } = await supabase.rpc("account_enable_buyer_v1");
+          if (roleError) {
+            setErrorMessage("Akaunti imetengenezwa lakini buyer access haikuweza kuwashwa. Ingia tena au wasiliana na Customer Care.");
+            return;
+          }
         }
 
+        router.push(accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue");
         router.refresh();
       } else {
         setMessage(

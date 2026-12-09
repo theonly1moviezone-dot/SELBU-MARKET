@@ -460,29 +460,33 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       if (calls.length === 0) break;
 
       messages.push(assistantMessage);
-      for (const call of calls) {
-        if (call.type !== "function") continue;
-        let result: { ok: boolean; data?: unknown; error?: string };
+      // All tools are read-only, so independent lookups can run concurrently.
+      const toolResults = await Promise.all(calls.map(async (call) => {
+        if (call.type !== "function") return null;
         try {
-          result = await executeSelbuAgentTool(
+          const result = await executeSelbuAgentTool(
             call.function.name,
             call.function.arguments,
             supabase,
             canReadPrivateAccountData && !isPrivilegedStaffSession ? authenticatedUser?.id ?? null : null,
             canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.sellerRoleActive === true && accessContext?.sellerStatus === "approved",
           );
+          return { call, result };
         } catch (toolError) {
           console.error("SELBU AI TOOL EXECUTION ERROR:", call.function.name, toolError);
-          result = { ok: false, error: "Tool execution failed safely." };
+          return { call, result: { ok: false, error: "Tool execution failed safely." } };
         }
+      }));
 
+      for (const item of toolResults) {
+        if (!item) continue;
+        const { call, result } = item;
         if (call.function.name === "open_selbu_page" && result.ok && result.data && typeof result.data === "object") {
           const value = result.data as { route?: unknown; page?: unknown };
           if (typeof value.route === "string" && typeof value.page === "string") {
             navigation = { route: value.route, page: value.page };
           }
         }
-
         messages.push({
           role: "tool",
           tool_call_id: call.id,

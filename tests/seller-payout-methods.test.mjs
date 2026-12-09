@@ -23,6 +23,7 @@ test("premium payout methods require an active verified subscription on the serv
   assert.match(validation, /Unsupported Tanzania mobile money provider/);
   assert.match(validation, /Unsupported bank selection/);
   assert.match(validation, /An approved seller account is required/);
+  assert.match(validation, /Enter the account number again when changing the provider or bank/);
 });
 
 test("seller UI supports all six Tanzanian mobile money providers and Premium bank/Lipa options", () => {

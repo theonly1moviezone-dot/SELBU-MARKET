@@ -439,6 +439,9 @@ export default function AccountClient() {
               <div className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#f5b942]">
                 <LayoutDashboard size={16} />
                 ACCOUNT CENTER
+                <span className="ml-2 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-black tracking-normal text-[#f5b942]">
+                  {buyerRoleActive && sellerRoleActive ? "BUYER + SELLER" : buyerRoleActive ? "BUYER ACCOUNT" : sellerRoleActive ? "SELLER ACCOUNT" : "ACCOUNT"}
+                </span>
               </div>
 
               <h1 className="!text-[#f5b942] text-2xl font-black sm:text-3xl">

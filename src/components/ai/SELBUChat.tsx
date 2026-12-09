@@ -12,6 +12,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
+import { useAuth } from "@/components/shared/AuthProvider";
 
 type ChatMessage = {
   id: string;
@@ -28,6 +29,8 @@ const WELCOME_MESSAGE: ChatMessage = {
 
 export default function SELBUChat() {
   const { items: cartItems } = useCart();
+  const { user, loading: authLoading } = useAuth();
+  const lastUserIdRef = useRef<string | null | undefined>(undefined);
 
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -40,6 +43,17 @@ export default function SELBUChat() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const currentUserId = user?.id ?? null;
+    if (lastUserIdRef.current !== currentUserId) {
+      lastUserIdRef.current = currentUserId;
+      setMessages([WELCOME_MESSAGE]);
+      setError("");
+      setRetryMessage("");
+    }
+  }, [authLoading, user?.id]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({

@@ -33,6 +33,8 @@ BEGIN
     RAISE EXCEPTION 'Business description is too long.' USING ERRCODE = '22023';
   END IF;
 
+  PERFORM pg_catalog.set_config('selbu.seller_reactivation','true',true);
+
   UPDATE public.seller_applications
   SET business_name = pg_catalog.btrim(p_business_name),
       phone = NULLIF(pg_catalog.btrim(COALESCE(p_phone,'')), ''),

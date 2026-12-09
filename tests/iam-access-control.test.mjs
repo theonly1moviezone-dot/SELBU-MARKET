@@ -62,7 +62,7 @@ test("dual-role accounts are offered a separate buyer or approved-seller mode ch
 });
 
 test("follow-up migration blocks legacy Customer Care RPC bypasses and suspended staff", async () => {
-  const sql = await read("../supabase/migrations/20261205200000_iam_api_security_followup.sql");
+  const sql = await read("../supabase/legacy-migrations/20261205200000_iam_api_security_followup.sql");
   assert.match(sql, /v_account_status = 'suspended'/);
   assert.match(sql, /not coalesce\(v_permissions->'actions' \? p_action,false\)/);
   assert.match(sql, /customer_care_staff_list_requests_v2\(\).*from public, anon, authenticated/s);

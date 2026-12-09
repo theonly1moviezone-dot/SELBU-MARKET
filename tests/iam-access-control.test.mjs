@@ -212,6 +212,7 @@ test("inactive sellers cannot expose products, services, search results or premi
   assert.match(sql, /selbu_is_active_seller/);
   assert.match(sql, /public\.products AS RESTRICTIVE/);
   assert.match(sql, /public\.marketplace_services AS RESTRICTIVE/);
+  assert.match(sql, /public\.product_price_offers AS RESTRICTIVE/);
   assert.match(sql, /search_selbu_marketplace_products\(/);
   assert.match(sql, /search_selbu_marketplace_products_v2\(/);
   assert.match(sql, /get_premium_showcase_products\(/);

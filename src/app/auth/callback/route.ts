@@ -43,6 +43,16 @@ export async function GET(request: Request) {
     }
   }
 
+  // Persist the non-authoritative registration preference so a later Google
+  // login does not auto-enable Buyer for a pending Seller-only applicant.
+  if (requestedMode === "seller") {
+    const { error: metadataError } = await supabase.auth.updateUser({ data: { account_type: "seller" } });
+    if (metadataError) {
+      console.error("SELBU SELLER REGISTRATION PREFERENCE ERROR:", metadataError.message);
+      return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
+    }
+  }
+
   // Seller access is still granted only by the database seller-approval trigger.
   if (requestedMode === "seller" || requestedMode === "both") {
     return NextResponse.redirect(new URL("/sell", url.origin));

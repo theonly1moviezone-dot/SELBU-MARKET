@@ -8,6 +8,7 @@ import {
   useEffect,
   useState,
   useSyncExternalStore,
+  useRef,
   type ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabase";
@@ -176,6 +177,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => user ? (cartOwnerId === user.id ? accountItems : []) : parseCart(guestSnapshot),
     [user, cartOwnerId, accountItems, guestSnapshot]
   );
+  const latestItemsRef = useRef(items);
+  latestItemsRef.current = items;
+  const userId = user?.id ?? null;
 
   // On sign-in, merge any guest cart into the account cart once, then use the
   // database as the durable source across browsers and devices.
@@ -380,10 +384,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     let active = true;
     async function refreshPrices() {
       if (!productIdsKey) {
-        if (active && (!user || cartOwnerId === user.id)) setPricingStatus("ready");
+        if (active && (!userId || cartOwnerId === userId)) setPricingStatus("ready");
         return;
       }
-      if (user && cartOwnerId !== user.id) return;
+      if (userId && cartOwnerId !== userId) return;
 
       setPricingStatus("loading");
       const ids = productIdsKey.split(",").map(Number);
@@ -414,7 +418,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       if (!active) return;
 
-      const refreshed = items.map((item) => {
+      // Keep the latest quantity/optimistic cart fields. A user may change
+      // quantity while the price RPC is still in flight for the same product IDs.
+      const refreshed = latestItemsRef.current.map((item) => {
         const pricing = pricingMap.get(item.id);
         if (!pricing) return {
           ...item, customer_price: undefined, original_customer_price: null,
@@ -429,13 +435,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         };
       });
 
-      if (user) setAccountItems(refreshed);
+      if (userId) setAccountItems(refreshed);
       else saveGuestCart(refreshed);
       setPricingStatus("ready");
     }
     void refreshPrices();
     return () => { active = false; };
-  }, [productIdsKey, user?.id, cartOwnerId]);
+  }, [productIdsKey, userId, cartOwnerId]);
 
   const persistAccountItem = useCallback(async (productId: number, quantity: number, snapshot: CartItem[]) => {
     if (!user) return;

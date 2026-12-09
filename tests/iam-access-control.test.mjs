@@ -83,6 +83,7 @@ test("seller video API requires active account and approved seller for upload an
   assert.equal((source.match(/getAccessContext\(\)/g) ?? []).length, 2);
   assert.equal((source.match(/accessContext\.accountStatus === "suspended"/g) ?? []).length, 2);
   assert.equal((source.match(/accessContext\.sellerStatus !== "approved"/g) ?? []).length, 2);
+  assert.equal((source.match(/!accessContext\.sellerRoleActive/g) ?? []).length, 2);
 });
 
 

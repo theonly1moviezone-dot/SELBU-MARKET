@@ -123,6 +123,7 @@ test("seller deactivation preserves records, checks outstanding obligations, and
   assert.match(sql, /order_cancellation_requests/);
   assert.match(sql, /cr\.order_item_id IS NULL OR cr\.order_item_id = oi\.id/);
   assert.match(sql, /order_item_refund_requests/);
+  assert.match(sql, /rr\.recovery_required = true/);
   assert.match(sql, /service_bookings/);
   assert.match(sql, /premium_subscriptions/);
   assert.match(sql, /archived_at = COALESCE/);

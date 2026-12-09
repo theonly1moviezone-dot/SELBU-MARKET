@@ -223,3 +223,16 @@ test("inactive sellers cannot expose products, services, search results or premi
   assert.match(sql, /get_premium_showcase_products\(/);
   assert.match(sql, /AND public\.selbu_is_active_seller\(p\.seller_id\)/);
 });
+
+
+test("temporary role lookup failure preserves the authenticated session instead of sending the user back to login", async () => {
+  const access = await read("../src/lib/access-control.ts");
+  const continuation = await read("../src/app/auth/continue/route.ts");
+  const fallback = await read("../src/app/auth/access-unavailable/page.tsx");
+  assert.match(access, /redirect\("\/auth\/access-unavailable"\)/);
+  assert.match(continuation, /auth\/access-unavailable/);
+  assert.doesNotMatch(continuation, /login\?error=access_control_unavailable/);
+  assert.match(fallback, /Session yako inaweza kuwa bado halali/);
+  assert.match(fallback, /sehemu binafsi za akaunti zimefungwa kwa muda/);
+  assert.match(fallback, /href="\/auth\/continue"/);
+});

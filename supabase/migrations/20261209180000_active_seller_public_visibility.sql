@@ -26,6 +26,16 @@ CREATE POLICY "SELBU public products require active seller role"
     OR public.selbu_is_marketplace_admin()
   );
 
+DROP POLICY IF EXISTS "SELBU public services require active seller role" ON public.marketplace_services;
+CREATE POLICY "SELBU public services require active seller role"
+  ON public.marketplace_services AS RESTRICTIVE
+  FOR SELECT TO anon, authenticated
+  USING (
+    provider_id = (SELECT auth.uid())
+    OR public.selbu_is_active_seller(provider_id)
+    OR public.selbu_is_marketplace_admin()
+  );
+
 CREATE OR REPLACE FUNCTION public.search_selbu_marketplace_products(
   p_category text DEFAULT NULL,
   p_search text DEFAULT NULL,

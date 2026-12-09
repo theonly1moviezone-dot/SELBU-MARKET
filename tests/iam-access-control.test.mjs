@@ -252,14 +252,14 @@ test("platform super-admin post-login destination resolves to an existing protec
 test("legacy Seller-only accounts do not silently receive Buyer permissions during role backfill", async () => {
   const initialMigration = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
   const migration = await read("../supabase/migrations/20261209200000_preserve_seller_only_role_intent.sql");
-  assert.match(initialMigration, /FROM auth\\.users u\\s+WHERE lower\\(coalesce\\(u\\.raw_user_meta_data->>'account_type',''\\)\\) <> 'seller'/);
-  assert.match(initialMigration, /WHEN lower\\(coalesce\\(u\\.raw_user_meta_data->>'account_type',''\\)\\) = 'seller'[\\s\\S]*?THEN 'seller' ELSE NULL END/);
-  assert.match(migration, /raw_user_meta_data->>'account_type'\\s*,\\s*''\\)\\) = 'seller'/);
+  assert.match(initialMigration, /FROM auth\.users u\s+WHERE lower\(coalesce\(u\.raw_user_meta_data->>'account_type',''\)\) <> 'seller'/);
+  assert.match(initialMigration, /WHEN lower\(coalesce\(u\.raw_user_meta_data->>'account_type',''\)\) = 'seller'[\s\S]*?THEN 'seller' ELSE NULL END/);
+  assert.match(migration, /raw_user_meta_data->>'account_type'\s*,\s*''\)\) = 'seller'/);
   assert.match(migration, /r\.grant_source = 'migration'/);
   assert.match(migration, /r\.role = 'buyer'/);
   assert.match(migration, /is_active = false/);
   assert.match(migration, /seller_only_legacy_backfill/);
-  assert.match(migration, /WHEN EXISTS \\([\\s\\S]*?r\.role = 'seller'[\\s\\S]*?THEN 'seller'/);
+  assert.match(migration, /WHEN EXISTS \([\s\S]*?r\.role = 'seller'[\s\S]*?THEN 'seller'/);
   assert.match(migration, /ELSE NULL/);
 });
 
@@ -280,8 +280,8 @@ test("marketplace admin routes have server-side authorization and staff tools re
 
 test("public approved product media reads remain available while only seller media writes require an active role", async () => {
   const sql = await read("../supabase/migrations/20261209160000_seller_role_write_guards.sql");
-  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media inserts"[\\s\\S]*?ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR INSERT TO authenticated/);
-  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media deletes"[\\s\\S]*?ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR DELETE TO authenticated/);
+  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media inserts"[\s\S]*?ON public\.product_media AS RESTRICTIVE[\s\S]*?FOR INSERT TO authenticated/);
+  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media deletes"[\s\S]*?ON public\.product_media AS RESTRICTIVE[\s\S]*?FOR DELETE TO authenticated/);
   assert.doesNotMatch(sql, /FOR ALL TO anon, authenticated|FOR ALL TO authenticated/);
-  assert.doesNotMatch(sql, /CREATE POLICY[^;]+ON public\\.product_media[^;]*FOR SELECT TO anon/is);
+  assert.doesNotMatch(sql, /CREATE POLICY[^;]+ON public\.product_media[^;]*FOR SELECT TO anon/is);
 });

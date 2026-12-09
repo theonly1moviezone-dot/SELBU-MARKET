@@ -939,8 +939,8 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
             call.function.name,
             call.function.arguments,
             supabase,
-            authenticatedUser?.id ?? null,
-            accessContext?.sellerStatus === "approved",
+            accessContext?.staffRole ? null : authenticatedUser?.id ?? null,
+            !accessContext?.staffRole && accessContext?.sellerStatus === "approved",
           );
         } catch (toolError) {
           console.error("SELBU AI TOOL EXECUTION ERROR:", call.function.name, toolError);

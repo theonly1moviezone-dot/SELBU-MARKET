@@ -8,11 +8,6 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getAccessContext } from "@/lib/access-control";
 
-type IncomingCartItem = {
-  product_id: number;
-  quantity: number;
-};
-
 const SYSTEM_PROMPT = `
 Wewe ni SELBU AI, msaidizi rasmi wa SELBU MARKET.
 
@@ -20,6 +15,7 @@ Lengo lako:
 - Kusaidia wateja kutumia SELBU MARKET.
 - Kutafuta na kuelezea bidhaa zinazopatikana.
 - Kusaidia kuelewa cart, oda, delivery na notifications.
+- Kwa maswali ya kikapu cha mtumiaji, tumia get_my_cart; usitumie cart iliyotumwa na browser.
 - Kuelezea huduma za mnunuzi na muuzaji.
 
 KANUNI ZA LAZIMA:
@@ -118,49 +114,6 @@ function extractSearchTerms(message: string): string[] {
         )
     ),
   ].slice(0, 5);
-}
-
-function parseCartItems(value: unknown): IncomingCartItem[] {
-  if (!Array.isArray(value)) return [];
-
-  const parsed: IncomingCartItem[] = [];
-
-  for (const item of value.slice(0, 30)) {
-    if (!item || typeof item !== "object") continue;
-
-    const productId = (item as Record<string, unknown>).product_id;
-    const quantity = (item as Record<string, unknown>).quantity;
-
-    if (
-      typeof productId !== "number" ||
-      !Number.isSafeInteger(productId) ||
-      productId <= 0 ||
-      typeof quantity !== "number" ||
-      !Number.isSafeInteger(quantity) ||
-      quantity < 1 ||
-      quantity > 99
-    ) {
-      continue;
-    }
-
-    const existing = parsed.find(
-      (entry) => entry.product_id === productId
-    );
-
-    if (existing) {
-      existing.quantity = Math.min(
-        99,
-        existing.quantity + quantity
-      );
-    } else {
-      parsed.push({
-        product_id: productId,
-        quantity,
-      });
-    }
-  }
-
-  return parsed;
 }
 
 function isOrderQuestion(message: string) {
@@ -356,7 +309,6 @@ export async function POST(request: Request) {
         { status: 429, headers: { "Retry-After": "60" } }
       );
     }
-    const cartItems = parseCartItems(body.cartItems);
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
@@ -466,94 +418,8 @@ export async function POST(request: Request) {
       if (servicesError) console.error("SELBU AI SERVICE SEARCH ERROR:", servicesError.message);
     }
 
-    // 2. CART: trust product IDs and quantities only.
-    // Product names, prices and stock are reloaded from Supabase.
-    if (cartItems.length > 0) {
-      const productIds = cartItems.map(
-        (item) => item.product_id
-      );
-
-      const { data: cartProducts, error: cartError } =
-        await supabase
-          .from("products")
-          .select("id, name, description, price, category, stock, quantity_unit")
-          .in("id", productIds)
-          .eq("is_active", true)
-          .eq("status", "active")
-          .eq("moderation_status", "approved")
-          .is("archived_at", null);
-
-      if (cartError) {
-        console.error("SELBU CART ERROR:", cartError);
-
-        contextSections.push(
-          "CUSTOMER CART: Cart haikuweza kuthibitishwa kwa sasa."
-        );
-      } else {
-        const { data: cartPriceRows, error: cartPriceError } = await supabase.rpc(
-          "get_selbu_product_customer_prices",
-          { p_product_ids: productIds }
-        );
-        const cartPricing = new Map<number, number>();
-        if (cartPriceError) {
-          console.error("SELBU AI CART PRICING ERROR:", cartPriceError.message);
-        } else {
-          for (const row of cartPriceRows ?? []) {
-            cartPricing.set(Number(row.product_id), Number(row.customer_price));
-          }
-        }
-
-        const verifiedCart = cartItems.map((item) => {
-          const product = (cartProducts ?? []).find(
-            (entry) => entry.id === item.product_id
-          );
-
-          if (!product) {
-            return {
-              product_id: item.product_id,
-              quantity: item.quantity,
-              availability:
-                "Bidhaa haijapatikana au haionekani kama bidhaa inayouzwa kwa sasa.",
-            };
-          }
-
-          const availableStock = product.stock ?? 0;
-          const customerPrice = cartPricing.get(Number(product.id));
-
-          return {
-            product_id: product.id,
-            name: product.name,
-            category: product.category,
-            quantity_unit: product.quantity_unit ?? "piece",
-            customer_price: customerPrice ?? null,
-            customer_line_total: customerPrice == null
-              ? null
-              : Math.round(customerPrice * item.quantity * 100) / 100,
-            requested_quantity: item.quantity,
-            current_stock: availableStock,
-            availability: customerPrice == null
-              ? "Bei ya sasa haijaweza kuthibitishwa."
-              : availableStock < 1
-                ? "Haina stock kwa sasa."
-                : item.quantity > availableStock
-                  ? "Idadi iliyo kwenye cart inazidi stock ya sasa."
-                  : "Inapatikana kulingana na taarifa za sasa za database.",
-          };
-        });
-
-        contextSections.push(
-          `VERIFIED CUSTOMER CART:\n${JSON.stringify(
-            verifiedCart,
-            null,
-            2
-          )}`
-        );
-      }
-    } else {
-      contextSections.push(
-        "CUSTOMER CART: Cart iliyotumwa haina bidhaa zilizothibitishwa."
-      );
-    }
+    // Account cart data is retrieved only by get_my_cart through the
+    // authenticated, user-scoped agent tool. Never trust client-submitted cart data.
 
     // Personal information is only queried for an authenticated user.
     if (authenticatedUser && !accessContext?.staffRole) {

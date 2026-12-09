@@ -206,3 +206,14 @@ test("seller archive operation cannot bypass product moderation or edit product 
   assert.match(sql, /NEW\.name IS DISTINCT FROM OLD\.name/);
   assert.match(sql, /set_config\('selbu\.seller_archive','true',true\)/);
 });
+
+test("inactive sellers cannot expose products, services, search results or premium showcase", async () => {
+  const sql = await read("../supabase/migrations/20261209180000_active_seller_public_visibility.sql");
+  assert.match(sql, /selbu_is_active_seller/);
+  assert.match(sql, /public\.products AS RESTRICTIVE/);
+  assert.match(sql, /public\.marketplace_services AS RESTRICTIVE/);
+  assert.match(sql, /search_selbu_marketplace_products\(/);
+  assert.match(sql, /search_selbu_marketplace_products_v2\(/);
+  assert.match(sql, /get_premium_showcase_products\(/);
+  assert.match(sql, /AND public\.selbu_is_active_seller\(p\.seller_id\)/);
+});

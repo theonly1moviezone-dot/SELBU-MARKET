@@ -8,7 +8,7 @@ const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
 
 test("SELBU AI exposes only explicit read-only retrieval and navigation tools", () => {
   for (const name of [
-    "search_selbu_products", "get_my_orders", "get_my_notifications",
+    "search_selbu_products", "get_my_cart", "get_my_orders", "get_my_notifications",
     "get_my_payments", "get_my_addresses", "get_my_support_requests",
     "get_my_seller_overview", "open_selbu_page",
   ]) assert.ok(tools.includes('name: "' + name + '"'));
@@ -60,4 +60,21 @@ test("each SELBU AI request is isolated from previous chat turns", () => {
   assert.match(route, /Each request is an independent turn/);
   assert.match(route, /Chukulia kila ombi linaloingia kama zamu huru/);
   assert.doesNotMatch(chat, /history:\s*messages/);
+});
+
+test("account cart is persisted per authenticated user and isolated by RLS", () => {
+  const migration = fs.readFileSync("supabase/migrations/20261209120000_account_synced_cart.sql", "utf8");
+  const cartProvider = fs.readFileSync("src/components/cart/CartProvider.tsx", "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.user_cart_items/);
+  assert.match(migration, /UNIQUE \(user_id, product_id\)/);
+  assert.match(migration, /auth\.uid\(\) = user_id/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(cartProvider, /\.from\("user_cart_items"\)/);
+  assert.match(cartProvider, /onConflict: "user_id,product_id"/);
+  assert.match(cartProvider, /localStorage\.removeItem\(STORAGE_KEY\)/);
+  assert.match(tools, /name === "get_my_cart"/);
+  assert.match(tools, /\.eq\("user_id", userId!\)/);
+  assert.match(chat, /JSON\.stringify\(\{ message \}\)/);
+  assert.doesNotMatch(chat, /cartItems:/);
+  assert.doesNotMatch(route, /parseCartItems|body\.cartItems/);
 });

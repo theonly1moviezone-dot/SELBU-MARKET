@@ -92,14 +92,19 @@ function extract(file) {
 }
 
 function roleFor(file) {
-  const normalized = file.replaceAll("\\", "/");
-  // Exclude privileged UI wherever it lives, including reusable components.
-  // Customer-facing AI must never ingest admin, staff, support-workspace,
-  // internal, diagnostics, or test-only interface copy.
-  if (/(^|\\/)(admin|\\(admin\\)|customer-care|staff|\\(staff\\)|internal|private|backoffice)(\\/|$)/i.test(normalized)) return "admin";
-  if (/(^|\\/)(account-test|commission-test|payment-countdown-test|diagnostics|debug|__tests__|tests)(\\/|$)/i.test(normalized)) return "admin";
-  if (/\\/seller(\\/|$)/i.test(normalized) || /\\/sell(\\/|$)/i.test(normalized)) return "seller";
-  if (/\\/(account|cart|checkout|orders)(\\/|$)/i.test(normalized)) return "buyer";
+  const normalized = file.replaceAll("\\", "/").toLowerCase();
+  const segments = normalized.split("/").filter(Boolean);
+  const privilegedSegments = new Set([
+    "admin", "(admin)", "customer-care", "staff", "(staff)",
+    "internal", "private", "backoffice", "account-test",
+    "commission-test", "payment-countdown-test", "diagnostics",
+    "debug", "__tests__", "tests",
+  ]);
+
+  // Exclude privileged and test-only UI wherever it lives, including components.
+  if (segments.some((segment) => privilegedSegments.has(segment))) return "admin";
+  if (segments.includes("seller") || segments.includes("sell")) return "seller";
+  if (segments.some((segment) => ["account", "cart", "checkout", "orders"].includes(segment))) return "buyer";
   return "public";
 }
 

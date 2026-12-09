@@ -150,6 +150,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   // On sign-in, merge any guest cart into the account cart once, then use the
   // database as the durable source across browsers and devices.
+  // On sign-in, restore local pending writes, merge guest items, and reload
+  // the authoritative account cart from Supabase.
   useEffect(() => {
     if (authLoading) return;
     let active = true;
@@ -165,7 +167,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       setPricingStatus("loading");
       setSyncStatus("loading");
-      const guestItems = parseCart(getCartSnapshot());
+      const backup = readAccountCartBackup(user.id);
+      const restoreLocalBackup = () => {
+        if (!active || backup.items.length === 0) return false;
+        setAccountItems(unpricedBackupItems(backup.items));
+        setCartOwnerId(user.id);
+        setPricingStatus("error");
+        setSyncStatus("error");
+        return true;
+      };
+
       const { data: existingRows, error: existingError } = await supabase
         .from("user_cart_items")
         .select("product_id,quantity")
@@ -173,14 +184,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (existingError) {
         console.error("SELBU ACCOUNT CART LOAD ERROR:", existingError.message);
-        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
+        if (!restoreLocalBackup() && active) {
+          setPricingStatus("error");
+          setSyncStatus("error");
+        }
         return;
       }
 
       const quantities = new Map<number, number>();
-      for (const row of existingRows ?? []) {
-        quantities.set(Number(row.product_id), Number(row.quantity));
-      }
+      for (const row of existingRows ?? []) quantities.set(Number(row.product_id), Number(row.quantity));
+      const guestItems = parseCart(getCartSnapshot());
       for (const item of guestItems) {
         quantities.set(item.id, Math.min(99, (quantities.get(item.id) ?? 0) + item.quantity));
       }
@@ -194,11 +207,44 @@ export function CartProvider({ children }: { children: ReactNode }) {
           .upsert(mergedRows, { onConflict: "user_id,product_id" });
         if (mergeError) {
           console.error("SELBU GUEST CART MERGE ERROR:", mergeError.message);
-          if (active) { setPricingStatus("error"); setSyncStatus("error"); }
+          if (!restoreLocalBackup() && active) {
+            setPricingStatus("error");
+            setSyncStatus("error");
+          }
           return;
         }
         localStorage.removeItem(STORAGE_KEY);
         window.dispatchEvent(new Event(CART_EVENT));
+      }
+
+      // Replay the latest pending local mutation for each product. This covers
+      // a browser closing or power loss before Supabase acknowledged a cart write.
+      if (backup.pending.length > 0) {
+        const latestOperations = new Map<number, AccountCartOperation>();
+        for (const operation of backup.pending) latestOperations.set(operation.productId, operation);
+        for (const operation of latestOperations.values()) {
+          const result = operation.quantity <= 0
+            ? await supabase.from("user_cart_items").delete()
+                .eq("user_id", user.id).eq("product_id", operation.productId)
+            : await supabase.from("user_cart_items").upsert({
+                user_id: user.id,
+                product_id: operation.productId,
+                quantity: Math.min(99, operation.quantity),
+              }, { onConflict: "user_id,product_id" });
+          if (result.error) {
+            console.error("SELBU ACCOUNT CART OUTBOX REPLAY ERROR:", result.error.message);
+            if (!restoreLocalBackup() && active) {
+              setPricingStatus("error");
+              setSyncStatus("error");
+            }
+            return;
+          }
+        }
+        const processedIds = new Set([...latestOperations.values()].map((operation) => operation.id));
+        writeAccountCartBackup(user.id, {
+          items: backup.items,
+          pending: backup.pending.filter((operation) => !processedIds.has(operation.id)),
+        });
       }
 
       const { data: rows, error: rowsError } = await supabase
@@ -209,7 +255,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (rowsError) {
         console.error("SELBU ACCOUNT CART READ ERROR:", rowsError.message);
-        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
+        if (!restoreLocalBackup() && active) {
+          setPricingStatus("error");
+          setSyncStatus("error");
+        }
         return;
       }
 
@@ -220,6 +269,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           setCartOwnerId(user.id);
           setPricingStatus("ready");
           setSyncStatus("synced");
+          writeAccountCartBackup(user.id, { items: [], pending: readAccountCartBackup(user.id).pending });
         }
         return;
       }
@@ -231,7 +281,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (productsError) {
         console.error("SELBU ACCOUNT CART PRODUCTS ERROR:", productsError.message);
-        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
+        if (!restoreLocalBackup() && active) {
+          setPricingStatus("error");
+          setSyncStatus("error");
+        }
         return;
       }
 
@@ -255,12 +308,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setAccountItems(loaded);
         setCartOwnerId(user.id);
         setPricingStatus("loading");
-        setSyncStatus("synced");
+        const remaining = readAccountCartBackup(user.id).pending;
+        setSyncStatus(remaining.length ? "error" : "synced");
+        writeAccountCartBackup(user.id, { items: loaded, pending: remaining });
       }
     }
 
     void loadAccountCart();
-    return () => { active = false; };
+    window.addEventListener("online", loadAccountCart);
+    return () => {
+      active = false;
+      window.removeEventListener("online", loadAccountCart);
+    };
   }, [user, authLoading]);
 
   const productIdsKey = items.map((item) => item.id).sort((a, b) => a - b).join(",");

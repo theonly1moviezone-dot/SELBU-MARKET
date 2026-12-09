@@ -93,10 +93,13 @@ function extract(file) {
 
 function roleFor(file) {
   const normalized = file.replaceAll("\\", "/");
-  // Never index admin, Customer Care, staff or internal workspace copy for customers.
-  if (/\/(admin|\(admin\)|customer-care|staff|\(staff\)|internal|private|backoffice)(\/|$)/i.test(normalized)) return "admin";
-  if (/\/seller(\/|$)/i.test(normalized) || /\/sell(\/|$)/i.test(normalized)) return "seller";
-  if (/\/(account|cart|checkout|orders)(\/|$)/i.test(normalized)) return "buyer";
+  // Exclude privileged UI wherever it lives, including reusable components.
+  // Customer-facing AI must never ingest admin, staff, support-workspace,
+  // internal, diagnostics, or test-only interface copy.
+  if (/(^|\\/)(admin|\\(admin\\)|customer-care|staff|\\(staff\\)|internal|private|backoffice)(\\/|$)/i.test(normalized)) return "admin";
+  if (/(^|\\/)(account-test|commission-test|payment-countdown-test|diagnostics|debug|__tests__|tests)(\\/|$)/i.test(normalized)) return "admin";
+  if (/\\/seller(\\/|$)/i.test(normalized) || /\\/sell(\\/|$)/i.test(normalized)) return "seller";
+  if (/\\/(account|cart|checkout|orders)(\\/|$)/i.test(normalized)) return "buyer";
   return "public";
 }
 

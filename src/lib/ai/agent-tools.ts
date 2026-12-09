@@ -392,7 +392,7 @@ export const SELBU_AGENT_TOOLS = [
     type: "function" as const,
     function: {
       name: "get_my_payments",
-      description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds and cancellation requests. Use for payment, receipt, refund or cancellation questions.",
+      description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds, cancellation requests, SELBU wallet balance and wallet transactions. Use for payment, receipt, wallet, refund or cancellation questions.",
       parameters: emptyParameters,
     },
   },

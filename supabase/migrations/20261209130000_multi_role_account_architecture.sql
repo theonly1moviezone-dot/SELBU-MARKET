@@ -127,6 +127,8 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
+DECLARE
+  v_was_active boolean;
 BEGIN
   -- Approval is an administrative decision. Never let an applicant or an
   -- ordinary staff/browser session promote their own seller application.
@@ -155,6 +157,10 @@ BEGIN
   END IF;
 
   IF NEW.status = 'approved' THEN
+    SELECT r.is_active INTO v_was_active
+    FROM public.user_account_roles r
+    WHERE r.user_id = NEW.user_id AND r.role = 'seller';
+
     INSERT INTO public.user_account_roles(user_id,role,is_active,grant_source)
     VALUES(NEW.user_id,'seller',true,'seller_approval')
     ON CONFLICT (user_id,role) DO UPDATE
@@ -162,8 +168,9 @@ BEGIN
           grant_source = 'seller_approval', updated_at = pg_catalog.now();
 
     INSERT INTO public.user_account_role_events(user_id,actor_user_id,role,action,source,details)
-    VALUES(NEW.user_id,auth.uid(),'seller','granted','seller_approval',
-      pg_catalog.jsonb_build_object('application_id',NEW.id));
+    VALUES(NEW.user_id,auth.uid(),'seller',
+      CASE WHEN v_was_active = false THEN 'reactivated' ELSE 'granted' END,
+      'seller_approval', pg_catalog.jsonb_build_object('application_id',NEW.id));
   ELSE
     UPDATE public.user_account_roles
     SET is_active = false, deactivated_at = pg_catalog.now(),

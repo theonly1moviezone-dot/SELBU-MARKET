@@ -123,3 +123,12 @@ test("seller commission AI explains that totals cover recorded payout-eligibilit
   assert.match(tools, /Commission totals include only rows recorded in seller_payout_eligibility/);
   assert.match(tools, /not proof that a payout was transferred/);
 });
+
+
+test("commission-only questions use the lightweight approved-seller aggregate tool", () => {
+  assert.match(tools, /name === "get_my_seller_commission_summary"/);
+  assert.match(tools, /name: "get_my_seller_commission_summary"/);
+  assert.match(tools, /An approved seller account is required/);
+  assert.match(route, /get_my_seller_commission_summary/);
+  assert.match(route, /name === "get_my_seller_overview" \|\| name === "get_my_seller_commission_summary"/);
+});

@@ -204,6 +204,7 @@ test("seller archive operation cannot bypass product moderation or edit product 
   assert.match(sql, /NEW\.is_active IS DISTINCT FROM false/);
   assert.match(sql, /NEW\.archived_by IS DISTINCT FROM v_actor/);
   assert.match(sql, /NEW\.name IS DISTINCT FROM OLD\.name/);
+  assert.match(sql, /NEW\.quantity_unit IS DISTINCT FROM OLD\.quantity_unit/);
   assert.match(sql, /set_config\('selbu\.seller_archive','true',true\)/);
 });
 

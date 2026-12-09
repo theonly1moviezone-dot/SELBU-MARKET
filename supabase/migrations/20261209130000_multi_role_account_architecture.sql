@@ -331,6 +331,16 @@ BEGIN
     RAISE EXCEPTION 'Kuna payout, payout iliyoshindwa au dispute hold ambayo bado haijatatuliwa. Subiri ikamilike kwanza.' USING ERRCODE = 'P0001';
   END IF;
   IF EXISTS (
+    SELECT 1 FROM public.order_items oi
+    WHERE oi.seller_id = v_user AND oi.status = 'delivered'
+      AND NOT EXISTS (
+        SELECT 1 FROM public.seller_payout_eligibility pe
+        WHERE pe.order_item_id = oi.id
+      )
+  ) THEN
+    RAISE EXCEPTION 'Kuna mauzo yaliyowasilishwa ambayo bado hayajaingizwa kwenye payout review.' USING ERRCODE = 'P0001';
+  END IF;
+  IF EXISTS (
     SELECT 1 FROM public.order_cancellation_requests cr
     JOIN public.order_items oi ON oi.order_id = cr.order_id
     WHERE oi.seller_id = v_user

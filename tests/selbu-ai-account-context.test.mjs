@@ -15,40 +15,45 @@ test("SELBU AI sends only the current question and isolates each request", () =>
 });
 
 test("buyer private account queries are scoped to the authenticated user", () => {
-  assert.match(route, /\.from\("customer_addresses"\)[\s\S]*?\.eq\("user_id", userId\)/);
-  assert.match(route, /\.from\("marketplace_payment_receipts"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
-  assert.match(route, /\.from\("marketplace_refund_transactions"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
-  assert.match(route, /\.from\("customer_support_requests"\)[\s\S]*?\.eq\("user_id", userId\)/);
+  const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
+  assert.match(tools, /\.from\("customer_addresses"\)[\s\S]*?\.eq\("user_id", userId!\)/);
+  assert.match(tools, /\.from\("marketplace_payment_receipts"\)[\s\S]*?\.eq\("buyer_id", userId!\)/);
+  assert.match(tools, /\.from\("marketplace_refund_transactions"\)[\s\S]*?\.eq\("buyer_id", userId!\)/);
+  assert.match(tools, /\.from\("customer_support_requests"\)[\s\S]*?\.eq\("user_id", userId!\)/);
+  assert.match(tools, /\.from\("selbu_wallet_accounts"\)[\s\S]*?\.eq\("user_id", userId!\)/);
 });
 
-test("seller private context requires approved seller status and is user-scoped", () => {
-  assert.match(route, /accessContext\?\.sellerStatus === "approved" && isSellerBusinessQuestion\(message\)/);
-  assert.match(route, /\.from\("products"\)[\s\S]*?\.eq\("seller_id", userId\)/);
-  assert.match(route, /\.from\("seller_payout_eligibility"\)[\s\S]*?\.eq\("seller_id", userId\)/);
-  assert.match(route, /\.from\("order_items"\)[\s\S]*?\.eq\("seller_id", userId\)/);
+test("seller private context requires an active approved Seller role and is user-scoped", () => {
+  const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
+  assert.match(route, /accessContext\.sellerRoleActive && accessContext\.sellerStatus === "approved"/);
+  assert.match(tools, /\.from\("products"\)[\s\S]*?\.eq\("seller_id", userId!/);
+  assert.match(tools, /\.from\("seller_payout_eligibility"\)[\s\S]*?\.eq\("seller_id", userId!/);
+  assert.match(tools, /\.from\("order_items"\)[\s\S]*?\.eq\("seller_id", userId!/);
 });
 
-test("staff sessions do not receive customer or internal staff records through this assistant", () => {
-  assert.match(route, /authenticatedUser && !accessContext\?\.staffRole/);
-  assert.match(route, /STAFF PRIVACY BOUNDARY/);
-  assert.match(route, /accessContext\?\.staffRole \? null : authenticatedUser\?\.id/);
-  assert.match(route, /!accessContext\?\.staffRole && accessContext\?\.sellerStatus === "approved"/);
+test("staff and platform administrators receive public-only SELBU AI tools", () => {
+  assert.match(route, /isPrivilegedStaffSession/);
+  assert.match(route, /STAFF\/ADMIN PRIVACY BOUNDARY/);
+  assert.match(route, /!canReadPrivateAccountData/);
+  assert.match(route, /availableTools = SELBU_AGENT_TOOLS\.filter/);
   assert.match(knowledgeBuilder, /customer-care/);
   assert.match(knowledgeBuilder, /backoffice/);
   assert.ok(knowledgeBuilder.includes('"(admin)"'));
 });
 
 test("public services and each user's own service bookings are scoped correctly", () => {
+  const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
   assert.match(route, /\.from\("marketplace_services"\)[\s\S]*?\.eq\("status", "approved"\)[\s\S]*?\.eq\("is_active", true\)/);
-  assert.match(route, /\.from\("service_bookings"\)[\s\S]*?\.eq\("buyer_id", userId\)/);
-  assert.match(route, /\.from\("service_bookings"\)[\s\S]*?\.eq\("provider_id", userId\)/);
-  assert.doesNotMatch(route, /service_booking_private/);
+  assert.match(tools, /\.from\("service_bookings"\)[\s\S]*?\.eq\("buyer_id", userId!/);
+  assert.match(tools, /\.from\("service_bookings"\)[\s\S]*?\.eq\("provider_id", userId!/);
+  assert.match(tools, /name: "get_my_service_bookings"/);
 });
 
-test("database failures are not represented as empty account histories", () => {
-  assert.match(route, /DATABASE_QUERY_FAILED/);
-  assert.match(route, /do not claim there are no receipts/);
-  assert.match(route, /do not claim there are no sales/);
+test("database failures are returned as explicit retrieval errors, not empty account histories", () => {
+  const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
+  assert.match(tools, /if \(error\) return \{ ok: false, error:/);
+  assert.match(tools, /Payment receipts unavailable/);
+  assert.match(route, /Ikiwa tool imerudisha error, sema wazi kuwa taarifa haikupatikana/);
 });
 
 test("SELBU AI prompt restricts responses to SELBU MARKET", () => {
@@ -103,7 +108,7 @@ test("generated website knowledge is query-ranked and includes page headings wit
   assert.match(knowledgeBuilder, /scoreEntry/);
   assert.ok(knowledgeBuilder.includes('getSelbuKnowledge(accountType?: string, question = "")'));
   assert.ok(knowledgeBuilder.includes("admin/staff knowledge is excluded"));
-  assert.ok(route.includes('getSelbuKnowledge(!authenticatedUser ? "public"') && route.includes(", message)}"));
+  assert.ok(route.includes("getSelbuKnowledge(knowledgeMode, message)"));
 });
 
 

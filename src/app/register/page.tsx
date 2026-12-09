@@ -40,19 +40,17 @@ export default function RegisterPage() {
 
     async function loadSettings() {
       try {
+        const { data: authData } = await supabase.auth.getUser();
+        if (active && authData.user) {
+          router.replace("/auth/continue");
+          return;
+        }
         const data = await getAuthProviderSettings();
-
-        if (active) {
-          setSettings(data);
-        }
+        if (active) setSettings(data);
       } catch {
-        if (active) {
-          setSettings(DEFAULT_AUTH_PROVIDER_SETTINGS);
-        }
+        if (active) setSettings(DEFAULT_AUTH_PROVIDER_SETTINGS);
       } finally {
-        if (active) {
-          setSettingsLoading(false);
-        }
+        if (active) setSettingsLoading(false);
       }
     }
 

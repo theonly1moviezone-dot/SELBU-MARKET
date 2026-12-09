@@ -9,6 +9,9 @@ export type AccessContext = {
   accountStatus: "active" | "suspended";
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
   sellerStatus: string | null;
+  buyerRoleActive: boolean;
+  sellerRoleActive: boolean;
+  roles: Array<"buyer" | "seller">;
   preferredMode: "buyer" | "seller" | "both" | null;
 };
 
@@ -18,23 +21,19 @@ export async function getAccessContext(): Promise<AccessContext | null> {
 
   if (authError || !authData.user) return null;
 
-  const [statusResult, staffResult, sellerResult] = await Promise.all([
+  const [statusResult, staffResult, accountResult] = await Promise.all([
     supabase.rpc("platform_my_account_status_v1"),
     supabase
       .from("support_staff_memberships")
       .select("role,is_active")
       .eq("user_id", authData.user.id)
       .maybeSingle(),
-    supabase
-      .from("seller_applications")
-      .select("status")
-      .eq("user_id", authData.user.id)
-      .maybeSingle(),
+    supabase.rpc("account_my_access_v1"),
   ]);
 
   // Fail closed when the security migration has not been applied or a role
   // source cannot be read. Never fall back to user-editable metadata.
-  if (statusResult.error || staffResult.error || sellerResult.error) {
+  if (statusResult.error || staffResult.error || accountResult.error || !accountResult.data) {
     throw new Error("ACCESS_CONTROL_NOT_READY");
   }
 
@@ -51,20 +50,37 @@ export async function getAccessContext(): Promise<AccessContext | null> {
       ? (staffResult.data.role as AccessContext["staffRole"])
       : null;
 
-  const preferredMode = authData.user.user_metadata?.account_type;
-  const safePreferredMode =
-    preferredMode === "buyer" ||
-    preferredMode === "seller" ||
-    preferredMode === "both"
-      ? preferredMode
-      : null;
+  const accountData = accountResult.data as {
+    roles?: unknown;
+    active_mode?: unknown;
+    seller_status?: unknown;
+  };
+  const roles = Array.isArray(accountData.roles)
+    ? accountData.roles.filter((role): role is "buyer" | "seller" => role === "buyer" || role === "seller")
+    : [];
+  const buyerRoleActive = roles.includes("buyer");
+  const sellerRoleActive = roles.includes("seller");
+  const activeMode = accountData.active_mode === "buyer" || accountData.active_mode === "seller"
+    ? accountData.active_mode
+    : null;
+  const preferredMode: AccessContext["preferredMode"] =
+    buyerRoleActive && sellerRoleActive
+      ? activeMode ?? "both"
+      : sellerRoleActive
+        ? "seller"
+        : buyerRoleActive
+          ? "buyer"
+          : null;
 
   return {
     user: authData.user,
     accountStatus: rawStatus,
     staffRole,
-    sellerStatus: sellerResult.data?.status ?? null,
-    preferredMode: safePreferredMode,
+    sellerStatus: typeof accountData.seller_status === "string" ? accountData.seller_status : null,
+    buyerRoleActive,
+    sellerRoleActive,
+    roles,
+    preferredMode,
   };
 }
 
@@ -86,7 +102,7 @@ export async function requireSignedInUser() {
 export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
 
-  if (context.sellerStatus !== "approved") {
+  if (context.sellerStatus !== "approved" || !context.sellerRoleActive) {
     redirect(
       context.sellerStatus
         ? "/sell?application=pending"
@@ -139,12 +155,14 @@ export async function getPostLoginDestination() {
   }
 
   if (context.preferredMode === "both") return "/auth/choose-mode";
-  if (context.preferredMode === "seller" && context.sellerStatus === "approved") {
+  if (context.preferredMode === "seller" && context.sellerRoleActive && context.sellerStatus === "approved") {
     return "/seller";
   }
-  if (context.preferredMode === "seller" && context.sellerStatus !== null) {
-    return "/sell?application=pending";
+  if (context.preferredMode === "seller" && context.sellerStatus !== "approved") {
+    return context.sellerStatus ? "/sell?application=pending" : "/sell?application=required";
   }
-
-  return "/account";
+  if (context.buyerRoleActive) return "/account";
+  if (context.sellerRoleActive && context.sellerStatus === "approved") return "/seller";
+  if (context.sellerStatus) return "/sell?application=pending";
+  return "/sell?application=required";
 }

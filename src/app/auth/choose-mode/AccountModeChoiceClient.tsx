@@ -14,7 +14,7 @@ export default function AccountModeChoiceClient({ sellerApproved }: { sellerAppr
   async function choose(mode: "buyer" | "seller") {
     if (mode === "seller" && !sellerApproved) return;
     setBusy(true); setError("");
-    const { error: updateError } = await supabase.auth.updateUser({ data: { account_type: mode } });
+    const { error: updateError } = await supabase.rpc("account_set_active_mode_v1", { p_mode: mode });
     if (updateError) {
       setError(updateError.message);
       setBusy(false);

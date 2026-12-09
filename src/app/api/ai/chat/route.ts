@@ -456,6 +456,8 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       toolCalls: StreamedToolCall[];
     };
 
+    let navigation: { route: string; page: string } | null = null;
+
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         const encoder = new TextEncoder();

@@ -105,7 +105,7 @@ test("seller AI commission totals are aggregated for the authenticated seller on
 });
 
 test("buyer-only AI tools require an active Buyer role", () => {
-  assert.match(tools, /buyerOnlyTools = \["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"\]/);
+  assert.match(tools, /buyerOnlyTools = \["get_my_cart", "get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"\]/);
   assert.match(tools, /Activate Buyer functionality to access buyer account records/);
   assert.match(tools, /distinct_product_count: items.length/);
   assert.match(tools, /distinct_product_count: 0/);

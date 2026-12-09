@@ -277,8 +277,8 @@ test("marketplace admin routes have server-side authorization and staff tools re
 
 test("public approved product media reads remain available while only seller media writes require an active role", async () => {
   const sql = await read("../supabase/migrations/20261209160000_seller_role_write_guards.sql");
-  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media inserts" ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR INSERT TO authenticated/);
-  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media deletes" ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR DELETE TO authenticated/);
+  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media inserts"[\\s\\S]*?ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR INSERT TO authenticated/);
+  assert.match(sql, /CREATE POLICY "SELBU active seller role required for product media deletes"[\\s\\S]*?ON public\\.product_media AS RESTRICTIVE[\\s\\S]*?FOR DELETE TO authenticated/);
   assert.doesNotMatch(sql, /FOR ALL TO anon, authenticated|FOR ALL TO authenticated/);
   assert.doesNotMatch(sql, /CREATE POLICY[^;]+ON public\\.product_media[^;]*FOR SELECT TO anon/is);
 });

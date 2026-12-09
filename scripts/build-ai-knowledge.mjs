@@ -37,6 +37,8 @@ function safeText(value) {
   const text = clean(value);
   if (!text || text.length < 2 || text.length > 180) return null;
   if (SECRET.test(text)) return null;
+  // Reject JSX/TypeScript fragments accidentally captured by the text extractor.
+  if (/\\b(?:const|let|return|useState|useEffect|set[A-Z][A-Za-z0-9_]*|className|onClick|onChange)\\b|=>|^\\s*[?:&|]+\\s*$/.test(text)) return null;
   if (/[{}$]|process\.env|supabase|select\(|insert\(|update\(/i.test(text)) return null;
   if (/^(className|style|onClick|onChange|key|ref|src|alt)$/i.test(text)) return null;
   return text;
@@ -115,15 +117,15 @@ fs.writeFileSync(
   `      item.labels.length ? "Visible information: " + item.labels.join(" | ") : "",\n` +
   `      item.links.length ? "Internal links: " + item.links.join(", ") : "",\n` +
   `    ].filter(Boolean);\n` +
-  `    return parts.join("\\\\n");\n` +
-  `  }).join("\\\\n\\\\n");\n` +
+  `    return parts.join("\\n");\n` +
+  `  }).join("\\n\\n");\n` +
   `}\n\n` +
   `export function getSelbuKnowledge(accountType?: string) {\n` +
   `  const sections = [format(KNOWLEDGE.public)];\n` +
   `  if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));\n` +
   `  if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));\n` +
   `  // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.\n` +
-  `  return sections.filter(Boolean).join("\\\\n\\\\n").slice(0, 12000);\n` +
+  `  return sections.filter(Boolean).join("\\n\\n").slice(0, 12000);\n` +
   `}\n`
 );
 

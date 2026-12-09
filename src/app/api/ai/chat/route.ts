@@ -365,6 +365,17 @@ export async function POST(request: Request) {
       maxRetries: 0,
     });
 
+    const knowledgeMode: "public" | "buyer" | "seller" | "both" =
+      !authenticatedUser || !accessContext || isPrivilegedStaffSession
+        ? "public"
+        : accessContext.buyerRoleActive && accessContext.sellerRoleActive
+          ? accessContext.preferredMode === "both" ? "both" : accessContext.preferredMode === "seller" ? "seller" : "buyer"
+          : accessContext.sellerRoleActive || (!accessContext.buyerRoleActive && Boolean(accessContext.sellerStatus))
+            ? "seller"
+            : accessContext.buyerRoleActive
+              ? "buyer"
+              : "public";
+
     const systemMessage = {
       role: "system" as const,
       content: `${SYSTEM_PROMPT}
@@ -394,7 +405,7 @@ ${PRODUCT_CATEGORIES.map((category) => `${category.value} / ${category.swahili}`
 Idadi ya categories kuu zilizosanidiwa: ${PRODUCT_CATEGORIES.length}.
 
 MAARIFA YA WEBSITE YA SELBU MARKET:
-${getSelbuKnowledge(!authenticatedUser || !accessContext || isPrivilegedStaffSession ? "public" : accessContext.preferredMode === "both" ? "both" : accessContext.sellerRoleActive && accessContext.preferredMode === "seller" ? "seller" : "buyer", message)}
+${getSelbuKnowledge(knowledgeMode, message)}
 
 VERIFIED SELBU MARKET DATABASE CONTEXT:
 ${databaseContext}

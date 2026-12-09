@@ -102,6 +102,12 @@ export async function requireSignedInUser() {
   return context;
 }
 
+export async function requireBuyerRole() {
+  const context = await requireSignedInUser();
+  if (!context.buyerRoleActive) redirect("/become-buyer");
+  return context;
+}
+
 export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
 

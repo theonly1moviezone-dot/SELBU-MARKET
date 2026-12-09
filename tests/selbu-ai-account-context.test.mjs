@@ -36,6 +36,8 @@ test("staff and platform administrators receive public-only SELBU AI tools", () 
   assert.match(route, /STAFF\/ADMIN PRIVACY BOUNDARY/);
   assert.match(route, /!canReadPrivateAccountData/);
   assert.match(route, /availableTools = SELBU_AGENT_TOOLS\.filter/);
+  assert.match(route, /tools: availableTools/);
+  assert.doesNotMatch(route, /tools: SELBU_AGENT_TOOLS,/);
   assert.match(knowledgeBuilder, /customer-care/);
   assert.match(knowledgeBuilder, /backoffice/);
   assert.ok(knowledgeBuilder.includes('"(admin)"'));

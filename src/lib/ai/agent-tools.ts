@@ -345,7 +345,7 @@ export async function executeSelbuAgentTool(
         premium_subscription: section(subscription),
         services: section(services),
         provider_bookings: section(bookings),
-        note: "Sales and payout eligibility are separate. Eligibility is not proof that a payout was transferred.",
+        note: "Commission totals include only rows recorded in seller_payout_eligibility. They do not include unsettled or pending orders and are not proof that a payout was transferred.",
       },
     };
   }

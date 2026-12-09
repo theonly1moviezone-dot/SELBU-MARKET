@@ -8,7 +8,7 @@ const refreshEnd = source.indexOf("void refreshPrices();", refreshStart);
 const refreshEffect = source.slice(refreshStart, refreshEnd);
 
 test("cart price refresh reads the current cart snapshot instead of a stale render closure", () => {
-  assert.match(source, /const latestItemsRef = useRef\(items\);\s*latestItemsRef\.current = items;/);
+  assert.match(source, /const latestItemsRef = useRef\(items\);\s*useLayoutEffect\(\(\) => \{\s*latestItemsRef\.current = items;\s*\}, \[items\]\);/);
   assert.match(refreshEffect, /latestItemsRef\.current\.map\(\(item\) =>/);
   assert.doesNotMatch(refreshEffect, /const refreshed = items\.map\(\(item\) =>/);
 });

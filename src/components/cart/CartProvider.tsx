@@ -210,7 +210,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     void loadAccountCart();
     return () => { active = false; };
-  }, [user?.id, authLoading]);
+  }, [user, authLoading]);
 
   const productIdsKey = items.map((item) => item.id).sort((a, b) => a - b).join(",");
 
@@ -288,7 +288,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       { onConflict: "user_id,product_id" }
     );
     if (error) console.error("SELBU CART SAVE ERROR:", error.message);
-  }, [user?.id]);
+  }, [user]);
 
   const addItem = useCallback((product: CartProduct) => {
     const existing = items.find((item) => item.id === product.id);
@@ -308,14 +308,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveGuestCart(existing
       ? items.map((item) => item.id === product.id ? { ...item, ...product, quantity: nextQuantity } : item)
       : [...items, { ...product, quantity: 1 }]);
-  }, [items, user?.id, cartOwnerId, persistAccountItem]);
+  }, [items, user, cartOwnerId, persistAccountItem]);
 
   const removeItem = useCallback((productId: number) => {
     if (user) {
       setAccountItems((current) => current.filter((item) => item.id !== productId));
       void persistAccountItem(productId, 0);
     } else saveGuestCart(items.filter((item) => item.id !== productId));
-  }, [items, user?.id, persistAccountItem]);
+  }, [items, user, persistAccountItem]);
 
   const updateQuantity = useCallback((productId: number, quantity: number) => {
     if (!Number.isInteger(quantity) || quantity < 1) {
@@ -339,7 +339,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       void supabase.from("user_cart_items").delete().eq("user_id", user.id)
         .then(({ error }) => { if (error) console.error("SELBU CART CLEAR ERROR:", error.message); });
     } else saveGuestCart([]);
-  }, [user?.id]);
+  }, [user]);
 
   const value = useMemo<CartContextType>(() => ({
     items,

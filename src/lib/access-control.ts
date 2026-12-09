@@ -133,6 +133,12 @@ export async function requireCustomerCareStaff() {
   return context;
 }
 
+export async function requireMarketplaceAdmin() {
+  const context = await requireSignedInUser();
+  if (!context.isMarketplaceAdmin && !context.isPlatformSuperAdmin) redirect("/account");
+  return context;
+}
+
 export async function requirePlatformSuperAdmin() {
   const context = await requireSignedInUser();
   if (!context.isPlatformSuperAdmin) redirect("/account");
@@ -145,7 +151,7 @@ export async function getPostLoginDestination() {
   if (!context) return "/login";
   if (context.accountStatus === "suspended") return "/account-suspended";
 
-  if (context.isPlatformSuperAdmin) return "/admin";
+  if (context.isPlatformSuperAdmin || context.isMarketplaceAdmin) return "/admin";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();

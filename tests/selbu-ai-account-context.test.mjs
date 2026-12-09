@@ -129,3 +129,11 @@ test("platform administrators and Customer Care staff receive no private SELBU A
   assert.match(route, /isPrivilegedStaffSession/);
   assert.match(route, /canReadPrivateAccountData && !isPrivilegedStaffSession/);
 });
+
+test("SELBU AI only exposes private tools permitted by the verified account roles", () => {
+  assert.match(route, /const availableTools = SELBU_AGENT_TOOLS\.filter/);
+  assert.match(route, /if \(!canReadPrivateAccountData \|\| !accessContext\) return false/);
+  assert.match(route, /buyerToolNames\.has\(name\) return accessContext\.buyerRoleActive/);
+  assert.match(route, /accessContext\.sellerRoleActive && accessContext\.sellerStatus === "approved"/);
+  assert.match(route, /tools: availableTools/);
+});

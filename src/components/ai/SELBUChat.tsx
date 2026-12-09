@@ -11,7 +11,6 @@ import {
   ShoppingBag,
   RotateCcw,
 } from "lucide-react";
-import { useCart } from "@/components/cart/CartProvider";
 
 type ChatMessage = {
   id: string;
@@ -28,8 +27,6 @@ const WELCOME_MESSAGE: ChatMessage = {
 };
 
 export default function SELBUChat() {
-  const { items: cartItems } = useCart();
-
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     WELCOME_MESSAGE,

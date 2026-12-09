@@ -37,6 +37,7 @@ BEGIN
        OR NEW.price IS DISTINCT FROM OLD.price
        OR NEW.category IS DISTINCT FROM OLD.category
        OR NEW.image_url IS DISTINCT FROM OLD.image_url
+       OR NEW.quantity_unit IS DISTINCT FROM OLD.quantity_unit
        OR NEW.stock IS DISTINCT FROM OLD.stock
        OR NEW.status IS DISTINCT FROM OLD.status
        OR NEW.moderation_status IS DISTINCT FROM OLD.moderation_status
@@ -66,7 +67,8 @@ BEGIN
       OR NEW.description IS DISTINCT FROM OLD.description
       OR NEW.price IS DISTINCT FROM OLD.price
       OR NEW.category IS DISTINCT FROM OLD.category
-      OR NEW.image_url IS DISTINCT FROM OLD.image_url;
+      OR NEW.image_url IS DISTINCT FROM OLD.image_url
+      OR NEW.quantity_unit IS DISTINCT FROM OLD.quantity_unit;
   END IF;
 
   IF v_content_changed THEN

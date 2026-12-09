@@ -79,6 +79,34 @@ function writeAccountCartBackup(userId: string, backup: AccountCartBackup) {
   }
 }
 
+async function writeAccountCartOperation(
+  userId: string,
+  operation: AccountCartOperation
+): Promise<string | null> {
+  const queueKey = `${userId}:${operation.productId}`;
+  const previous = accountCartWriteQueues.get(queueKey) ?? Promise.resolve();
+  const task = previous.catch(() => undefined).then(async () => {
+    const result = operation.quantity <= 0
+      ? await supabase.from("user_cart_items").delete()
+          .eq("user_id", userId).eq("product_id", operation.productId)
+      : await supabase.from("user_cart_items").upsert({
+          user_id: userId,
+          product_id: operation.productId,
+          quantity: Math.min(99, operation.quantity),
+        }, { onConflict: "user_id,product_id" });
+    if (result.error) throw new Error(result.error.message);
+  });
+  accountCartWriteQueues.set(queueKey, task);
+  try {
+    await task;
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Cart synchronization failed.";
+  } finally {
+    if (accountCartWriteQueues.get(queueKey) === task) accountCartWriteQueues.delete(queueKey);
+  }
+}
+
 function unpricedBackupItems(items: CartItem[]) {
   return items.map((item) => ({
     ...item,
@@ -220,20 +248,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       // Replay the latest pending local mutation for each product. This covers
       // a browser closing or power loss before Supabase acknowledged a cart write.
-      if (backup.pending.length > 0) {
+      const pendingBackup = readAccountCartBackup(user.id);
+      if (pendingBackup.pending.length > 0) {
         const latestOperations = new Map<number, AccountCartOperation>();
-        for (const operation of backup.pending) latestOperations.set(operation.productId, operation);
+        for (const operation of pendingBackup.pending) latestOperations.set(operation.productId, operation);
         for (const operation of latestOperations.values()) {
-          const result = operation.quantity <= 0
-            ? await supabase.from("user_cart_items").delete()
-                .eq("user_id", user.id).eq("product_id", operation.productId)
-            : await supabase.from("user_cart_items").upsert({
-                user_id: user.id,
-                product_id: operation.productId,
-                quantity: Math.min(99, operation.quantity),
-              }, { onConflict: "user_id,product_id" });
-          if (result.error) {
-            console.error("SELBU ACCOUNT CART OUTBOX REPLAY ERROR:", result.error.message);
+          const writeError = await writeAccountCartOperation(user.id, operation);
+          if (writeError) {
+            console.error("SELBU ACCOUNT CART OUTBOX REPLAY ERROR:", writeError);
             if (!restoreLocalBackup() && active) {
               setPricingStatus("error");
               setSyncStatus("error");
@@ -242,9 +264,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           }
         }
         const processedIds = new Set([...latestOperations.values()].map((operation) => operation.id));
+        const latestBackup = readAccountCartBackup(user.id);
         writeAccountCartBackup(user.id, {
-          items: backup.items,
-          pending: backup.pending.filter((operation) => !processedIds.has(operation.id)),
+          items: latestBackup.items,
+          pending: latestBackup.pending.filter((operation) => !processedIds.has(operation.id)),
         });
       }
 
@@ -428,33 +451,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
     setSyncStatus("syncing");
 
-    // Serialize writes for the same account/product so rapid quantity changes
-    // cannot arrive at Supabase out of order.
-    const queueKey = `${user.id}:${productId}`;
-    const previous = accountCartWriteQueues.get(queueKey) ?? Promise.resolve();
-    const task = previous.catch(() => undefined).then(async () => {
-      const result = operation.quantity <= 0
-        ? await supabase.from("user_cart_items").delete()
-            .eq("user_id", user.id).eq("product_id", productId)
-        : await supabase.from("user_cart_items").upsert(
-            { user_id: user.id, product_id: productId, quantity: operation.quantity },
-            { onConflict: "user_id,product_id" }
-          );
+    // Share the same per-account/product queue with offline replay so an old
+    // outbox operation can never overwrite a newer quantity change.
+    const writeError = await writeAccountCartOperation(user.id, operation);
+    if (writeError) {
+      console.error("SELBU CART SYNC ERROR:", writeError);
+      setSyncStatus("error");
+      return;
+    }
 
-      if (result.error) {
-        console.error("SELBU CART SYNC ERROR:", result.error.message);
-        setSyncStatus("error");
-        return;
-      }
-
-      const latestBackup = readAccountCartBackup(user.id);
-      const pending = latestBackup.pending.filter((item) => item.id !== operation.id);
-      writeAccountCartBackup(user.id, { items: latestBackup.items, pending });
-      setSyncStatus(pending.length > 0 ? "syncing" : "synced");
-    });
-    accountCartWriteQueues.set(queueKey, task);
-    await task;
-    if (accountCartWriteQueues.get(queueKey) === task) accountCartWriteQueues.delete(queueKey);
+    const latestBackup = readAccountCartBackup(user.id);
+    const pending = latestBackup.pending.filter((item) => item.id !== operation.id);
+    writeAccountCartBackup(user.id, { items: latestBackup.items, pending });
+    setSyncStatus(pending.length > 0 ? "syncing" : "synced");
   }, [user]);
 
   const addItem = useCallback((product: CartProduct) => {

@@ -315,11 +315,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    void loadAccountCart();
-    window.addEventListener("online", loadAccountCart);
+    let loadingPromise: Promise<void> | null = null;
+    const scheduleLoad = () => {
+      if (loadingPromise) return;
+      loadingPromise = loadAccountCart().finally(() => { loadingPromise = null; });
+    };
+
+    scheduleLoad();
+    window.addEventListener("online", scheduleLoad);
+    const channel = user
+      ? supabase.channel(`selbu-account-cart-${user.id}`)
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "user_cart_items",
+            filter: `user_id=eq.${user.id}`,
+          }, scheduleLoad)
+          .subscribe()
+      : null;
+
     return () => {
       active = false;
-      window.removeEventListener("online", loadAccountCart);
+      window.removeEventListener("online", scheduleLoad);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [user, authLoading]);
 

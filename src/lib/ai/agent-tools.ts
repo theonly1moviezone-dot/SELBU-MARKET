@@ -122,7 +122,7 @@ export async function executeSelbuAgentTool(
     return { ok: false, error: "Sign in is required to view personal account information." };
   }
 
-  const buyerOnlyTools = ["get_my_orders", "get_my_payments", "get_my_addresses"];
+  const buyerOnlyTools = ["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"];
   if (buyerOnlyTools.includes(name) && !buyerEnabled) {
     return { ok: false, error: "Activate Buyer functionality to access buyer account records." };
   }
@@ -274,6 +274,17 @@ export async function executeSelbuAgentTool(
     };
   }
 
+  if (name === "get_my_service_bookings") {
+    const { data, error } = await supabase
+      .from("service_bookings")
+      .select("id,service_id,provider_id,scheduled_at,status,payment_status,service_price_snapshot,advance_amount_snapshot,paid_at,buyer_received_at,created_at")
+      .eq("buyer_id", userId!)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) return { ok: false, error: "Your service booking history could not be retrieved." };
+    return { ok: true, data: data ?? [] };
+  }
+
   if (name === "get_my_addresses") {
     const { data, error } = await supabase
       .from("customer_addresses")
@@ -393,6 +404,14 @@ export const SELBU_AGENT_TOOLS = [
     function: {
       name: "get_my_payments",
       description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds, cancellation requests, SELBU wallet balance and wallet transactions. Use for payment, receipt, wallet, refund or cancellation questions.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_service_bookings",
+      description: "Retrieve the signed-in buyer's own service bookings, booking status, payment status, scheduled time and provider. Use for questions about a service the buyer booked.",
       parameters: emptyParameters,
     },
   },

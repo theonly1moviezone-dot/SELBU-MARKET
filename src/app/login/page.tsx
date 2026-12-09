@@ -51,7 +51,7 @@ export default function LoginPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

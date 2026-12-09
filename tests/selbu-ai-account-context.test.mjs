@@ -67,7 +67,7 @@ test("canonical product categories are directly available to SELBU AI", () => {
 test("prior visible chat messages are not submitted as trusted model context", () => {
   assert.doesNotMatch(chat, /history:\s*messages/);
   assert.doesNotMatch(route, /Client-provided assistant turns can be forged/);
-  assert.match(route, /Previous questions remain visible in the chat UI/);
+  assert.match(route, /Each request is an independent turn/);
 });
 test("category questions are answered deterministically from canonical configuration", () => {
   assert.ok(route.includes("isProductCategoryQuestion(message)"));

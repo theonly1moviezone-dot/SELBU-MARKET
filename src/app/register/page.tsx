@@ -59,7 +59,7 @@ export default function RegisterPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -71,6 +71,10 @@ test("account cart is persisted per authenticated user and isolated by RLS", () 
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
   assert.match(cartProvider, /\.from\("user_cart_items"\)/);
   assert.match(cartProvider, /onConflict: "user_id,product_id"/);
+  assert.match(cartProvider, /syncStatus: "local" \| "loading" \| "syncing" \| "synced" \| "error"/);
+  const cartPage = fs.readFileSync("src/app/cart/page.tsx", "utf8");
+  assert.match(cartPage, /Kikapu kimehifadhiwa kwenye akaunti yako/);
+  assert.match(cartPage, /Kikapu hakijaweza kusawazishwa/);
   assert.match(cartProvider, /localStorage\.removeItem\(STORAGE_KEY\)/);
   assert.match(tools, /name === "get_my_cart"/);
   assert.match(tools, /\.eq\("user_id", userId!\)/);

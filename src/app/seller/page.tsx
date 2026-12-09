@@ -655,6 +655,22 @@ export default function SellerDashboard() {
                     </div>
                     <ChevronRight size={17} className="text-[#99938a]" />
                   </Link>
+
+                  <Link
+                    href="/seller/settings/payment-methods"
+                    className="group flex items-center gap-3 rounded-xl border border-[#f0d9ad] bg-[#fff8eb] p-3.5 transition hover:border-[#e79508] hover:bg-[#fff2d9]"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e79508] text-[#211f1c]">
+                      <Wallet size={19} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold">Set Up Payout Method</p>
+                      <p className="mt-1 text-[10px] text-[#827b72]">
+                        Add or manage your mobile money, Lipa Namba or bank details
+                      </p>
+                    </div>
+                    <ChevronRight size={17} className="text-[#99938a] transition group-hover:translate-x-1" />
+                  </Link>
                 </div>
 
                 {/* PAYOUT SUMMARY */}
@@ -665,8 +681,10 @@ export default function SellerDashboard() {
                       Available for payout
                     </span>
                   </div>
-                  <p className="mt-2 text-sm font-bold">Not connected</p>
-                  <p className="mt-1 text-[10px] text-[#99938a]">Payouts hazijaanzishwa hadi provider aunganishwe</p>
+                  <Link href="/seller/settings/payment-methods" className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-[#a66c09] hover:underline">
+                    Set up your payout method <ArrowRight size={14} />
+                  </Link>
+                  <p className="mt-1 text-[10px] text-[#99938a]">Chagua na washa njia unayotaka kutumia kupokea malipo.</p>
                 </div>
               </div>
             </div>

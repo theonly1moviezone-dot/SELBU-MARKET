@@ -387,7 +387,7 @@ export async function POST(request: Request) {
               ? "buyer"
               : "public";
 
-    const buyerToolNames = new Set(["get_my_orders", "get_my_payments", "get_my_addresses"]);
+    const buyerToolNames = new Set(["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"]);
     const availableTools = SELBU_AGENT_TOOLS.filter((tool) => {
       const name = tool.function.name;
       if (name === "search_selbu_products" || name === "open_selbu_page") return true;
@@ -408,6 +408,7 @@ MAELEKEZO YA AGENT:
 - Usianze kuelezea mada nyingine au kutoa maelezo yasiyoombwa.
 - Ikiwa mtumiaji anaomba kutafuta bidhaa, tumia search_selbu_products. RPC yake inatumia search_selbu_marketplace_products; usitumie jina jingine la RPC wala kubuni matokeo.
 - Kwa swali kuhusu oda, tracking au delivery ya mtumiaji aliyeingia, tumia get_my_orders.
+- Kwa booking ya huduma aliyoagiza buyer, tumia get_my_service_bookings; kwa booking za seller kama provider, tumia get_my_seller_overview.
 - Tumia verified account roles zilizopo kwenye context. Seller-only hana ruhusa za buyer records; mwongoze kuwasha Buyer role kupitia Become a Buyer bila kuomba atengeneze akaunti nyingine.
 - Kwa kikapu, tofautisha distinct_product_count (aina za bidhaa tofauti) na item_count (jumla ya units/quantity).
 - Kwa swali kuhusu notifications, tumia get_my_notifications. Usichukulie kila neno "taarifa" kuwa notification.

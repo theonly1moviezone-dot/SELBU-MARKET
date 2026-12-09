@@ -25,6 +25,22 @@ export async function GET(request: Request) {
       console.error("SELBU BUYER ROLE ACTIVATION ERROR:", roleError.message);
       return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
     }
+  } else if (!requestedMode) {
+    // A brand-new Google sign-in (not an explicit Seller registration) defaults
+    // to Buyer. Existing Seller-only accounts already have a Seller role and
+    // therefore do not receive buyer permissions from this login callback.
+    const { data: accountAccess, error: accessError } = await supabase.rpc("account_my_access_v1");
+    if (accessError || !accountAccess) {
+      return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
+    }
+    const access = accountAccess as { roles?: unknown };
+    if (!Array.isArray(access.roles) || access.roles.length === 0) {
+      const { error: roleError } = await supabase.rpc("account_enable_buyer_v1");
+      if (roleError) {
+        console.error("SELBU DEFAULT BUYER ACTIVATION ERROR:", roleError.message);
+        return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
+      }
+    }
   }
 
   // Seller access is still granted only by the database seller-approval trigger.

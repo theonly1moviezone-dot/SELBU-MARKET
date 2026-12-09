@@ -148,3 +148,10 @@ test("new Google Seller-only registration does not receive Buyer role through lo
   assert.match(callback, /account_my_access_v1/);
   assert.match(callback, /account_enable_buyer_v1/);
 });
+
+test("seller application approval cannot be self-granted", async () => {
+  const sql = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
+  assert.match(sql, /Only an authorized platform administrator can approve a seller/);
+  assert.match(sql, /Only an authorized platform administrator can change seller application status/);
+  assert.match(sql, /platform_super_admins a WHERE a.user_id = auth.uid\(\)/);
+});

@@ -500,7 +500,7 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       completion = await groq.chat.completions.create({
         model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
         messages,
-        tools: SELBU_AGENT_TOOLS,
+        tools: availableTools,
         tool_choice: "auto",
         max_completion_tokens: 1400,
         temperature: 0.2,

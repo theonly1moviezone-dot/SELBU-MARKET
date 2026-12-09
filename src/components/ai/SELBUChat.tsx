@@ -87,6 +87,7 @@ export default function SELBUChat() {
         },
         body: JSON.stringify({
           message,
+          history: messages.filter((entry) => entry.id !== "welcome").slice(-8).map(({ role, content }) => ({ role, content })),
           cartItems: cartItems.map((item) => ({
             product_id: item.id,
             quantity: item.quantity,

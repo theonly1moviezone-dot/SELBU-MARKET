@@ -118,3 +118,8 @@ test("SELBU AI retrieves only the current buyer's own wallet and wallet transact
   assert.match(tools, /\.eq\("user_id", userId!\)/);
   assert.match(tools, /wallet_transactions:/);
 });
+
+test("seller commission AI explains that totals cover recorded payout-eligibility rows only", () => {
+  assert.match(tools, /Commission totals include only rows recorded in seller_payout_eligibility/);
+  assert.match(tools, /not proof that a payout was transferred/);
+});

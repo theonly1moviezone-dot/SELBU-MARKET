@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import AccountModeButton from "@/components/account/AccountModeButton";
 import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import {
   LayoutDashboard,
@@ -309,10 +310,10 @@ export default function SellerDashboard() {
               <span className="text-xs font-medium">Go to Marketplace</span>
             </Link>
             {buyerRoleActive ? (
-              <Link href="/account" className="mb-2 flex items-center gap-3 rounded-xl p-2 text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
+              <AccountModeButton mode="buyer" href="/account" className="mb-2 flex w-full items-center gap-3 rounded-xl p-2 text-left text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
                 <ShoppingBag size={17} />
                 <span className="text-xs font-medium">Buyer Dashboard</span>
-              </Link>
+              </AccountModeButton>
             ) : (
               <Link href="/become-buyer" className="mb-2 flex items-center gap-3 rounded-xl p-2 text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
                 <ShoppingBag size={17} />
@@ -393,9 +394,9 @@ export default function SellerDashboard() {
                 Go to Marketplace
               </Link>
               {buyerRoleActive ? (
-                <Link href="/account" className="rounded-xl bg-[#fff3dc] px-3 py-2 text-xs font-bold text-[#8b5b09] hover:bg-[#ffe8bb]">
+                <AccountModeButton mode="buyer" href="/account" className="rounded-xl bg-[#fff3dc] px-3 py-2 text-xs font-bold text-[#8b5b09] hover:bg-[#ffe8bb]">
                   Buyer Dashboard
-                </Link>
+                </AccountModeButton>
               ) : (
                 <Link href="/become-buyer" className="rounded-xl bg-[#e79508] px-3 py-2 text-xs font-bold text-white hover:bg-[#cf8100]">
                   Become a Buyer

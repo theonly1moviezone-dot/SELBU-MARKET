@@ -144,3 +144,13 @@ test("SELBU AI only exposes private tools permitted by the verified account role
   assert.match(route, /accessContext\.sellerRoleActive && accessContext\.sellerStatus === "approved"/);
   assert.match(route, /tools: availableTools/);
 });
+
+
+test("marketplace administrators are treated as privileged public-only AI sessions", () => {
+  const access = fs.readFileSync("src/lib/access-control.ts", "utf8");
+  const migration = fs.readFileSync("supabase/migrations/20261209150000_unified_account_access_context.sql", "utf8");
+  assert.match(migration, /'is_marketplace_admin', EXISTS/);
+  assert.match(migration, /FROM public\.marketplace_admins ma[\s\S]*?ma\.user_id = auth\.uid\(\)/);
+  assert.match(access, /isMarketplaceAdmin: accountData\.is_marketplace_admin === true/);
+  assert.match(route, /accessContext\?\.isMarketplaceAdmin/);
+});

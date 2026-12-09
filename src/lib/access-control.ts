@@ -111,11 +111,12 @@ export async function requireApprovedSeller() {
 }
 
 export async function requireCustomerCareStaff() {
-  const context = await requireSignedInUser();
-
+  const supabase = await createSupabaseServerClient();
+  const context = await getAccessContext(supabase);
+  if (!context) redirect("/customer-care/login");
+  if (context.accountStatus === "suspended") redirect("/account-suspended");
   if (!context.staffRole) redirect("/customer-care/login");
 
-  const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims?.aal !== "aal2") {
     redirect("/customer-care/mfa-setup");

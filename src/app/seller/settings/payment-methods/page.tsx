@@ -323,7 +323,20 @@ export default function SellerPaymentMethodsPage() {
           {locked ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[#f3eee5] px-3 py-1.5 text-[11px] font-extrabold text-[#75664e]"><LockKeyhole size={13} /> PREMIUM</span>
           ) : saved ? (
-            <span className={"rounded-full px-3 py-1.5 text-[11px] font-extrabold " + (saved.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600")}>{saved.is_active ? "ACTIVE" : "OFF"}</span>
+            <div className="flex items-center gap-2">
+              <span className={"rounded-full px-3 py-1.5 text-[10px] font-extrabold " + (saved.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600")}>{saved.is_active ? "ACTIVE" : "OFF"}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-label={"Washa au zima " + title}
+                aria-checked={saved.is_active}
+                disabled={busyId === saved.id || locked}
+                onClick={() => void changeState(saved, !saved.is_active, false)}
+                className={"relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-50 " + (saved.is_active ? "bg-emerald-600" : "bg-[#b7b0a6]")}
+              >
+                <span className={"inline-block h-5 w-5 rounded-full bg-white shadow transition-transform " + (saved.is_active ? "translate-x-6" : "translate-x-1")} />
+              </button>
+            </div>
           ) : (
             <span className="rounded-full bg-[#f7f4ee] px-3 py-1.5 text-[11px] font-bold text-[#81796e]">NOT CONFIGURED</span>
           )}
@@ -377,9 +390,6 @@ export default function SellerPaymentMethodsPage() {
               {saved.is_primary ? <span className="rounded-full bg-[#fff0cf] px-2.5 py-1 text-[10px] font-extrabold text-[#8a5a00]">PRIMARY</span> : null}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={locked || busyId === saved.id} onClick={() => void changeState(saved, !saved.is_active, false)} className="rounded-lg border border-[#ded5c8] px-3 py-2 text-xs font-bold disabled:opacity-50">
-                {busyId === saved.id ? "..." : saved.is_active ? "Zima njia" : "Washa njia"}
-              </button>
               <button type="button" disabled={locked || busyId === saved.id || !saved.is_active} onClick={() => void changeState(saved, true, true)} className="rounded-lg border border-[#ded5c8] px-3 py-2 text-xs font-bold disabled:opacity-50">
                 Weka Primary
               </button>

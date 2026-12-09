@@ -554,10 +554,12 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
               })),
             });
 
-            // All enabled tools are read-only. Execute independent lookups in parallel.
-            const toolResults = await Promise.all(generated.toolCalls.map(async (call) => {
+            // Execute one tool at a time. The configured gpt-oss-120b model
+            // supports tool use but does not advertise parallel tool calling.
+            for (const call of generated.toolCalls) {
+              let result: Awaited<ReturnType<typeof executeSelbuAgentTool>>;
               try {
-                const result = await executeSelbuAgentTool(
+                result = await executeSelbuAgentTool(
                   call.function.name,
                   call.function.arguments,
                   supabase,
@@ -565,15 +567,10 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
                   canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.sellerRoleActive === true && accessContext?.sellerStatus === "approved",
                   canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.buyerRoleActive === true,
                 );
-                return { call, result };
               } catch (toolError) {
                 console.error("SELBU AI TOOL EXECUTION ERROR:", call.function.name, toolError);
-                return { call, result: { ok: false, error: "Tool execution failed safely." } };
+                result = { ok: false, error: "Tool execution failed safely." };
               }
-            }));
-
-            for (const item of toolResults) {
-              const { call, result } = item;
               if (call.function.name === "open_selbu_page" && result.ok && result.data && typeof result.data === "object") {
                 const value = result.data as { route?: unknown; page?: unknown };
                 if (typeof value.route === "string" && value.route.startsWith("/") &&

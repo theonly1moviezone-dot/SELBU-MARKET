@@ -619,9 +619,11 @@ export default function AccountClient() {
               </p>
 
               <h2 className="mt-1 text-xl font-black text-[#292622]">
-                {application?.status === "approved"
+                {application?.status === "approved" && sellerRoleActive
                   ? "Dhibiti Biashara Yako"
-                  : "Unataka Kuuza SELBU MARKET?"}
+                  : application?.status === "approved"
+                    ? "Washa tena Seller Account"
+                    : "Unataka Kuuza SELBU MARKET?"}
               </h2>
 
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625f58]">

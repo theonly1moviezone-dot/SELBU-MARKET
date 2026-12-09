@@ -20,16 +20,21 @@ export default function AccountModeButton({ mode, href, className, children }: P
     if (busy) return;
     setBusy(true);
     setError("");
-    const { error: modeError } = await supabase.rpc("account_set_active_mode_v1", {
-      p_mode: mode,
-    });
-    if (modeError) {
-      setError("Imeshindikana kubadilisha dashboard. Ruhusa za akaunti hazijabadilishwa.");
+    try {
+      const { error: modeError } = await supabase.rpc("account_set_active_mode_v1", {
+        p_mode: mode,
+      });
+      if (modeError) {
+        setError("Imeshindikana kubadilisha dashboard. Ruhusa za akaunti hazijabadilishwa.");
+        setBusy(false);
+        return;
+      }
+      router.push(href);
+      router.refresh();
+    } catch {
+      setError("Muunganisho umekatika. Hakikisha intaneti ipo kisha ujaribu tena.");
       setBusy(false);
-      return;
     }
-    router.push(href);
-    router.refresh();
   }
 
   return (

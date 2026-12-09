@@ -6,11 +6,12 @@ const route = fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8");
 const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
 const knowledgeBuilder = fs.readFileSync("scripts/build-ai-knowledge.mjs", "utf8");
 
-test("SELBU AI sends only bounded recent user/assistant history", () => {
-  assert.match(chat, /history:\s*messages[\s\S]*?\.slice\(-8\)/);
-  assert.match(route, /function safeHistory\(value: unknown\)/);
-  assert.match(route, /value\.slice\(-8\)/);
-  assert.ok(route.includes('item.role !== "user"'));
+test("SELBU AI sends only the current question and isolates each request", () => {
+  assert.match(chat, /JSON\.stringify\(\{ message \}\)/);
+  assert.doesNotMatch(chat, /history:\s*messages/);
+  assert.match(route, /Each request is an independent turn/);
+  assert.match(route, /\{ role: "user" as const, content: message\.trim\(\) \}/);
+  assert.doesNotMatch(route, /safeHistory|conversationHistory/);
 });
 
 test("buyer private account queries are scoped to the authenticated user", () => {
@@ -63,10 +64,10 @@ test("canonical product categories are directly available to SELBU AI", () => {
   assert.ok(route.includes("src/lib/product-categories.ts"));
   assert.equal((categories.match(/\{ value:/g) ?? []).length, 11);
 });
-test("client history cannot forge assistant-role turns", () => {
-  assert.ok(route.includes('item.role !== "user"'));
-  assert.ok(chat.includes('item.role === "user"'));
-  assert.ok(route.includes("Client-provided assistant turns can be forged"));
+test("prior visible chat messages are not submitted as trusted model context", () => {
+  assert.doesNotMatch(chat, /history:\s*messages/);
+  assert.doesNotMatch(route, /Client-provided assistant turns can be forged/);
+  assert.match(route, /Previous questions remain visible in the chat UI/);
 });
 test("category questions are answered deterministically from canonical configuration", () => {
   assert.ok(route.includes("isProductCategoryQuestion(message)"));

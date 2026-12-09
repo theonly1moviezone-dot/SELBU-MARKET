@@ -150,6 +150,29 @@ function isNotificationQuestion(message: string) {
   );
 }
 
+
+function isSellerProductsQuestion(message: string) {
+  return /\b(bidhaa zangu|my products|products i listed|stock yangu|bidhaa nilizoweka)\b/i.test(message);
+}
+function isPaymentQuestion(message: string) {
+  return /\b(malipo|payment|payments|paid|risiti|receipt|muamala|transaction)\b/i.test(message);
+}
+function isRefundQuestion(message: string) {
+  return /\b(refund|marejesho|rejesho|kurudishiwa|rudishiwa|fedha zirudi)\b/i.test(message);
+}
+function isWalletQuestion(message: string) {
+  return /\b(wallet|salio|balance|payout|withdraw|utoaji wa fedha)\b/i.test(message);
+}
+function isSellerEarningsQuestion(message: string) {
+  return /\b(mauzo yangu|mapato yangu|sales|earnings|commission|kamisheni|makato)\b/i.test(message);
+}
+function isPremiumQuestion(message: string) {
+  return /\b(premium|membership|uanachama wa premium)\b/i.test(message);
+}
+function isSupportQuestion(message: string) {
+  return /\b(customer care|support|msaada wangu|tiketi|ticket|malalamiko yangu|ombi langu la msaada)\b/i.test(message);
+}
+
 function isSellerApplicationQuestion(message: string) {
   return /\b(muuzaji|seller|biashara yangu|maombi ya kuuza|seller application|account type|aina ya akaunti)\b/i.test(
     message
@@ -567,6 +590,115 @@ export async function POST(request: Request) {
               2
             )}`
           );
+        }
+      }
+
+      // 7. SELLER'S OWN LISTINGS: private to the verified seller.
+      if (accessContext?.sellerStatus === "approved" && isSellerProductsQuestion(message)) {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id, name, price, category, stock, status, moderation_status, created_at")
+          .eq("seller_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (error) {
+          console.error("SELBU AI SELLER PRODUCTS ERROR:", error.message);
+          contextSections.push("SELLER PRODUCTS: Bidhaa zako hazikuweza kupatikana kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED SELLER OWN PRODUCTS:\n" + JSON.stringify(data ?? [], null, 2));
+        }
+      }
+
+      // 8. BUYER PAYMENT AND REFUND HISTORY: ownership is enforced by user_id.
+      if (isPaymentQuestion(message) && !isSellerEarningsQuestion(message)) {
+        const { data, error } = await supabase
+          .from("marketplace_payment_transactions")
+          .select("order_id, provider_name, payment_method, amount, currency, payment_status, verified_at, created_at")
+          .eq("buyer_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) {
+          console.error("SELBU AI BUYER PAYMENTS ERROR:", error.message);
+          contextSections.push("BUYER PAYMENTS: Taarifa za malipo hazikuweza kupatikana kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED BUYER PAYMENT HISTORY:\n" + JSON.stringify(data ?? [], null, 2));
+        }
+      }
+
+      if (isRefundQuestion(message)) {
+        const { data, error } = await supabase
+          .from("order_item_refund_requests")
+          .select("request_reference, order_id, reason_code, request_status, item_refund_amount, processed_at, created_at, updated_at")
+          .eq("buyer_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) {
+          console.error("SELBU AI BUYER REFUNDS ERROR:", error.message);
+          contextSections.push("BUYER REFUNDS: Taarifa za refund hazikuweza kupatikana kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED BUYER REFUND REQUESTS:\n" + JSON.stringify(data ?? [], null, 2));
+        }
+      }
+
+      // 9. WALLET: only the authenticated account's own wallet.
+      if (isWalletQuestion(message)) {
+        const { data, error } = await supabase
+          .from("selbu_wallet_accounts")
+          .select("currency, balance, updated_at")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (error) {
+          console.error("SELBU AI WALLET ERROR:", error.message);
+          contextSections.push("WALLET: Salio halikuweza kuthibitishwa kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED USER WALLET:\n" + JSON.stringify(data ?? null, null, 2));
+        }
+      }
+
+      // 10. SELLER EARNINGS AND PAYOUT ELIGIBILITY: approved seller only.
+      if (accessContext?.sellerStatus === "approved" && isSellerEarningsQuestion(message)) {
+        const { data, error } = await supabase
+          .from("seller_payout_eligibility")
+          .select("order_id, order_item_id, gross_amount, commission_amount, net_amount, eligibility_status, hold_reason, evaluated_at, created_at")
+          .eq("seller_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (error) {
+          console.error("SELBU AI SELLER EARNINGS ERROR:", error.message);
+          contextSections.push("SELLER EARNINGS: Taarifa za mapato hazikuweza kupatikana kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED SELLER PAYOUT AND EARNINGS RECORDS:\n" + JSON.stringify(data ?? [], null, 2));
+        }
+      }
+
+      // 11. PREMIUM SUBSCRIPTION: own seller subscription only.
+      if (accessContext?.sellerStatus === "approved" && isPremiumQuestion(message)) {
+        const { data, error } = await supabase
+          .from("premium_subscriptions")
+          .select("status, amount, currency, billing_period_days, starts_at, expires_at, updated_at")
+          .eq("seller_id", userId)
+          .maybeSingle();
+        if (error) {
+          console.error("SELBU AI PREMIUM SUBSCRIPTION ERROR:", error.message);
+          contextSections.push("PREMIUM SUBSCRIPTION: Hali ya membership haikuweza kupatikana.");
+        } else {
+          contextSections.push("VERIFIED SELLER PREMIUM SUBSCRIPTION:\n" + JSON.stringify(data ?? null, null, 2));
+        }
+      }
+
+      // 12. CUSTOMER CARE REQUESTS: return only the user's own request summaries.
+      if (isSupportQuestion(message)) {
+        const { data, error } = await supabase
+          .from("customer_support_requests")
+          .select("reference_number, category, subject, status, priority, created_at, updated_at, resolved_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) {
+          console.error("SELBU AI SUPPORT REQUESTS ERROR:", error.message);
+          contextSections.push("CUSTOMER CARE: Maombi yako ya msaada hayakuweza kupatikana kwa sasa.");
+        } else {
+          contextSections.push("VERIFIED USER CUSTOMER CARE REQUESTS:\n" + JSON.stringify(data ?? [], null, 2));
         }
       }
     } else {

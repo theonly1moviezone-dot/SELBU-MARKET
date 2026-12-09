@@ -157,6 +157,7 @@ test("marketplace administrators are treated as privileged public-only AI sessio
 
 
 test("account cart online writes and offline replay share a per-product queue and preserve newly queued work", () => {
+  const cartProvider = fs.readFileSync("src/components/cart/CartProvider.tsx", "utf8");
   assert.match(cartProvider, /async function writeAccountCartOperation/);
   assert.match(cartProvider, /accountCartWriteQueues\.get\(queueKey\)/);
   assert.match(cartProvider, /const pendingBackup = readAccountCartBackup\(user\.id\)/);

@@ -8,6 +8,7 @@ export type AccessContext = {
   user: User;
   accountStatus: "active" | "suspended";
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
+  isPlatformSuperAdmin: boolean;
   sellerStatus: string | null;
   buyerRoleActive: boolean;
   sellerRoleActive: boolean;
@@ -21,7 +22,7 @@ export async function getAccessContext(): Promise<AccessContext | null> {
 
   if (authError || !authData.user) return null;
 
-  const [statusResult, staffResult, accountResult] = await Promise.all([
+  const [statusResult, staffResult, accountResult, adminResult] = await Promise.all([
     supabase.rpc("platform_my_account_status_v1"),
     supabase
       .from("support_staff_memberships")
@@ -29,11 +30,12 @@ export async function getAccessContext(): Promise<AccessContext | null> {
       .eq("user_id", authData.user.id)
       .maybeSingle(),
     supabase.rpc("account_my_access_v1"),
+    supabase.rpc("platform_is_current_user_super_admin_v1"),
   ]);
 
   // Fail closed when the security migration has not been applied or a role
   // source cannot be read. Never fall back to user-editable metadata.
-  if (statusResult.error || staffResult.error || accountResult.error || !accountResult.data) {
+  if (statusResult.error || staffResult.error || accountResult.error || adminResult.error || !accountResult.data) {
     throw new Error("ACCESS_CONTROL_NOT_READY");
   }
 
@@ -76,6 +78,7 @@ export async function getAccessContext(): Promise<AccessContext | null> {
     user: authData.user,
     accountStatus: rawStatus,
     staffRole,
+    isPlatformSuperAdmin: adminResult.data === true,
     sellerStatus: typeof accountData.seller_status === "string" ? accountData.seller_status : null,
     buyerRoleActive,
     sellerRoleActive,
@@ -129,14 +132,7 @@ export async function requireCustomerCareStaff() {
 
 export async function requirePlatformSuperAdmin() {
   const context = await requireSignedInUser();
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc(
-    "platform_is_current_user_super_admin_v1"
-  );
-
-  if (error) throw new Error("ADMIN_ACCESS_CHECK_FAILED");
-  if (data !== true) redirect("/account");
-
+  if (!context.isPlatformSuperAdmin) redirect("/account");
   return context;
 }
 
@@ -145,6 +141,8 @@ export async function getPostLoginDestination() {
 
   if (!context) return "/login";
   if (context.accountStatus === "suspended") return "/account-suspended";
+
+  if (context.isPlatformSuperAdmin) return "/admin";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();

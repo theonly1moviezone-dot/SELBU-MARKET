@@ -50,6 +50,7 @@ const menuItems = [
   { name: "Delivery Tracking", icon: Truck, href: "/seller/delivery" },
   { name: "Business Analytics", icon: Activity, href: "/seller/analytics" },
   { name: "Premium Membership", icon: Crown, href: "/seller/premium" },
+  { name: "Payment Methods", icon: CreditCard, href: "/seller/settings/payment-methods" },
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
 ];
 

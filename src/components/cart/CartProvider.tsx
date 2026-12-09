@@ -45,6 +45,7 @@ const CART_EVENT = "selbu-cart-updated";
 
 type AccountCartOperation = { id: string; productId: number; quantity: number };
 type AccountCartBackup = { items: CartItem[]; pending: AccountCartOperation[] };
+const accountCartWriteQueues = new Map<string, Promise<void>>();
 const accountStorageKey = (userId: string) => `selbu-market-cart:${userId}`;
 
 function readAccountCartBackup(userId: string): AccountCartBackup {
@@ -385,22 +386,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => { active = false; };
   }, [productIdsKey, user?.id, cartOwnerId]);
 
-  const persistAccountItem = useCallback(async (productId: number, quantity: number) => {
+  const persistAccountItem = useCallback(async (productId: number, quantity: number, snapshot: CartItem[]) => {
     if (!user) return;
+    const operation: AccountCartOperation = {
+      id: crypto.randomUUID(),
+      productId,
+      quantity: Math.min(99, Math.max(0, quantity)),
+    };
+    const existingBackup = readAccountCartBackup(user.id);
+    writeAccountCartBackup(user.id, {
+      items: snapshot,
+      pending: [...existingBackup.pending, operation],
+    });
     setSyncStatus("syncing");
-    if (quantity < 1) {
-      const { error } = await supabase.from("user_cart_items")
-        .delete().eq("user_id", user.id).eq("product_id", productId);
-      if (error) { console.error("SELBU CART DELETE ERROR:", error.message); setSyncStatus("error"); }
-      else setSyncStatus("synced");
-      return;
-    }
-    const { error } = await supabase.from("user_cart_items").upsert(
-      { user_id: user.id, product_id: productId, quantity: Math.min(99, quantity) },
-      { onConflict: "user_id,product_id" }
-    );
-    if (error) { console.error("SELBU CART SAVE ERROR:", error.message); setSyncStatus("error"); }
-    else setSyncStatus("synced");
+
+    // Serialize writes for the same account/product so rapid quantity changes
+    // cannot arrive at Supabase out of order.
+    const queueKey = `${user.id}:${productId}`;
+    const previous = accountCartWriteQueues.get(queueKey) ?? Promise.resolve();
+    const task = previous.catch(() => undefined).then(async () => {
+      const result = operation.quantity <= 0
+        ? await supabase.from("user_cart_items").delete()
+            .eq("user_id", user.id).eq("product_id", productId)
+        : await supabase.from("user_cart_items").upsert(
+            { user_id: user.id, product_id: productId, quantity: operation.quantity },
+            { onConflict: "user_id,product_id" }
+          );
+
+      if (result.error) {
+        console.error("SELBU CART SYNC ERROR:", result.error.message);
+        setSyncStatus("error");
+        return;
+      }
+
+      const latestBackup = readAccountCartBackup(user.id);
+      const pending = latestBackup.pending.filter((item) => item.id !== operation.id);
+      writeAccountCartBackup(user.id, { items: latestBackup.items, pending });
+      setSyncStatus(pending.length > 0 ? "syncing" : "synced");
+    });
+    accountCartWriteQueues.set(queueKey, task);
+    await task;
+    if (accountCartWriteQueues.get(queueKey) === task) accountCartWriteQueues.delete(queueKey);
   }, [user]);
 
   const addItem = useCallback((product: CartProduct) => {
@@ -409,13 +435,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (product.stock != null && nextQuantity > product.stock) return;
     if (user) {
       if (cartOwnerId !== user.id) return;
-      setAccountItems((current) => {
-        const found = current.some((item) => item.id === product.id);
-        return found
-          ? current.map((item) => item.id === product.id ? { ...item, ...product, quantity: nextQuantity } : item)
-          : [...current, { ...product, quantity: nextQuantity }];
-      });
-      void persistAccountItem(product.id, nextQuantity);
+      const nextItems = existing
+        ? items.map((item) => item.id === product.id ? { ...item, ...product, quantity: nextQuantity } : item)
+        : [...items, { ...product, quantity: 1 }];
+      setAccountItems(nextItems);
+      void persistAccountItem(product.id, nextQuantity, nextItems);
       return;
     }
     saveGuestCart(existing
@@ -425,8 +449,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeItem = useCallback((productId: number) => {
     if (user) {
-      setAccountItems((current) => current.filter((item) => item.id !== productId));
-      void persistAccountItem(productId, 0);
+      const nextItems = items.filter((item) => item.id !== productId);
+      setAccountItems(nextItems);
+      void persistAccountItem(productId, 0, nextItems);
     } else saveGuestCart(items.filter((item) => item.id !== productId));
   }, [items, user, persistAccountItem]);
 
@@ -439,8 +464,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!target) return;
     const safeQuantity = Math.min(99, target.stock != null ? Math.min(quantity, target.stock) : quantity);
     if (user) {
-      setAccountItems((current) => current.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item));
-      void persistAccountItem(productId, safeQuantity);
+      const nextItems = items.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item);
+      setAccountItems(nextItems);
+      void persistAccountItem(productId, safeQuantity, nextItems);
     } else {
       saveGuestCart(items.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item));
     }
@@ -448,15 +474,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => {
     if (user) {
+      const currentItems = items;
       setAccountItems([]);
+      if (currentItems.length === 0) {
+        writeAccountCartBackup(user.id, { items: [], pending: readAccountCartBackup(user.id).pending });
+        return;
+      }
       setSyncStatus("syncing");
-      void supabase.from("user_cart_items").delete().eq("user_id", user.id)
-        .then(({ error }) => {
-          if (error) { console.error("SELBU CART CLEAR ERROR:", error.message); setSyncStatus("error"); }
-          else setSyncStatus("synced");
-        });
+      void Promise.all(currentItems.map((item) => persistAccountItem(item.id, 0, [])));
     } else saveGuestCart([]);
-  }, [user]);
+  }, [items, user, persistAccountItem]);
 
   const value = useMemo<CartContextType>(() => ({
     items,

@@ -395,6 +395,12 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'Activate buyer functionality before booking a service.' USING ERRCODE = '42501';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_account_roles r
+    WHERE r.user_id = NEW.provider_id AND r.role = 'seller' AND r.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'The service provider is not an active approved seller.' USING ERRCODE = '42501';
+  END IF;
   RETURN NEW;
 END;
 $function$;
@@ -406,6 +412,30 @@ FOR EACH ROW EXECUTE FUNCTION public.selbu_require_buyer_role_for_service_bookin
 
 -- Seller-owned writes require an active seller role even when an old approved
 -- seller_applications row remains for historical continuity.
+-- Every new order line must belong to a seller whose role is still active.
+-- This protects checkout even if a stale listing is accidentally reactivated.
+CREATE OR REPLACE FUNCTION public.selbu_require_active_seller_for_order_item_v1()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_account_roles r
+    WHERE r.user_id = NEW.seller_id AND r.role = 'seller' AND r.is_active = true
+  ) THEN
+    RAISE EXCEPTION 'The seller is no longer active on SELBU MARKET.' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS selbu_require_active_seller_for_order_item ON public.order_items;
+CREATE TRIGGER selbu_require_active_seller_for_order_item
+BEFORE INSERT ON public.order_items
+FOR EACH ROW EXECUTE FUNCTION public.selbu_require_active_seller_for_order_item_v1();
+
 CREATE OR REPLACE FUNCTION public.selbu_require_active_seller_role_for_product_write_v1()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -472,6 +502,7 @@ REVOKE ALL ON FUNCTION public.selbu_assign_initial_buyer_role_v1() FROM PUBLIC, 
 REVOKE ALL ON FUNCTION public.selbu_sync_approved_seller_role_v1() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.selbu_require_buyer_role_for_order_v1() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.selbu_require_buyer_role_for_service_booking_v1() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.selbu_require_active_seller_for_order_item_v1() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.selbu_require_active_seller_role_for_product_write_v1() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.selbu_require_active_seller_role_for_service_write_v1() FROM PUBLIC, anon, authenticated;
 

@@ -134,6 +134,8 @@ BEGIN
      AND auth.uid() IS NOT NULL
      AND NOT EXISTS (
        SELECT 1 FROM public.platform_super_admins a WHERE a.user_id = auth.uid()
+       UNION ALL
+       SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = auth.uid()
      ) THEN
     RAISE EXCEPTION 'Only an authorized platform administrator can approve a seller.' USING ERRCODE = '42501';
   END IF;
@@ -142,6 +144,8 @@ BEGIN
      AND COALESCE(pg_catalog.current_setting('selbu.seller_reactivation',true),'false') <> 'true'
      AND NOT EXISTS (
        SELECT 1 FROM public.platform_super_admins a WHERE a.user_id = auth.uid()
+       UNION ALL
+       SELECT 1 FROM public.marketplace_admins ma WHERE ma.user_id = auth.uid()
      ) THEN
     RAISE EXCEPTION 'Only an authorized platform administrator can change seller application status.' USING ERRCODE = '42501';
   END IF;

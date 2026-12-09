@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
@@ -91,9 +92,12 @@ function BrandMark({ domain, name, color }: { domain: string; name: string; colo
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#eee7dc] bg-white">
       {!failed ? (
-        <img
+        <Image
           src={"https://www.google.com/s2/favicons?domain=" + domain + "&sz=128"}
           alt={name + " logo"}
+          width={28}
+          height={28}
+          unoptimized
           className="h-7 w-7 object-contain"
           onError={() => setFailed(true)}
         />

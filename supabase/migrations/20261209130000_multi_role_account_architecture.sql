@@ -233,7 +233,8 @@ BEGIN
   VALUES(v_user,'buyer',true,'self_activation',NULL)
   ON CONFLICT (user_id,role) DO UPDATE
     SET is_active = true, deactivated_at = NULL,
-        grant_source = 'self_activation', updated_at = pg_catalog.now();
+        grant_source = 'self_activation', updated_at = pg_catalog.now()
+    WHERE public.user_account_roles.is_active = false;
 
   INSERT INTO public.user_account_preferences(user_id,active_mode)
   VALUES(v_user,'buyer')
@@ -380,7 +381,8 @@ BEGIN
   VALUES(v_user,'buyer',true,'seller_deactivation')
   ON CONFLICT (user_id,role) DO UPDATE
     SET is_active = true, deactivated_at = NULL,
-        grant_source = 'seller_deactivation', updated_at = pg_catalog.now();
+        grant_source = 'seller_deactivation', updated_at = pg_catalog.now()
+    WHERE public.user_account_roles.is_active = false;
 
   INSERT INTO public.user_account_preferences(user_id,active_mode)
   VALUES(v_user,'buyer')

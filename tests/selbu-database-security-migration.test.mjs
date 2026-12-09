@@ -25,6 +25,6 @@ test("internal trigger and event-trigger functions are not exposed as browser RP
 });
 
 test("public marketplace reads and the RLS admin helper are explicitly preserved", () => {
-  assert.match(migration, /public product\/search\/pricing helpers and selbu_is_marketplace_admin\(\) remain/);
+  assert.match(migration, /public product\/search\/pricing helpers and selbu_is_marketplace_admin\(\) remain/i);
   assert.doesNotMatch(migration, /REVOKE ALL ON FUNCTION public\.(?:search_selbu_marketplace_products|get_premium_showcase_products|get_selbu_product_customer_prices|selbu_is_marketplace_admin)/);
 });

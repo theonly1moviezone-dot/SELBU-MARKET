@@ -1,7 +1,7 @@
 -- SELBU MARKET: authoritative buyer/seller roles and account-mode preferences.
 -- Staff and platform administrators remain governed by the separate IAM tables.
--- Existing accounts are backfilled as buyers to preserve the pre-migration checkout
--- capability; newly registered seller-only accounts do not receive buyer access.
+-- Existing Buyer and dual-role accounts retain checkout capability. Seller-only
+-- accounts are excluded from Buyer backfill, including during the migration window.
 
 BEGIN;
 
@@ -71,6 +71,7 @@ GRANT SELECT ON public.user_account_role_events TO authenticated;
 INSERT INTO public.user_account_roles(user_id, role, is_active, grant_source)
 SELECT u.id, 'buyer', true, 'migration'
 FROM auth.users u
+WHERE lower(coalesce(u.raw_user_meta_data->>'account_type','')) <> 'seller'
 ON CONFLICT (user_id, role) DO NOTHING;
 
 -- Existing approved sellers keep seller access. New seller access is granted only
@@ -85,10 +86,11 @@ SET is_active = true, deactivated_at = NULL, updated_at = pg_catalog.now();
 INSERT INTO public.user_account_preferences(user_id, active_mode)
 SELECT u.id,
   CASE
-    WHEN EXISTS (
-      SELECT 1 FROM public.user_account_roles r
-      WHERE r.user_id = u.id AND r.role = 'seller' AND r.is_active = true
-    ) AND u.raw_user_meta_data->>'account_type' = 'seller' THEN 'seller'
+    WHEN lower(coalesce(u.raw_user_meta_data->>'account_type','')) = 'seller'
+      THEN CASE WHEN EXISTS (
+        SELECT 1 FROM public.user_account_roles r
+        WHERE r.user_id = u.id AND r.role = 'seller' AND r.is_active = true
+      ) THEN 'seller' ELSE NULL END
     ELSE 'buyer'
   END
 FROM auth.users u

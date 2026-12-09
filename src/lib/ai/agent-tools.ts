@@ -122,7 +122,7 @@ export async function executeSelbuAgentTool(
     return { ok: false, error: "Sign in is required to view personal account information." };
   }
 
-  const buyerOnlyTools = ["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"];
+  const buyerOnlyTools = ["get_my_cart", "get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"];
   if (buyerOnlyTools.includes(name) && !buyerEnabled) {
     return { ok: false, error: "Activate Buyer functionality to access buyer account records." };
   }

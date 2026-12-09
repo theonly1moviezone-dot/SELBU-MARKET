@@ -176,19 +176,24 @@ export default function SellPage() {
     setErrorMessage("");
     setSuccessMessage("");
     setReapplying(true);
-    const { error } = await supabase.rpc("account_request_seller_reactivation_v1", {
-      p_business_name: sellerName.trim(),
-      p_phone: phone.trim() || null,
-      p_business_description: description.trim() || null,
-    });
-    if (error) {
-      setErrorMessage(error.message || "Ombi la kujiunga tena halikutumwa.");
+    try {
+      const { error } = await supabase.rpc("account_request_seller_reactivation_v1", {
+        p_business_name: sellerName.trim(),
+        p_phone: phone.trim() || null,
+        p_business_description: description.trim() || null,
+      });
+      if (error) {
+        setErrorMessage(error.message || "Ombi la kujiunga tena halikutumwa.");
+        setReapplying(false);
+        return;
+      }
+      if (application) setApplication({ ...application, status: "pending" });
+      setSuccessMessage("Ombi lako jipya limetumwa. Seller access itawashwa tena baada ya kuidhinishwa.");
       setReapplying(false);
-      return;
+    } catch {
+      setErrorMessage("Muunganisho umekatika. Hakikisha intaneti ipo kisha ujaribu tena.");
+      setReapplying(false);
     }
-    if (application) setApplication({ ...application, status: "pending" });
-    setSuccessMessage("Ombi lako jipya limetumwa. Seller access itawashwa tena baada ya kuidhinishwa.");
-    setReapplying(false);
   }
 
   return (

@@ -85,6 +85,18 @@ export async function requireSignedInUser() {
 
 export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
+  const supabase = await createSupabaseServerClient();
+
+  // Super Admin may open the seller dashboard for platform oversight.
+  // This is only a page-entry exception: seller APIs, ownership checks,
+  // and Supabase RLS policies remain unchanged.
+  const { data: isSuperAdmin, error: adminCheckError } = await supabase.rpc(
+    "platform_is_current_user_super_admin_v1"
+  );
+
+  if (!adminCheckError && isSuperAdmin === true) {
+    return context;
+  }
 
   if (context.sellerStatus !== "approved") {
     redirect(

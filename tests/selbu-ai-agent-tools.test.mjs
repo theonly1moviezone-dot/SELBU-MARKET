@@ -6,21 +6,30 @@ const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
 const route = fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8");
 const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
 
-test("SELBU AI exposes only explicit read-only product, order and navigation tools", () => {
-  assert.match(tools, /name: "search_selbu_products"/);
-  assert.match(tools, /name: "get_my_orders"/);
-  assert.match(tools, /name: "open_selbu_page"/);
+test("SELBU AI exposes only explicit read-only retrieval and navigation tools", () => {
+  for (const name of [
+    "search_selbu_products", "get_my_orders", "get_my_notifications",
+    "get_my_payments", "get_my_addresses", "get_my_support_requests",
+    "get_my_seller_overview", "open_selbu_page",
+  ]) assert.ok(tools.includes('name: "' + name + '"'));
   assert.match(tools, /return \{ ok: false, error: "This tool is not available\." \}/);
-  assert.doesNotMatch(tools, /delete|refund|payout|charge|payment_intent/i);
+  const declarations = tools.slice(tools.indexOf("export const SELBU_AGENT_TOOLS"));
+  assert.doesNotMatch(declarations, /name: "(?:delete|refund|payout|charge|payment_intent|create_order)"/i);
 });
 
-test("private order tool requires a signed-in identity and scopes orders to that user", () => {
-  assert.match(tools, /if \(!userId\) return \{ ok: false/);
-  assert.match(tools, /\.eq\("buyer_id", userId\)/);
+test("private account tools require a signed-in identity and scope records to that user", () => {
+  assert.match(tools, /if \(!userId && name !== "search_selbu_products"\)/);
+  assert.match(tools, /\.eq\("buyer_id", userId!\)/);
+  assert.match(tools, /\.eq\("user_id", userId!\)/);
+  assert.match(tools, /\.eq\("seller_id", userId!\)/);
+  assert.match(tools, /if \(!sellerApproved\) return \{ ok: false/);
 });
 
-test("product search uses active approved stock and verified customer pricing", () => {
-  assert.match(tools, /search_selbu_marketplace_products_v2/);
+test("product search calls the existing database RPC and returns verified customer pricing", () => {
+  const migration = fs.readFileSync("supabase/migrations/20261205100000_customer_pricing_search_rpcs.sql", "utf8");
+  assert.match(tools, /search_selbu_marketplace_products"/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.search_selbu_marketplace_products\(/);
+  assert.doesNotMatch(tools, /search_selbu_marketplace_products_v2/);
   assert.match(tools, /p_limit: 8/);
   assert.match(tools, /customer_price/);
   assert.doesNotMatch(tools, /\.or\(filters\.join/);

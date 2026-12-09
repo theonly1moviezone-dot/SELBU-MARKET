@@ -348,7 +348,7 @@ BEGIN
   UPDATE public.products
   SET is_active = false, archived_at = COALESCE(archived_at,pg_catalog.now()),
       archived_by = v_user, updated_at = pg_catalog.now()
-  WHERE seller_id = v_user AND archived_at IS NULL;
+  WHERE seller_id = v_user;
 
   UPDATE public.marketplace_services
   SET is_active = false, updated_at = pg_catalog.now()

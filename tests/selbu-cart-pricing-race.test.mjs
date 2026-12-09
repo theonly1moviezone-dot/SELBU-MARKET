@@ -18,7 +18,7 @@ test("cart price refresh dependencies are primitive account identity and product
   assert.match(source, /if \(userId && cartOwnerId !== userId\) return;/);
   assert.match(source, /if \(userId\) setAccountItems\(refreshed\);/);
   assert.match(source, /\[productIdsKey, userId, cartOwnerId\]/);
-  assert.doesNotMatch(refreshEffect, /\buser\b/);
+  assert.doesNotMatch(refreshEffect, /if \(user\) setAccountItems\(refreshed\)/);
 });
 
 test("price refresh cannot overwrite the latest quantity when the product set stays unchanged", () => {

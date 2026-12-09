@@ -103,7 +103,7 @@ AS $function$
 BEGIN
   -- Buyer access is self-service at registration. Seller access is never granted
   -- from user metadata; it is granted only after an approved seller application.
-  IF COALESCE(NEW.raw_user_meta_data->>'account_type','buyer') IN ('buyer','both') THEN
+  IF NEW.raw_user_meta_data->>'account_type' IN ('buyer','both') THEN
     INSERT INTO public.user_account_roles(user_id,role,is_active,grant_source)
     VALUES(NEW.id,'buyer',true,'signup')
     ON CONFLICT (user_id,role) DO NOTHING;

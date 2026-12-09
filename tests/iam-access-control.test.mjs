@@ -122,7 +122,7 @@ test("seller deactivation preserves records, checks outstanding obligations, and
   assert.match(sql, /service_bookings/);
   assert.match(sql, /premium_subscriptions/);
   assert.match(sql, /archived_at = COALESCE/);
-  assert.match(sql, /DELETE FROM public\.products/i);
+  assert.doesNotMatch(sql, /DELETE FROM public\.products/i);
   assert.match(reapply, /account_request_seller_reactivation_v1/);
   assert.match(settings, /account_deactivate_seller_v1/);
   assert.match(settings, /role="dialog"/);

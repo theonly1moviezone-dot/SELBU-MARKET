@@ -71,12 +71,6 @@ export default function SELBUChat() {
       content: message,
     };
 
-    setMessages((previous) => [...previous, userMessage]);
-    setInput("");
-    setError("");
-    setRetryMessage("");
-    setIsSending(true);
-
     const assistantMessageId = crypto.randomUUID();
     setMessages((previous) => [
       ...previous,

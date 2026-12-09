@@ -8,6 +8,22 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getAccessContext } from "@/lib/access-control";
 
+let cachedGroqClient: OpenAI | null = null;
+let cachedGroqApiKey: string | null = null;
+
+function getGroqClient(apiKey: string): OpenAI {
+  if (!cachedGroqClient || cachedGroqApiKey !== apiKey) {
+    cachedGroqClient = new OpenAI({
+      apiKey,
+      baseURL: "https://api.groq.com/openai/v1",
+      timeout: 30000,
+      maxRetries: 1,
+    });
+    cachedGroqApiKey = apiKey;
+  }
+  return cachedGroqClient;
+}
+
 const SYSTEM_PROMPT = `
 Wewe ni SELBU AI, msaidizi rasmi wa SELBU MARKET.
 
@@ -358,12 +374,7 @@ export async function POST(request: Request) {
     const databaseContext = contextSections.join("\n\n");
 
     // 7. GROQ AI
-    const groq = new OpenAI({
-      apiKey,
-      baseURL: "https://api.groq.com/openai/v1",
-      timeout: 30000,
-      maxRetries: 0,
-    });
+    const groq = getGroqClient(apiKey);
 
     const knowledgeMode: "public" | "buyer" | "seller" | "both" =
       !authenticatedUser || !accessContext || isPrivilegedStaffSession

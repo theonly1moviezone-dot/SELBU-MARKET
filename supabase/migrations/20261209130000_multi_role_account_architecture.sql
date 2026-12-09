@@ -351,6 +351,9 @@ BEGIN
     RAISE EXCEPTION 'Premium membership bado iko active. Sitisha au subiri muda wake uishe kwanza.' USING ERRCODE = 'P0001';
   END IF;
 
+  -- The product moderation trigger allows only this narrowly-scoped archive operation.
+  PERFORM pg_catalog.set_config('selbu.seller_archive','true',true);
+
   -- Hide listings without deleting historical product, order or financial records.
   UPDATE public.products
   SET is_active = false, archived_at = COALESCE(archived_at,pg_catalog.now()),

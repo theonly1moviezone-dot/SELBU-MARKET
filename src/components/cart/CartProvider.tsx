@@ -56,7 +56,7 @@ function readAccountCartBackup(userId: string): AccountCartBackup {
     if (!parsed || typeof parsed !== "object") return { items: [], pending: [] };
     const value = parsed as { items?: unknown; pending?: unknown };
     return {
-      items: Array.isArray(value.items) ? value.items as CartItem[] : [],
+      items: Array.isArray(value.items) ? parseCart(JSON.stringify(value.items)) : [],
       pending: Array.isArray(value.pending) ? value.pending.filter((item): item is AccountCartOperation =>
         Boolean(item && typeof item === "object" &&
           typeof (item as AccountCartOperation).id === "string" &&
@@ -481,7 +481,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return;
       }
       setSyncStatus("syncing");
-      void Promise.all(currentItems.map((item) => persistAccountItem(item.id, 0, [])));
+      void Promise.all(currentItems.map((item) => persistAccountItem(item.id, 0, []))).then(() => {
+        setSyncStatus(readAccountCartBackup(user.id).pending.length ? "error" : "synced");
+      });
     } else saveGuestCart([]);
   }, [items, user, persistAccountItem]);
 

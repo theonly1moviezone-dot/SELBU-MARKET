@@ -117,6 +117,77 @@ export async function executeSelbuAgentTool(
     return { ok: false, error: "Sign in is required to view personal account information." };
   }
 
+  if (name === "get_my_cart") {
+    const { data: rows, error: cartError } = await supabase
+      .from("user_cart_items")
+      .select("product_id,quantity,updated_at")
+      .eq("user_id", userId!)
+      .order("updated_at", { ascending: false });
+    if (cartError) return { ok: false, error: "Your account cart could not be retrieved." };
+    if (!rows?.length) return { ok: true, data: { items: [], item_count: 0, subtotal: 0, currency: "TZS" } };
+
+    const ids = rows.map((row: { product_id: number }) => Number(row.product_id));
+    const { data: products, error: productsError } = await supabase
+      .from("products")
+      .select("id,name,category,stock,quantity_unit,is_active,status,moderation_status,archived_at")
+      .in("id", ids);
+    if (productsError) return { ok: false, error: "Cart product details could not be verified." };
+
+    const productMap = new Map((products ?? []).map((product: {
+      id: number; name: string; category: string | null; stock: number | null;
+      quantity_unit: string | null; is_active: boolean; status: string;
+      moderation_status: string; archived_at: string | null;
+    }) => [Number(product.id), product]));
+    const availableIds = (products ?? []).filter((product: {
+      id: number; is_active: boolean; status: string; moderation_status: string;
+      stock: number | null; archived_at: string | null;
+    }) => product.is_active && product.status === "active" &&
+      product.moderation_status === "approved" && (product.stock ?? 0) > 0 &&
+      product.archived_at === null).map((product: { id: number }) => Number(product.id));
+
+    const prices = new Map<number, number>();
+    for (let offset = 0; offset < availableIds.length; offset += 30) {
+      const { data: priceRows, error: priceError } = await supabase.rpc(
+        "get_selbu_product_customer_prices",
+        { p_product_ids: availableIds.slice(offset, offset + 30) }
+      );
+      if (priceError) return { ok: false, error: "Current cart prices could not be verified." };
+      for (const row of priceRows ?? []) prices.set(Number(row.product_id), Number(row.customer_price));
+    }
+
+    const items = rows.map((row: { product_id: number; quantity: number; updated_at: string }) => {
+      const product = productMap.get(Number(row.product_id));
+      const price = prices.get(Number(row.product_id));
+      const available = Boolean(product && product.is_active && product.status === "active" &&
+        product.moderation_status === "approved" && (product.stock ?? 0) > 0 &&
+        product.archived_at === null && price !== undefined);
+      return {
+        product_id: Number(row.product_id),
+        name: product?.name ?? null,
+        category: product?.category ?? null,
+        quantity: Number(row.quantity),
+        quantity_unit: product?.quantity_unit ?? "piece",
+        customer_price: available ? price : null,
+        customer_line_total: available ? Math.round(price! * Number(row.quantity) * 100) / 100 : null,
+        current_stock: product?.stock ?? 0,
+        availability: available ? "available" : "unavailable_or_price_unverified",
+        updated_at: row.updated_at,
+      };
+    });
+    const subtotal = items.reduce((sum: number, item: { customer_line_total: number | null }) =>
+      sum + (item.customer_line_total ?? 0), 0);
+    return {
+      ok: true,
+      data: {
+        items,
+        item_count: items.reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0),
+        subtotal: Math.round(subtotal * 100) / 100,
+        currency: "TZS",
+        note: "Subtotal includes only currently available items with verified customer prices. Cart contents are not an order or stock reservation.",
+      },
+    };
+  }
+
   if (name === "get_my_orders") {
     const { data: orders, error } = await supabase
       .from("orders")
@@ -268,6 +339,14 @@ export const SELBU_AGENT_TOOLS = [
         },
         additionalProperties: false,
       },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_cart",
+      description: "Read the signed-in user's persistent SELBU account cart from the database, including actual products, quantities, currently verified customer prices, availability and subtotal. Use whenever the user asks about their cart, basket, cart item count or cart total. Never use browser-submitted cart data.",
+      parameters: emptyParameters,
     },
   },
   {

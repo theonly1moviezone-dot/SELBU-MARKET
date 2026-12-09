@@ -231,8 +231,10 @@ BEGIN
   ON CONFLICT (user_id) DO UPDATE
     SET active_mode = 'buyer', updated_at = pg_catalog.now();
 
-  INSERT INTO public.user_account_role_events(user_id,actor_user_id,role,action,source)
-  VALUES(v_user,v_user,'buyer',CASE WHEN v_was_active THEN 'reactivated' ELSE 'granted' END,'self_activation');
+  IF v_was_active IS DISTINCT FROM true THEN
+    INSERT INTO public.user_account_role_events(user_id,actor_user_id,role,action,source)
+    VALUES(v_user,v_user,'buyer',CASE WHEN v_was_active = false THEN 'reactivated' ELSE 'granted' END,'self_activation');
+  END IF;
 
   RETURN public.account_my_access_v1();
 END;

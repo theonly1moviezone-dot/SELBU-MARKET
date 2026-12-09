@@ -147,7 +147,7 @@ test("new Google Seller-only registration does not receive Buyer role through lo
   const callback = await read("../src/app/auth/callback/route.ts");
   assert.match(callback, /requestedMode === "seller"/);
   assert.match(callback, /account_type: "seller"/);
-  assert.match(callback, /requestedMode !== "seller"/);
+  assert.match(callback, /!requestedMode && data\.user\.user_metadata\?\.account_type !== "seller"/);
   assert.match(callback, /account_my_access_v1/);
   assert.match(callback, /account_enable_buyer_v1/);
 });

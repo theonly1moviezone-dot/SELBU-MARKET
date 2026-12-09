@@ -241,7 +241,7 @@ test("temporary role lookup failure preserves the authenticated session instead 
 test("platform super-admin post-login destination resolves to an existing protected dashboard", async () => {
   const access = await read("../src/lib/access-control.ts");
   const adminPage = await read("../src/app/admin/page.tsx");
-  assert.match(access, /if \(context\.isPlatformSuperAdmin\) return "\/admin"/);
+  assert.match(access, /if \(context\.isPlatformSuperAdmin \|\| context\.isMarketplaceAdmin\) return "\/admin"/);
   assert.match(adminPage, /requireMarketplaceAdmin/);
   for (const route of ["/admin/products", "/admin/services", "/admin/cancellations", "/admin/staff"]) {
     assert.ok(adminPage.includes(route));
@@ -267,7 +267,7 @@ test("marketplace admin routes have server-side authorization and staff tools re
   const adminPage = await read("../src/app/admin/page.tsx");
   const staffPage = await read("../src/app/admin/staff/page.tsx");
   assert.match(access, /export async function requireMarketplaceAdmin\(\)/);
-  assert.match(access, /context\.isMarketplaceAdmin \|\| context\.isPlatformSuperAdmin/);
+  assert.match(access, /if \(!context\.isMarketplaceAdmin && !context\.isPlatformSuperAdmin\) redirect\("\/account"\)/);
   assert.match(access, /if \(context\.isPlatformSuperAdmin \|\| context\.isMarketplaceAdmin\) return "\/admin"/);
   assert.match(layout, /requireMarketplaceAdmin/);
   assert.doesNotMatch(layout, /requirePlatformSuperAdmin/);

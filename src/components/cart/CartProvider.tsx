@@ -316,9 +316,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     let loadingPromise: Promise<void> | null = null;
+    let reloadRequested = false;
     const scheduleLoad = () => {
-      if (loadingPromise) return;
-      loadingPromise = loadAccountCart().finally(() => { loadingPromise = null; });
+      if (loadingPromise) {
+        reloadRequested = true;
+        return;
+      }
+      loadingPromise = loadAccountCart().finally(() => {
+        loadingPromise = null;
+        if (reloadRequested && active) {
+          reloadRequested = false;
+          scheduleLoad();
+        }
+      });
     };
 
     scheduleLoad();

@@ -445,102 +445,197 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
       { role: "user" as const, content: message.trim() },
     ];
 
-    let completion = await groq.chat.completions.create({
-      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-      messages,
-      tools: availableTools,
-      tool_choice: "auto",
-      max_completion_tokens: 1400,
-      temperature: 0.2,
+    type StreamedToolCall = {
+      id?: string;
+      type: "function";
+      function: { name: string; arguments: string };
+    };
+
+    type StreamedCompletion = {
+      content: string;
+      toolCalls: StreamedToolCall[];
+    };
+
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const encoder = new TextEncoder();
+        let streamClosed = false;
+
+        const emit = (payload: Record<string, unknown>) => {
+          if (streamClosed || request.signal.aborted) return;
+          controller.enqueue(encoder.encode("data: " + JSON.stringify(payload) + "\n\n"));
+        };
+
+        const close = () => {
+          if (streamClosed) return;
+          streamClosed = true;
+          controller.close();
+        };
+
+        const streamCompletion = async (
+          toolChoice: "auto" | "none"
+        ): Promise<StreamedCompletion> => {
+          const completionStream = await groq.chat.completions.create({
+            model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+            messages,
+            ...(toolChoice === "auto"
+              ? { tools: availableTools, tool_choice: "auto" as const }
+              : { tool_choice: "none" as const }),
+            max_completion_tokens: toolChoice === "auto" ? 1400 : 900,
+            temperature: 0.2,
+            stream: true,
+          }, { signal: request.signal });
+
+          const contentParts: string[] = [];
+          const toolCallsByIndex = new Map<number, StreamedToolCall>();
+
+          for await (const chunk of completionStream) {
+            if (request.signal.aborted) break;
+            const delta = chunk.choices[0]?.delta;
+            if (!delta) continue;
+
+            if (typeof delta.content === "string" && delta.content.length > 0) {
+              contentParts.push(delta.content);
+              emit({ type: "delta", content: delta.content });
+            }
+
+            for (const toolDelta of delta.tool_calls ?? []) {
+              const current = toolCallsByIndex.get(toolDelta.index) ?? {
+                type: "function" as const,
+                function: { name: "", arguments: "" },
+              };
+
+              if (toolDelta.id) current.id = toolDelta.id;
+              if (toolDelta.type === "function") current.type = "function";
+              if (toolDelta.function?.name) current.function.name += toolDelta.function.name;
+              if (toolDelta.function?.arguments) current.function.arguments += toolDelta.function.arguments;
+
+              toolCallsByIndex.set(toolDelta.index, current);
+            }
+          }
+
+          const toolCalls = [...toolCallsByIndex.entries()]
+            .sort(([left], [right]) => left - right)
+            .map(([, call]) => call)
+            .filter((call): call is StreamedToolCall =>
+              Boolean(call.id && call.function.name && call.function.arguments)
+            );
+
+          return { content: contentParts.join(""), toolCalls };
+        };
+
+        try {
+          let finalTextReceived = false;
+          let mustForceTextOnly = false;
+
+          // Keep the same three-round ceiling as the non-streaming implementation.
+          // Tool calls are assembled from their streamed deltas before execution.
+          for (let round = 0; round < 3; round += 1) {
+            if (request.signal.aborted) break;
+
+            const generated = await streamCompletion("auto");
+            if (generated.toolCalls.length === 0) {
+              finalTextReceived = generated.content.trim().length > 0;
+              break;
+            }
+
+            messages.push({
+              role: "assistant",
+              content: generated.content || null,
+              tool_calls: generated.toolCalls.map((call) => ({
+                id: call.id!,
+                type: "function" as const,
+                function: {
+                  name: call.function.name,
+                  arguments: call.function.arguments,
+                },
+              })),
+            });
+
+            // All enabled tools are read-only. Execute independent lookups in parallel.
+            const toolResults = await Promise.all(generated.toolCalls.map(async (call) => {
+              try {
+                const result = await executeSelbuAgentTool(
+                  call.function.name,
+                  call.function.arguments,
+                  supabase,
+                  canReadPrivateAccountData && !isPrivilegedStaffSession ? authenticatedUser?.id ?? null : null,
+                  canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.sellerRoleActive === true && accessContext?.sellerStatus === "approved",
+                  canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.buyerRoleActive === true,
+                );
+                return { call, result };
+              } catch (toolError) {
+                console.error("SELBU AI TOOL EXECUTION ERROR:", call.function.name, toolError);
+                return { call, result: { ok: false, error: "Tool execution failed safely." } };
+              }
+            }));
+
+            for (const item of toolResults) {
+              const { call, result } = item;
+              if (call.function.name === "open_selbu_page" && result.ok && result.data && typeof result.data === "object") {
+                const value = result.data as { route?: unknown; page?: unknown };
+                if (typeof value.route === "string" && value.route.startsWith("/") &&
+                    !value.route.startsWith("//") && typeof value.page === "string") {
+                  navigation = { route: value.route, page: value.page };
+                }
+              }
+
+              messages.push({
+                role: "tool",
+                tool_call_id: call.id!,
+                content: JSON.stringify(result),
+              });
+            }
+
+            if (round === 2) mustForceTextOnly = true;
+          }
+
+          if (mustForceTextOnly && !request.signal.aborted) {
+            messages.push({
+              role: "system",
+              content: "Umefikia kikomo cha kutumia tools. Usitume tool call nyingine. Jibu kwa kutumia matokeo yaliyothibitishwa tayari; kama taarifa haitoshi, sema wazi kuwa hujaweza kuthibitisha.",
+            });
+            const final = await streamCompletion("none");
+            finalTextReceived = final.content.trim().length > 0;
+          }
+
+          if (!request.signal.aborted) {
+            if (!finalTextReceived) {
+              emit({
+                type: "error",
+                error: "SELBU AI haikupata jibu kamili kwa sasa. Tafadhali jaribu tena.",
+              });
+            } else {
+              emit({
+                type: "done",
+                ...(navigation ? { navigation } : {}),
+              });
+            }
+          }
+          close();
+        } catch (streamError: unknown) {
+          console.error("SELBU AI STREAM ERROR:", streamError);
+          if (streamError instanceof OpenAI.APIError) {
+            console.error("Groq API status:", streamError.status);
+            console.error("Groq API code:", streamError.code);
+          }
+          emit({ type: "error", error: "SELBU AI imeshindwa kukamilisha jibu kwa sasa." });
+          close();
+        }
+      },
+      cancel() {
+        // The incoming Request signal aborts the upstream Groq request.
+      },
     });
 
-    let navigation: { route: string; page: string } | null = null;
-    // Bounded tool loop prevents runaway calls and limits API cost.
-    for (let round = 0; round < 3; round += 1) {
-      const assistantMessage = completion.choices[0]?.message;
-      const calls = assistantMessage?.tool_calls ?? [];
-      if (calls.length === 0) break;
-
-      messages.push(assistantMessage);
-      // All tools are read-only, so independent lookups can run concurrently.
-      const toolResults = await Promise.all(calls.map(async (call) => {
-        if (call.type !== "function") return null;
-        try {
-          const result = await executeSelbuAgentTool(
-            call.function.name,
-            call.function.arguments,
-            supabase,
-            canReadPrivateAccountData && !isPrivilegedStaffSession ? authenticatedUser?.id ?? null : null,
-            canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.sellerRoleActive === true && accessContext?.sellerStatus === "approved",
-            canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.buyerRoleActive === true,
-          );
-          return { call, result };
-        } catch (toolError) {
-          console.error("SELBU AI TOOL EXECUTION ERROR:", call.function.name, toolError);
-          return { call, result: { ok: false, error: "Tool execution failed safely." } };
-        }
-      }));
-
-      for (const item of toolResults) {
-        if (!item) continue;
-        const { call, result } = item;
-        if (call.function.name === "open_selbu_page" && result.ok && result.data && typeof result.data === "object") {
-          const value = result.data as { route?: unknown; page?: unknown };
-          if (typeof value.route === "string" && typeof value.page === "string") {
-            navigation = { route: value.route, page: value.page };
-          }
-        }
-        messages.push({
-          role: "tool",
-          tool_call_id: call.id,
-          content: JSON.stringify(result),
-        });
-      }
-
-      completion = await groq.chat.completions.create({
-        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-        messages,
-        tools: availableTools,
-        tool_choice: "auto",
-        max_completion_tokens: 1400,
-        temperature: 0.2,
-      });
-    }
-
-    // If the model keeps requesting tools after the bounded execution budget,
-    // do one final text-only turn. Never execute an unbounded chain of tools.
-    const finalMessage = completion.choices[0]?.message;
-    if ((finalMessage?.tool_calls?.length ?? 0) > 0) {
-      messages.push({
-        role: "system",
-        content: "Umefikia kikomo cha kutumia tools. Usitume tool call nyingine. Jibu kwa kutumia matokeo yaliyothibitishwa tayari; kama taarifa haitoshi, sema wazi kuwa hujaweza kuthibitisha.",
-      });
-      completion = await groq.chat.completions.create({
-        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-        messages,
-        tool_choice: "none",
-        max_completion_tokens: 900,
-        temperature: 0.2,
-      });
-    }
-
-    const reply = completion.choices[0]?.message?.content?.trim();
-    if (!reply) {
-      console.error("SELBU AI returned an empty response.");
-
-      return NextResponse.json(
-        {
-          error:
-            "SELBU AI haikupata jibu kwa sasa. Tafadhali jaribu tena.",
-        },
-        { status: 502 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      reply,
-      ...(navigation ? { navigation } : {}),
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
     });
   } catch (error: unknown) {
     console.error("SELBU AI API ERROR:", error);

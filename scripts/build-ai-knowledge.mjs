@@ -103,7 +103,9 @@ function roleFor(file) {
 
   // Exclude privileged and test-only UI wherever it lives, including components.
   if (segments.some((segment) => privilegedSegments.has(segment))) return "admin";
-  if (segments.includes("seller") || segments.includes("sell")) return "seller";
+  if (segments.includes("seller")) return "seller";
+  // /sell is the seller application/onboarding route, not the private Seller Dashboard.
+  if (segments.includes("sell")) return "public";
   if (segments.some((segment) => ["account", "cart", "checkout", "orders"].includes(segment))) return "buyer";
   return "public";
 }
@@ -146,10 +148,42 @@ function normalize(value: string) {
     .replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
 }
 
+const QUERY_ALIASES: Record<string, readonly string[]> = {
+  "kikapu": ["cart", "basket"],
+  "cart": ["kikapu", "basket"],
+  "oda": ["order", "orders", "tracking", "delivery"],
+  "maagizo": ["order", "orders", "tracking", "delivery"],
+  "muuzaji": ["seller", "store", "business"],
+  "wauzaji": ["sellers", "stores"],
+  "mnunuzi": ["buyer", "checkout", "shopping"],
+  "wanunuzi": ["buyers", "customers"],
+  "malipo": ["payment", "payments", "receipt", "wallet"],
+  "risiti": ["receipt", "payment"],
+  "marejesho": ["refund", "refunds"],
+  "rejesho": ["refund", "refunds"],
+  "anwani": ["address", "addresses", "delivery"],
+  "msaada": ["support", "customer", "care"],
+  "malalamiko": ["complaint", "support", "ticket"],
+  "punguzo": ["discount", "offer", "offers"],
+  "huduma": ["service", "services", "booking", "provider"],
+  "bidhaa": ["product", "products", "catalog", "shop"],
+  "stock": ["inventory", "availability"],
+  "hesabu": ["summary", "overview", "count"],
+  "mapato": ["earnings", "sales", "payout"],
+  "kamisheni": ["commission", "payout"],
+  "uanachama": ["membership", "premium", "subscription"],
+  "usafirishaji": ["delivery", "shipping", "tracking"],
+  "kufuta": ["cancel", "cancellation"],
+};
+
 function queryTerms(question: string) {
-  return [...new Set(normalize(question).split(" ").filter(
+  const tokens = [...new Set(normalize(question).split(" ").filter(
     (word) => word.length > 2 && !STOP_WORDS.has(word)
-  ))].slice(0, 12);
+  ))];
+  return [...new Set(tokens.flatMap((term) => [
+    term,
+    ...(QUERY_ALIASES[term] ?? []),
+  ]))].slice(0, 24);
 }
 
 function scoreEntry(entry: KnowledgeEntry, terms: string[]) {

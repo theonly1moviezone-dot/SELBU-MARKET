@@ -277,7 +277,7 @@ export async function executeSelbuAgentTool(
 
   if (name === "get_my_seller_overview") {
     if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
-    const [products, sales, payouts, subscription, services, bookings] = await Promise.all([
+    const [products, sales, payouts, subscription, services, bookings, commissionSummary] = await Promise.all([
       supabase.from("products")
         .select("id,name,category,price,stock,status,is_active,moderation_status,created_at")
         .eq("seller_id", userId!).order("created_at", { ascending: false }).limit(25),
@@ -296,6 +296,7 @@ export async function executeSelbuAgentTool(
       supabase.from("service_bookings")
         .select("id,service_id,scheduled_at,status,payment_status,service_price_snapshot,advance_amount_snapshot,paid_at,buyer_received_at,created_at")
         .eq("provider_id", userId!).order("created_at", { ascending: false }).limit(25),
+      supabase.rpc("get_my_seller_commission_summary_v1"),
     ]);
 
     const section = (result: { data: unknown; error: { message: string } | null }) => ({
@@ -308,6 +309,7 @@ export async function executeSelbuAgentTool(
         products: section(products),
         sales: section(sales),
         payout_eligibility: section(payouts),
+        commission_summary: section({ data: commissionSummary.data, error: commissionSummary.error }),
         premium_subscription: section(subscription),
         services: section(services),
         provider_bookings: section(bookings),

@@ -2,24 +2,31 @@
 -- Existing seller_applications approval remains necessary, but is no longer
 -- sufficient after a seller role has been deactivated.
 
--- Product media has direct browser INSERT/DELETE grants. A restrictive policy
--- composes with the existing owner/approved-product policies and blocks writes
--- by an owner whose Seller role is inactive.
+-- Product media has direct browser INSERT/DELETE grants. Keep public SELECT
+-- access governed by the existing approved-product policy; restrict only writes
+-- by an owner whose authoritative Seller role is inactive.
 DROP POLICY IF EXISTS "SELBU active seller role required for product media" ON public.product_media;
-CREATE POLICY "SELBU active seller role required for product media"
+DROP POLICY IF EXISTS "SELBU active seller role required for product media inserts" ON public.product_media;
+DROP POLICY IF EXISTS "SELBU active seller role required for product media deletes" ON public.product_media;
+
+CREATE POLICY "SELBU active seller role required for product media inserts"
   ON public.product_media AS RESTRICTIVE
-  FOR ALL TO authenticated
-  USING (
-    seller_id <> (SELECT auth.uid())
-    OR EXISTS (
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    seller_id = (SELECT auth.uid())
+    AND EXISTS (
       SELECT 1 FROM public.user_account_roles r
       WHERE r.user_id = (SELECT auth.uid())
         AND r.role = 'seller' AND r.is_active = true
     )
-  )
-  WITH CHECK (
-    seller_id <> (SELECT auth.uid())
-    OR EXISTS (
+  );
+
+CREATE POLICY "SELBU active seller role required for product media deletes"
+  ON public.product_media AS RESTRICTIVE
+  FOR DELETE TO authenticated
+  USING (
+    seller_id = (SELECT auth.uid())
+    AND EXISTS (
       SELECT 1 FROM public.user_account_roles r
       WHERE r.user_id = (SELECT auth.uid())
         AND r.role = 'seller' AND r.is_active = true

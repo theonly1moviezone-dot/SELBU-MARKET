@@ -50,14 +50,19 @@ export default function SellerSettingsPage() {
   async function deactivateSeller() {
     setDeactivating(true);
     setDeactivationError("");
-    const { error: requestError } = await supabase.rpc("account_deactivate_seller_v1");
-    if (requestError) {
-      setDeactivationError(requestError.message || "Seller account haikuweza kuzimwa.");
+    try {
+      const { error: requestError } = await supabase.rpc("account_deactivate_seller_v1");
+      if (requestError) {
+        setDeactivationError(requestError.message || "Seller account haikuweza kuzimwa.");
+        setDeactivating(false);
+        return;
+      }
+      router.replace("/account");
+      router.refresh();
+    } catch {
+      setDeactivationError("Muunganisho umekatika. Hakikisha intaneti ipo kisha ujaribu tena.");
       setDeactivating(false);
-      return;
     }
-    router.replace("/account");
-    router.refresh();
   }
 
   return (

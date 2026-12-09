@@ -165,3 +165,30 @@ test("account cart online writes and offline replay share a per-product queue an
   assert.match(cartProvider, /items: latestBackup\.items,[\s\S]*?pending: latestBackup\.pending\.filter/);
   assert.match(cartProvider, /await writeAccountCartOperation\(user\.id, operation\)/);
 });
+
+
+test("account cart retrieval requires an active Buyer role at both AI boundaries", () => {
+  const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
+  assert.match(route, /buyerToolNames = new Set\(\["get_my_cart", "get_my_orders"/);
+  assert.match(tools, /buyerOnlyTools = \["get_my_cart", "get_my_orders"/);
+  assert.match(tools, /buyerOnlyTools\.includes\(name\) && !buyerEnabled/);
+});
+
+test("Platform Super Admin receives Seller Dashboard UI knowledge without private seller tools", () => {
+  assert.match(route, /isPlatformSuperAdmin \? "seller"/);
+  assert.match(route, /STAFF\/ADMIN PRIVACY BOUNDARY/);
+  assert.match(route, /!canReadPrivateAccountData \|\| !accessContext/);
+  assert.match(route, /availableTools = SELBU_AGENT_TOOLS\.filter/);
+});
+
+test("seller application route is included in public onboarding knowledge, not private seller dashboard knowledge", () => {
+  assert.match(knowledgeBuilder, /if \(segments\.includes\("seller"\)\) return "seller";/);
+  assert.match(knowledgeBuilder, /if \(segments\.includes\("sell"\)\) return "public";/);
+});
+
+test("Swahili and English marketplace terms expand into matching knowledge retrieval terms", () => {
+  assert.match(knowledgeBuilder, /QUERY_ALIASES/);
+  assert.match(knowledgeBuilder, /"kikapu": \["cart", "basket"\]/);
+  assert.match(knowledgeBuilder, /"marejesho": \["refund", "refunds"\]/);
+  assert.match(knowledgeBuilder, /"anwani": \["address", "addresses", "delivery"\]/);
+});

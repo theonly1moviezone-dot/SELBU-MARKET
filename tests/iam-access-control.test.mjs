@@ -236,3 +236,14 @@ test("temporary role lookup failure preserves the authenticated session instead 
   assert.match(fallback, /sehemu binafsi za akaunti zimefungwa kwa muda/);
   assert.match(fallback, /href="\/auth\/continue"/);
 });
+
+
+test("platform super-admin post-login destination resolves to an existing protected dashboard", async () => {
+  const access = await read("../src/lib/access-control.ts");
+  const adminPage = await read("../src/app/admin/page.tsx");
+  assert.match(access, /if \(context\.isPlatformSuperAdmin\) return "\/admin"/);
+  assert.match(adminPage, /requirePlatformSuperAdmin/);
+  for (const route of ["/admin/products", "/admin/services", "/admin/cancellations", "/admin/staff"]) {
+    assert.ok(adminPage.includes(route));
+  }
+});

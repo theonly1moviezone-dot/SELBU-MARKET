@@ -37,6 +37,11 @@ AS $function$
 DECLARE
   v_owner uuid;
 BEGIN
+  IF auth.role() = 'service_role' OR public.selbu_is_marketplace_admin() THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     v_owner := OLD.seller_id;
   ELSE

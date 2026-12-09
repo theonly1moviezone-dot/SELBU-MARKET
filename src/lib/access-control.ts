@@ -22,41 +22,29 @@ export async function getAccessContext(client?: SupabaseClient): Promise<AccessC
 
   if (authError || !authData.user) return null;
 
-  const [statusResult, staffResult, accountResult, adminResult] = await Promise.all([
-    supabase.rpc("platform_my_account_status_v1"),
-    supabase
-      .from("support_staff_memberships")
-      .select("role,is_active")
-      .eq("user_id", authData.user.id)
-      .maybeSingle(),
-    supabase.rpc("account_my_access_v1"),
-    supabase.rpc("platform_is_current_user_super_admin_v1"),
-  ]);
+  const { data: accessResult, error: accessError } = await supabase.rpc("platform_my_access_context_v1");
 
-  // Fail closed when the security migration has not been applied or a role
-  // source cannot be read. Never fall back to user-editable metadata.
-  if (statusResult.error || staffResult.error || accountResult.error || adminResult.error || !accountResult.data) {
-    throw new Error("ACCESS_CONTROL_NOT_READY");
-  }
+  // Fail closed when the database access context cannot be verified.
+  if (accessError || !accessResult) throw new Error("ACCESS_CONTROL_NOT_READY");
 
-  const rawStatus = statusResult.data;
-  if (rawStatus !== "active" && rawStatus !== "suspended") {
-    throw new Error("INVALID_ACCOUNT_ACCESS_STATUS");
-  }
-
-  const staffRole =
-    staffResult.data?.is_active &&
-    ["agent", "senior_agent", "supervisor", "support_admin"].includes(
-      staffResult.data.role
-    )
-      ? (staffResult.data.role as AccessContext["staffRole"])
-      : null;
-
-  const accountData = accountResult.data as {
+  const accountData = accessResult as {
+    account_status?: unknown;
+    staff_role?: unknown;
+    is_platform_super_admin?: unknown;
     roles?: unknown;
     active_mode?: unknown;
     seller_status?: unknown;
   };
+  const rawStatus = accountData.account_status;
+  if (rawStatus !== "active" && rawStatus !== "suspended") {
+    throw new Error("INVALID_ACCOUNT_ACCESS_STATUS");
+  }
+
+  const staffRole = ["agent", "senior_agent", "supervisor", "support_admin"].includes(
+    String(accountData.staff_role ?? "")
+  )
+    ? (accountData.staff_role as AccessContext["staffRole"])
+    : null;
   const roles = Array.isArray(accountData.roles)
     ? accountData.roles.filter((role): role is "buyer" | "seller" => role === "buyer" || role === "seller")
     : [];
@@ -78,7 +66,7 @@ export async function getAccessContext(client?: SupabaseClient): Promise<AccessC
     user: authData.user,
     accountStatus: rawStatus,
     staffRole,
-    isPlatformSuperAdmin: adminResult.data === true,
+    isPlatformSuperAdmin: accountData.is_platform_super_admin === true,
     sellerStatus: typeof accountData.seller_status === "string" ? accountData.seller_status : null,
     buyerRoleActive,
     sellerRoleActive,

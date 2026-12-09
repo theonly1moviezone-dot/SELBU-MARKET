@@ -69,6 +69,7 @@ export default function SellerPayoutsPage() {
       <Link href="/seller" className="text-sm font-semibold text-[#8a8175] hover:text-[#e79508]">← Rudi Dashboard</Link>
       <header className="my-7"><p className="text-sm font-bold tracking-widest text-[#e79508]">SELLER CENTER</p><h1 className="mt-2 text-3xl font-black">Payouts</h1><p className="mt-2 text-sm text-[#777168]">Hali ya malipo yanayohusiana na mauzo yako.</p></header>
       {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+      <div className="mb-5"><Link href="/seller/settings/payment-methods" className="inline-flex items-center rounded-xl bg-[#e79508] px-4 py-3 text-sm font-bold text-white">Manage payout destination</Link></div>
       <section className="rounded-2xl border border-[#e9e1d4] bg-white p-6">
         <p className="text-sm text-[#777168]">Thamani ya bidhaa zilizothibitishwa kupokelewa</p>
         <p className="mt-3 text-3xl font-black">{loading ? "..." : sellerMoney(deliveredValue)}</p>

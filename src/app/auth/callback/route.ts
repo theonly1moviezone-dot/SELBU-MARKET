@@ -25,7 +25,7 @@ export async function GET(request: Request) {
       console.error("SELBU BUYER ROLE ACTIVATION ERROR:", roleError.message);
       return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
     }
-  } else if (!requestedMode) {
+  } else if (!requestedMode && data.user.user_metadata?.account_type !== "seller") {
     // A brand-new Google sign-in (not an explicit Seller registration) defaults
     // to Buyer. Existing Seller-only accounts already have a Seller role and
     // therefore do not receive buyer permissions from this login callback.

@@ -110,6 +110,7 @@ export default function SELBUChat() {
         let buffer = "";
         let streamedReply = "";
         let streamError = "";
+        let streamFinished = false;
         let navigation: ChatMessage["navigation"];
 
         const handleStreamEvent = (block: string) => {
@@ -140,6 +141,7 @@ export default function SELBUChat() {
                 : item
             ));
           } else if (event.type === "done") {
+            streamFinished = true;
             const route = event.navigation?.route;
             const page = event.navigation?.page;
             if (
@@ -174,6 +176,9 @@ export default function SELBUChat() {
         if (buffer.trim() && !streamError) handleStreamEvent(buffer);
 
         if (streamError) throw new Error(streamError);
+        if (!streamFinished) {
+          throw new Error("Muunganisho wa SELBU AI umekatika kabla jibu halijakamilika. Jaribu tena.");
+        }
         if (!streamedReply.trim()) {
           throw new Error("SELBU AI haikupata jibu kwa sasa. Tafadhali jaribu tena.");
         }

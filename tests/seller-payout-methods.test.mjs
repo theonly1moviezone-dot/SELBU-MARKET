@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const page = await readFile(resolve(root, "src/app/seller/settings/payment-methods/page.tsx"), "utf8");
 const schema = await readFile(resolve(root, "supabase/migrations/20261209141001_seller_payout_payment_methods.sql"), "utf8");
 const validation = await readFile(resolve(root, "supabase/migrations/20261209141054_seller_payout_provider_validation.sql"), "utf8");
+const providerChange = await readFile(resolve(root, "supabase/migrations/20261209141606_seller_payout_provider_change_validation.sql"), "utf8");
 
 test("seller payout destinations are encrypted and not directly readable through the Data API", () => {
   assert.match(schema, /account_number_ciphertext bytea NOT NULL/);
@@ -23,7 +24,7 @@ test("premium payout methods require an active verified subscription on the serv
   assert.match(validation, /Unsupported Tanzania mobile money provider/);
   assert.match(validation, /Unsupported bank selection/);
   assert.match(validation, /An approved seller account is required/);
-  assert.match(validation, /Enter the account number again when changing the provider or bank/);
+  assert.match(providerChange, /Enter the account number again when changing the provider or bank/);
 });
 
 test("seller UI supports all six Tanzanian mobile money providers and Premium bank/Lipa options", () => {

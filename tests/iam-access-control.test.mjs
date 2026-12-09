@@ -250,7 +250,10 @@ test("platform super-admin post-login destination resolves to an existing protec
 
 
 test("legacy Seller-only accounts do not silently receive Buyer permissions during role backfill", async () => {
+  const initialMigration = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
   const migration = await read("../supabase/migrations/20261209200000_preserve_seller_only_role_intent.sql");
+  assert.match(initialMigration, /FROM auth\\.users u\\s+WHERE lower\\(coalesce\\(u\\.raw_user_meta_data->>'account_type',''\\)\\) <> 'seller'/);
+  assert.match(initialMigration, /WHEN lower\\(coalesce\\(u\\.raw_user_meta_data->>'account_type',''\\)\\) = 'seller'[\\s\\S]*?THEN 'seller' ELSE NULL END/);
   assert.match(migration, /raw_user_meta_data->>'account_type'\\s*,\\s*''\\)\\) = 'seller'/);
   assert.match(migration, /r\.grant_source = 'migration'/);
   assert.match(migration, /r\.role = 'buyer'/);

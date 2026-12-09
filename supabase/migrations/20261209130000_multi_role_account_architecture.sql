@@ -353,6 +353,10 @@ BEGIN
       archived_by = v_user
   WHERE seller_id = v_user;
 
+  UPDATE public.product_price_offers
+  SET is_active = false, updated_at = pg_catalog.now()
+  WHERE seller_id = v_user AND is_active = true;
+
   UPDATE public.marketplace_services
   SET is_active = false, updated_at = pg_catalog.now()
   WHERE provider_id = v_user AND is_active = true;

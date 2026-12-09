@@ -105,6 +105,7 @@ export default function AccountClient() {
   const [applicationLoading, setApplicationLoading] =
     useState(true);
   const [sellerRoleActive, setSellerRoleActive] = useState(false);
+  const [buyerRoleActive, setBuyerRoleActive] = useState(false);
 
   const [stats, setStats] =
     useState<DashboardStats>(initialStats);
@@ -122,7 +123,11 @@ export default function AccountClient() {
   }, [loading, user, router]);
 
   const loadDashboard = useCallback(async () => {
-    if (!user) return;
+    if (!user || !buyerRoleActive) {
+      setStats(initialStats);
+      setDashboardLoading(false);
+      return;
+    }
 
     setDashboardLoading(true);
     setError("");
@@ -192,7 +197,7 @@ export default function AccountClient() {
     } finally {
       setDashboardLoading(false);
     }
-  }, [user]);
+  }, [user, buyerRoleActive]);
 
   useEffect(() => {
     let active = true;
@@ -227,6 +232,7 @@ export default function AccountClient() {
       } else {
         const accessData = accessResult.data as { roles?: unknown } | null;
         setSellerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("seller"));
+        setBuyerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("buyer"));
       }
 
       setApplicationLoading(false);
@@ -242,10 +248,10 @@ export default function AccountClient() {
   }, [user, loading]);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && !applicationLoading && user) {
       void Promise.resolve().then(() => loadDashboard());
     }
-  }, [loading, user, loadDashboard]);
+  }, [loading, applicationLoading, user, loadDashboard]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -388,6 +394,9 @@ export default function AccountClient() {
       icon: CircleHelp,
     },
   ];
+  const visibleLinks = links.filter((item) =>
+    buyerRoleActive || !["/orders", "/account/payments", "/account/addresses", "/account/service-bookings"].includes(item.href)
+  );
 
   return (
     <main className="min-h-screen bg-[#fffaf4] text-[#292622]">
@@ -402,12 +411,14 @@ export default function AccountClient() {
           </Link>
 
           <nav className="flex items-center gap-2">
-            <Link
-              href="/orders"
-              className="hidden rounded-xl px-3 py-2 text-sm font-bold text-[#777168] hover:bg-[#fff8eb] sm:block"
-            >
-              Oda Zangu
-            </Link>
+            {buyerRoleActive && (
+              <Link
+                href="/orders"
+                className="hidden rounded-xl px-3 py-2 text-sm font-bold text-[#777168] hover:bg-[#fff8eb] sm:block"
+              >
+                Oda Zangu
+              </Link>
+            )}
 
             <Link
               href="/cart"
@@ -443,10 +454,10 @@ export default function AccountClient() {
               </p>
 
               <Link
-                href="/"
+                href={buyerRoleActive ? "/" : "/become-buyer"}
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-sm font-bold text-[#292622] hover:bg-[#ffca60]"
               >
-                Endelea Kununua
+                {buyerRoleActive ? "Endelea Kununua" : "Become a Buyer"}
                 <ArrowRight size={17} />
               </Link>
             </div>
@@ -474,6 +485,7 @@ export default function AccountClient() {
           </div>
         )}
 
+        {buyerRoleActive && (
         <section className="mb-8">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -546,6 +558,7 @@ export default function AccountClient() {
             />
           </div>
         </section>
+        )}
 
         <section>
           <div className="mb-4">
@@ -564,7 +577,7 @@ export default function AccountClient() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {links.map((item) => {
+            {visibleLinks.map((item) => {
               const Icon = item.icon;
 
               return (
@@ -614,7 +627,7 @@ export default function AccountClient() {
                 {sellerDescription}
               </p>
 
-              {application?.status === "approved" && (
+              {application?.status === "approved" && sellerRoleActive && (
                 <span className="mt-3 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
                   Muuzaji ameidhinishwa
                 </span>
@@ -666,7 +679,7 @@ export default function AccountClient() {
         </div>
 
         <footer className="py-7 text-center text-xs text-[#a39b90]">
-          SELBU MARKET · Buyer Account Center
+          SELBU MARKET · Account Center
         </footer>
       </div>
     </main>

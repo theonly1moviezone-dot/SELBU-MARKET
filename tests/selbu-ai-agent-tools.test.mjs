@@ -26,7 +26,7 @@ test("private account tools require a signed-in identity and scope records to th
 });
 
 test("product search calls the existing database RPC and returns verified customer pricing", () => {
-  const migration = fs.readFileSync("supabase/migrations/20261205100000_customer_pricing_search_rpcs.sql", "utf8");
+  const migration = fs.readFileSync("supabase/legacy-migrations/20261205100000_customer_pricing_search_rpcs.sql", "utf8");
   assert.match(tools, /search_selbu_marketplace_products"/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.search_selbu_marketplace_products\(/);
   assert.doesNotMatch(tools, /search_selbu_marketplace_products_v2/);

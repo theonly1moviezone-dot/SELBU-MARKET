@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -12,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/shared/AuthProvider";
 
 export type CartProduct = {
   id: number;
@@ -26,10 +26,7 @@ export type CartProduct = {
   original_customer_price?: number | null;
   price_verified?: boolean;
 };
-
-export type CartItem = CartProduct & {
-  quantity: number;
-};
+export type CartItem = CartProduct & { quantity: number };
 
 type CartContextType = {
   items: CartItem[];
@@ -44,23 +41,16 @@ type CartContextType = {
 
 const STORAGE_KEY = "selbu-market-cart";
 const CART_EVENT = "selbu-cart-updated";
-
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-// Viwango vya commission vya SELBU MARKET
 export function getCommissionRate(price: number): number {
   if (price <= 50000) return 12;
   if (price <= 200000) return 15;
   return 20;
 }
-
-// Hesabu commission kwa usahihi wa decimal mbili.
 export function getCommissionAmount(price: number): number {
-  const rate = getCommissionRate(price);
-  return Math.round(((price * rate) / 100) * 100) / 100;
+  return Math.round(((price * getCommissionRate(price)) / 100) * 100) / 100;
 }
-
-// Bei ambayo mnunuzi anatakiwa kuona.
 export function getCustomerPrice(price: number): number {
   return price + getCommissionAmount(price);
 }
@@ -69,69 +59,169 @@ function getCartSnapshot() {
   if (typeof window === "undefined") return "[]";
   return localStorage.getItem(STORAGE_KEY) || "[]";
 }
-
 function getServerSnapshot() {
   return "[]";
 }
-
 function subscribe(callback: () => void) {
   window.addEventListener(CART_EVENT, callback);
   window.addEventListener("storage", callback);
-
   return () => {
     window.removeEventListener(CART_EVENT, callback);
     window.removeEventListener("storage", callback);
   };
 }
-
-function saveCart(items: CartItem[]) {
+function saveGuestCart(items: CartItem[]) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   window.dispatchEvent(new Event(CART_EVENT));
 }
+function parseCart(snapshot: string): CartItem[] {
+  try {
+    const parsed: unknown = JSON.parse(snapshot);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is CartItem =>
+      item && typeof item.id === "number" && Number.isSafeInteger(item.id) &&
+      typeof item.name === "string" && typeof item.price === "number" &&
+      Number.isFinite(item.price) && typeof item.quantity === "number" &&
+      Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 99
+    );
+  } catch {
+    return [];
+  }
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const snapshot = useSyncExternalStore(
-    subscribe,
-    getCartSnapshot,
-    getServerSnapshot
-  );
-
+  const { user, loading: authLoading } = useAuth();
+  const guestSnapshot = useSyncExternalStore(subscribe, getCartSnapshot, getServerSnapshot);
+  const [accountItems, setAccountItems] = useState<CartItem[]>([]);
+  const [cartOwnerId, setCartOwnerId] = useState<string | null>(null);
   const [pricingStatus, setPricingStatus] = useState<"loading" | "ready" | "error">("loading");
 
-  const items = useMemo<CartItem[]>(() => {
-    try {
-      const parsed: unknown = JSON.parse(snapshot);
+  const items = useMemo(
+    () => user ? (cartOwnerId === user.id ? accountItems : []) : parseCart(guestSnapshot),
+    [user, cartOwnerId, accountItems, guestSnapshot]
+  );
 
-      if (!Array.isArray(parsed)) return [];
+  // On sign-in, merge any guest cart into the account cart once, then use the
+  // database as the durable source across browsers and devices.
+  useEffect(() => {
+    if (authLoading) return;
+    let active = true;
 
-      return parsed.filter(
-        (item): item is CartItem =>
-          item &&
-          typeof item.id === "number" &&
-          typeof item.name === "string" &&
-          typeof item.price === "number" &&
-          Number.isFinite(item.price) &&
-          (item.customer_price === undefined || (typeof item.customer_price === "number" && Number.isFinite(item.customer_price) && item.customer_price >= 0)) &&
-          (item.original_customer_price == null || (typeof item.original_customer_price === "number" && Number.isFinite(item.original_customer_price) && item.original_customer_price >= 0)) &&
-          typeof item.quantity === "number" &&
-          Number.isInteger(item.quantity) &&
-          item.quantity > 0
-      );
-    } catch {
-      return [];
+    async function loadAccountCart() {
+      if (!user) {
+        setCartOwnerId(null);
+        setAccountItems([]);
+        setPricingStatus("ready");
+        return;
+      }
+
+      setPricingStatus("loading");
+      const guestItems = parseCart(getCartSnapshot());
+      const { data: existingRows, error: existingError } = await supabase
+        .from("user_cart_items")
+        .select("product_id,quantity")
+        .eq("user_id", user.id);
+
+      if (existingError) {
+        console.error("SELBU ACCOUNT CART LOAD ERROR:", existingError.message);
+        if (active) setPricingStatus("error");
+        return;
+      }
+
+      const quantities = new Map<number, number>();
+      for (const row of existingRows ?? []) {
+        quantities.set(Number(row.product_id), Number(row.quantity));
+      }
+      for (const item of guestItems) {
+        quantities.set(item.id, Math.min(99, (quantities.get(item.id) ?? 0) + item.quantity));
+      }
+
+      if (guestItems.length > 0) {
+        const mergedRows = [...quantities.entries()].map(([product_id, quantity]) => ({
+          user_id: user.id, product_id, quantity,
+        }));
+        const { error: mergeError } = await supabase
+          .from("user_cart_items")
+          .upsert(mergedRows, { onConflict: "user_id,product_id" });
+        if (mergeError) {
+          console.error("SELBU GUEST CART MERGE ERROR:", mergeError.message);
+          if (active) setPricingStatus("error");
+          return;
+        }
+        localStorage.removeItem(STORAGE_KEY);
+        window.dispatchEvent(new Event(CART_EVENT));
+      }
+
+      const { data: rows, error: rowsError } = await supabase
+        .from("user_cart_items")
+        .select("product_id,quantity")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false });
+
+      if (rowsError) {
+        console.error("SELBU ACCOUNT CART READ ERROR:", rowsError.message);
+        if (active) setPricingStatus("error");
+        return;
+      }
+
+      const ids = (rows ?? []).map((row) => Number(row.product_id));
+      if (ids.length === 0) {
+        if (active) {
+          setAccountItems([]);
+          setCartOwnerId(user.id);
+          setPricingStatus("ready");
+        }
+        return;
+      }
+
+      const { data: products, error: productsError } = await supabase
+        .from("products")
+        .select("id,name,price,image_url,category,stock,quantity_unit")
+        .in("id", ids);
+
+      if (productsError) {
+        console.error("SELBU ACCOUNT CART PRODUCTS ERROR:", productsError.message);
+        if (active) setPricingStatus("error");
+        return;
+      }
+
+      const productMap = new Map((products ?? []).map((product) => [Number(product.id), product]));
+      const loaded: CartItem[] = (rows ?? []).flatMap((row) => {
+        const product = productMap.get(Number(row.product_id));
+        if (!product) return [];
+        return [{
+          id: Number(product.id),
+          name: product.name,
+          price: Number(product.price),
+          image_url: product.image_url,
+          category: product.category,
+          stock: product.stock == null ? null : Number(product.stock),
+          quantity_unit: product.quantity_unit ?? "piece",
+          quantity: Number(row.quantity),
+        }];
+      });
+
+      if (active) {
+        setAccountItems(loaded);
+        setCartOwnerId(user.id);
+        setPricingStatus("loading");
+      }
     }
-  }, [snapshot]);
+
+    void loadAccountCart();
+    return () => { active = false; };
+  }, [user?.id, authLoading]);
 
   const productIdsKey = items.map((item) => item.id).sort((a, b) => a - b).join(",");
 
   useEffect(() => {
     let active = true;
-
     async function refreshPrices() {
       if (!productIdsKey) {
-        setPricingStatus("ready");
+        if (active && (!user || cartOwnerId === user.id)) setPricingStatus("ready");
         return;
       }
+      if (user && cartOwnerId !== user.id) return;
 
       setPricingStatus("loading");
       const ids = productIdsKey.split(",").map(Number);
@@ -146,13 +236,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const { data, error } = await supabase.rpc("get_selbu_product_customer_prices", {
           p_product_ids: ids.slice(index, index + 30),
         });
-
         if (error) {
           console.error("SELBU CART PRICE REFRESH ERROR:", error.message);
           if (active) setPricingStatus("error");
           return;
         }
-
         for (const row of data ?? []) {
           pricingMap.set(Number(row.product_id), {
             effective_seller_price: Number(row.effective_seller_price),
@@ -162,31 +250,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
           });
         }
       }
-
       if (!active) return;
 
-      let current: CartItem[] = [];
-      try {
-        const parsed: unknown = JSON.parse(getCartSnapshot());
-        if (Array.isArray(parsed)) current = parsed as CartItem[];
-      } catch {
-        current = [];
-      }
-
-      const refreshed = current.map((item) => {
+      const refreshed = items.map((item) => {
         const pricing = pricingMap.get(item.id);
-        if (!pricing) {
-          return {
-            ...item,
-            customer_price: undefined,
-            original_customer_price: null,
-            original_price: null,
-            price_verified: false,
-          };
-        }
+        if (!pricing) return {
+          ...item, customer_price: undefined, original_customer_price: null,
+          original_price: null, price_verified: false,
+        };
         return {
-          ...item,
-          price: pricing.effective_seller_price,
+          ...item, price: pricing.effective_seller_price,
           customer_price: pricing.customer_price,
           original_customer_price: pricing.original_customer_price,
           original_price: pricing.original_seller_price,
@@ -194,113 +267,97 @@ export function CartProvider({ children }: { children: ReactNode }) {
         };
       });
 
-      saveCart(refreshed);
+      if (user) setAccountItems(refreshed);
+      else saveGuestCart(refreshed);
       setPricingStatus("ready");
     }
-
     void refreshPrices();
     return () => { active = false; };
-  }, [productIdsKey]);
+  }, [productIdsKey, user?.id, cartOwnerId]);
 
-  const addItem = useCallback(
-    (product: CartProduct) => {
-      const current = items;
-      const existing = current.find((item) => item.id === product.id);
+  const persistAccountItem = useCallback(async (productId: number, quantity: number) => {
+    if (!user) return;
+    if (quantity < 1) {
+      const { error } = await supabase.from("user_cart_items")
+        .delete().eq("user_id", user.id).eq("product_id", productId);
+      if (error) console.error("SELBU CART DELETE ERROR:", error.message);
+      return;
+    }
+    const { error } = await supabase.from("user_cart_items").upsert(
+      { user_id: user.id, product_id: productId, quantity: Math.min(99, quantity) },
+      { onConflict: "user_id,product_id" }
+    );
+    if (error) console.error("SELBU CART SAVE ERROR:", error.message);
+  }, [user?.id]);
 
-      if (existing) {
-        const nextQuantity = existing.quantity + 1;
+  const addItem = useCallback((product: CartProduct) => {
+    const existing = items.find((item) => item.id === product.id);
+    const nextQuantity = Math.min(99, (existing?.quantity ?? 0) + 1);
+    if (product.stock != null && nextQuantity > product.stock) return;
+    if (user) {
+      if (cartOwnerId !== user.id) return;
+      setAccountItems((current) => {
+        const found = current.some((item) => item.id === product.id);
+        return found
+          ? current.map((item) => item.id === product.id ? { ...item, ...product, quantity: nextQuantity } : item)
+          : [...current, { ...product, quantity: nextQuantity }];
+      });
+      void persistAccountItem(product.id, nextQuantity);
+      return;
+    }
+    saveGuestCart(existing
+      ? items.map((item) => item.id === product.id ? { ...item, ...product, quantity: nextQuantity } : item)
+      : [...items, { ...product, quantity: 1 }]);
+  }, [items, user?.id, cartOwnerId, persistAccountItem]);
 
-        if (product.stock != null && nextQuantity > product.stock) return;
+  const removeItem = useCallback((productId: number) => {
+    if (user) {
+      setAccountItems((current) => current.filter((item) => item.id !== productId));
+      void persistAccountItem(productId, 0);
+    } else saveGuestCart(items.filter((item) => item.id !== productId));
+  }, [items, user?.id, persistAccountItem]);
 
-        saveCart(
-          current.map((item) =>
-            item.id === product.id
-              ? { ...item, ...product, quantity: nextQuantity }
-              : item
-          )
-        );
-
-        return;
-      }
-
-      if (product.stock != null && product.stock < 1) return;
-
-      saveCart([...current, { ...product, quantity: 1 }]);
-    },
-    [items]
-  );
-
-  const removeItem = useCallback(
-    (productId: number) => {
-      saveCart(items.filter((item) => item.id !== productId));
-    },
-    [items]
-  );
-
-  const updateQuantity = useCallback(
-    (productId: number, quantity: number) => {
-      if (!Number.isInteger(quantity) || quantity < 1) {
-        saveCart(items.filter((item) => item.id !== productId));
-        return;
-      }
-
-      saveCart(
-        items.map((item) => {
-          if (item.id !== productId) return item;
-
-          const safeQuantity =
-            item.stock != null ? Math.min(quantity, item.stock) : quantity;
-
-          return { ...item, quantity: safeQuantity };
-        })
-      );
-    },
-    [items]
-  );
+  const updateQuantity = useCallback((productId: number, quantity: number) => {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      removeItem(productId);
+      return;
+    }
+    const target = items.find((item) => item.id === productId);
+    if (!target) return;
+    const safeQuantity = Math.min(99, target.stock != null ? Math.min(quantity, target.stock) : quantity);
+    if (user) {
+      setAccountItems((current) => current.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item));
+      void persistAccountItem(productId, safeQuantity);
+    } else {
+      saveGuestCart(items.map((item) => item.id === productId ? { ...item, quantity: safeQuantity } : item));
+    }
+  }, [items, user?.id, persistAccountItem, removeItem]);
 
   const clearCart = useCallback(() => {
-    saveCart([]);
-  }, []);
+    if (user) {
+      setAccountItems([]);
+      void supabase.from("user_cart_items").delete().eq("user_id", user.id)
+        .then(({ error }) => { if (error) console.error("SELBU CART CLEAR ERROR:", error.message); });
+    } else saveGuestCart([]);
+  }, [user?.id]);
 
-  const value = useMemo<CartContextType>(
-    () => ({
-      items,
+  const value = useMemo<CartContextType>(() => ({
+    items,
+    itemCount: items.reduce((total, item) => total + item.quantity, 0),
+    subtotal: items.reduce((total, item) =>
+      total + (item.price_verified ? (item.customer_price ?? 0) : 0) * item.quantity, 0),
+    pricingStatus,
+    addItem,
+    removeItem,
+    updateQuantity,
+    clearCart,
+  }), [items, pricingStatus, addItem, removeItem, updateQuantity, clearCart]);
 
-      itemCount: items.reduce(
-        (total, item) => total + item.quantity,
-        0
-      ),
-
-      // Jumla ya mnunuzi: bei ya seller + commission.
-      // Bei ya awali ya seller haibadilishwi kwenye cart.
-      subtotal: items.reduce(
-        (total, item) =>
-          total + (item.price_verified ? (item.customer_price ?? 0) : 0) * item.quantity,
-        0
-      ),
-
-      pricingStatus,
-      addItem,
-      removeItem,
-      updateQuantity,
-      clearCart,
-    }),
-    [items, pricingStatus, addItem, removeItem, updateQuantity, clearCart]
-  );
-
-  return (
-    <CartContext.Provider value={value}>
-      {children}
-    </CartContext.Provider>
-  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {
   const context = useContext(CartContext);
-
-  if (!context) {
-    throw new Error("useCart must be used inside CartProvider");
-  }
-
+  if (!context) throw new Error("useCart must be used inside CartProvider");
   return context;
 }

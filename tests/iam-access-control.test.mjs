@@ -82,3 +82,69 @@ test("seller video API requires active account and approved seller for upload an
   assert.equal((source.match(/accessContext\.accountStatus === "suspended"/g) ?? []).length, 2);
   assert.equal((source.match(/accessContext\.sellerStatus !== "approved"/g) ?? []).length, 2);
 });
+
+
+test("buyer and seller permissions are authoritative database roles, separate from staff/admin", async () => {
+  const sql = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
+  const access = await read("../src/lib/access-control.ts");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.user_account_roles/);
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql, /REVOKE ALL ON public\.user_account_roles FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /account_enable_buyer_v1/);
+  assert.match(sql, /account_set_active_mode_v1/);
+  assert.match(sql, /NEW\.raw_user_meta_data->>'account_type' IN \('buyer','both'\)/);
+  assert.match(sql, /NEW\.status = 'approved'/);
+  assert.match(sql, /platform_super_admins/);
+  assert.match(access, /platform_my_access_context_v1/);
+  assert.doesNotMatch(access, /user_metadata\?\.account_type/);
+});
+
+test("seller-only checkout and service booking are blocked at the database boundary", async () => {
+  const sql = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
+  const checkoutLayout = await read("../src/app/checkout/layout.tsx");
+  const ordersLayout = await read("../src/app/orders/layout.tsx");
+  assert.match(sql, /selbu_require_buyer_role_for_order_v1/);
+  assert.match(sql, /selbu_require_buyer_role_for_service_booking_v1/);
+  assert.match(sql, /r\.role = 'buyer' AND r\.is_active = true/);
+  assert.match(checkoutLayout, /requireBuyerRole/);
+  assert.match(ordersLayout, /requireBuyerRole/);
+});
+
+test("seller deactivation preserves records, checks outstanding obligations, and supports reapplication", async () => {
+  const sql = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
+  const reapply = await read("../supabase/migrations/20261209140000_seller_reactivation_workflow.sql");
+  const settings = await read("../src/app/seller/settings/page.tsx");
+  const sellPage = await read("../src/app/sell/page.tsx");
+  assert.match(sql, /account_deactivate_seller_v1/);
+  assert.match(sql, /seller_payout_eligibility/);
+  assert.match(sql, /order_cancellation_requests/);
+  assert.match(sql, /order_item_refund_requests/);
+  assert.match(sql, /service_bookings/);
+  assert.match(sql, /premium_subscriptions/);
+  assert.match(sql, /archived_at = COALESCE/);
+  assert.match(sql, /DELETE FROM public\.products/i);
+  assert.match(reapply, /account_request_seller_reactivation_v1/);
+  assert.match(settings, /account_deactivate_seller_v1/);
+  assert.match(settings, /role="dialog"/);
+  assert.match(sellPage, /account_request_seller_reactivation_v1/);
+});
+
+test("authenticated Seller-only accounts can activate Buyer without another identity", async () => {
+  const page = await read("../src/app/become-buyer/page.tsx");
+  const client = await read("../src/app/become-buyer/BecomeBuyerClient.tsx");
+  const sellerDashboard = await read("../src/app/seller/page.tsx");
+  assert.match(page, /requireSignedInUser/);
+  assert.match(client, /account_enable_buyer_v1/);
+  assert.match(sellerDashboard, /Go to Marketplace/);
+  assert.match(sellerDashboard, /Become a Buyer/);
+  assert.match(sellerDashboard, /href="\/account"/);
+});
+
+test("new Google Seller-only registration does not receive Buyer role through login callback", async () => {
+  const callback = await read("../src/app/auth/callback/route.ts");
+  assert.match(callback, /requestedMode === "seller"/);
+  assert.match(callback, /account_type: "seller"/);
+  assert.match(callback, /requestedMode !== "seller"/);
+  assert.match(callback, /account_my_access_v1/);
+  assert.match(callback, /account_enable_buyer_v1/);
+});

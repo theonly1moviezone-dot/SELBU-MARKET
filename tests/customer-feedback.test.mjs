@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync("supabase/migrations/20261208120000_customer_feedback.sql", "utf8");
+const migration = readFileSync("supabase/legacy-migrations/20261208120000_customer_feedback.sql", "utf8");
 const page = readFileSync("src/app/account/feedback/page.tsx", "utf8");
 const account = readFileSync("src/app/account/AccountClient.tsx", "utf8");
 

@@ -154,3 +154,13 @@ test("marketplace administrators are treated as privileged public-only AI sessio
   assert.match(access, /isMarketplaceAdmin: accountData\.is_marketplace_admin === true/);
   assert.match(route, /accessContext\?\.isMarketplaceAdmin/);
 });
+
+
+test("account cart online writes and offline replay share a per-product queue and preserve newly queued work", () => {
+  assert.match(cartProvider, /async function writeAccountCartOperation/);
+  assert.match(cartProvider, /accountCartWriteQueues\.get\(queueKey\)/);
+  assert.match(cartProvider, /const pendingBackup = readAccountCartBackup\(user\.id\)/);
+  assert.match(cartProvider, /const latestBackup = readAccountCartBackup\(user\.id\)/);
+  assert.match(cartProvider, /items: latestBackup\.items,[\s\S]*?pending: latestBackup\.pending\.filter/);
+  assert.match(cartProvider, /await writeAccountCartOperation\(user\.id, operation\)/);
+});

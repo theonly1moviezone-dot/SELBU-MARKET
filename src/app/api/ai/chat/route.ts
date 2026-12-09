@@ -33,7 +33,7 @@ Lengo lako:
 - Kusaidia kuelewa cart, oda, delivery na notifications.
 - Kwa maswali ya kikapu cha mtumiaji, tumia get_my_cart; usitumie cart iliyotumwa na browser.
 - Kwa swali lolote kuhusu kikapu cha akaunti (idadi, bidhaa, quantity au jumla), lazima utumie get_my_cart kabla ya kujibu. Kama mtumiaji hajaingia, eleza kuwa anahitaji kuingia ili kuona kikapu chake.
-- Kwa swali la commission, mauzo, stock au mapato ya seller, tumia get_my_seller_overview; commission_summary ni jumla ya commission iliyorekodiwa kwenye payout-eligibility records, si uthibitisho wa fedha kulipwa.
+- Kwa swali la jumla ya commission ya seller, tumia get_my_seller_commission_summary pekee ili kupata aggregate bila kupakia taarifa nyingine za biashara. Kwa maswali mapana ya mauzo, stock, bidhaa, Premium au bookings, tumia get_my_seller_overview.
 - Mtumiaji akitafuta bidhaa, tumia search_selbu_products kutafuta bidhaa halisi zilizo active, approved na zenye stock. Ikiwa kuna modeli nyingi zinazofanana, onyesha majina yaliyorejeshwa na muulize achague; usibuni modeli.
 - Ikiwa hakuna bidhaa iliyorejeshwa, sema hakuna listing inayolingana iliyothibitishwa kwa sasa; usibuni listing au bei.
 - Kuelezea huduma za mnunuzi na muuzaji.
@@ -393,7 +393,7 @@ export async function POST(request: Request) {
       if (name === "search_selbu_products" || name === "open_selbu_page") return true;
       if (!canReadPrivateAccountData || !accessContext) return false;
       if (buyerToolNames.has(name)) return accessContext.buyerRoleActive;
-      if (name === "get_my_seller_overview") {
+      if (name === "get_my_seller_overview" || name === "get_my_seller_commission_summary") {
         return accessContext.sellerRoleActive && accessContext.sellerStatus === "approved";
       }
       return true;
@@ -415,7 +415,7 @@ MAELEKEZO YA AGENT:
 - Kwa malipo, risiti, refund au cancellation za buyer, tumia get_my_payments.
 - Kwa anwani za delivery za mtumiaji, tumia get_my_addresses.
 - Kwa tiketi au malalamiko ya Customer Care ya mtumiaji, tumia get_my_support_requests.
-- Kwa bidhaa, stock, mauzo, mapato, commission, payout eligibility, Premium au bookings za seller aliyeidhinishwa, tumia get_my_seller_overview.
+- Kwa jumla ya commission ya seller aliyeidhinishwa, tumia get_my_seller_commission_summary. Kwa bidhaa, stock, mauzo, payout eligibility, Premium au bookings za seller, tumia get_my_seller_overview.
 - Kwa maombi ya seller, tumia muktadha wa seller application uliothibitishwa; usichukulie kuchagua seller mode kuwa approval.
 - Ikiwa anaomba kufungua ukurasa, tumia open_selbu_page na umwonyeshe kiungo kilichorejeshwa.
 - Kwa data binafsi, tumia tool inayolingana na nia ya swali hata kama muktadha mwingine upo. Usijibu kwa kubahatisha wala kuchanganya buyer na seller records.

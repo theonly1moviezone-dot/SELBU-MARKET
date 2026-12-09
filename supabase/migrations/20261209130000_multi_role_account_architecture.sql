@@ -128,6 +128,23 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
+  -- Approval is an administrative decision. Never let an applicant or an
+  -- ordinary staff/browser session promote their own seller application.
+  IF TG_OP = 'INSERT' AND NEW.status = 'approved'
+     AND auth.uid() IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM public.platform_super_admins a WHERE a.user_id = auth.uid()
+     ) THEN
+    RAISE EXCEPTION 'Only an authorized platform administrator can approve a seller.' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status
+     AND auth.uid() IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM public.platform_super_admins a WHERE a.user_id = auth.uid()
+     ) THEN
+    RAISE EXCEPTION 'Only an authorized platform administrator can change seller application status.' USING ERRCODE = '42501';
+  END IF;
+
   IF NEW.status = 'approved' THEN
     INSERT INTO public.user_account_roles(user_id,role,is_active,grant_source)
     VALUES(NEW.user_id,'seller',true,'seller_approval')

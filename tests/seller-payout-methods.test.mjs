@@ -31,6 +31,8 @@ test("seller UI supports all six Tanzanian mobile money providers and Premium ba
   }
   assert.match(page, /lipa_namba/);
   assert.match(page, /bank_account/);
+  assert.match(page, /Canara Bank Tanzania/);
+  assert.match(page, /Maendeleo Bank/);
   assert.match(page, /Premium pekee/);
 });
 

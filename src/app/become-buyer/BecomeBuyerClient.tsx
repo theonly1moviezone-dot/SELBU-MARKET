@@ -13,14 +13,19 @@ export default function BecomeBuyerClient() {
   async function activate() {
     setBusy(true);
     setError("");
-    const { error: activationError } = await supabase.rpc("account_enable_buyer_v1");
-    if (activationError) {
-      setError(activationError.message || "Buyer access haikuweza kuwashwa.");
+    try {
+      const { error: activationError } = await supabase.rpc("account_enable_buyer_v1");
+      if (activationError) {
+        setError(activationError.message || "Buyer access haikuweza kuwashwa.");
+        setBusy(false);
+        return;
+      }
+      router.replace("/account");
+      router.refresh();
+    } catch {
+      setError("Muunganisho umekatika. Hakikisha intaneti ipo kisha ujaribu tena.");
       setBusy(false);
-      return;
     }
-    router.replace("/account");
-    router.refresh();
   }
 
   return (

@@ -134,7 +134,7 @@ export async function executeSelbuAgentTool(
       .eq("user_id", userId!)
       .order("updated_at", { ascending: false });
     if (cartError) return { ok: false, error: "Your account cart could not be retrieved." };
-    if (!rows?.length) return { ok: true, data: { items: [], item_count: 0, subtotal: 0, currency: "TZS" } };
+    if (!rows?.length) return { ok: true, data: { items: [], distinct_product_count: 0, item_count: 0, subtotal: 0, currency: "TZS" } };
 
     const ids = rows.map((row: { product_id: number }) => Number(row.product_id));
     const { data: products, error: productsError } = await supabase

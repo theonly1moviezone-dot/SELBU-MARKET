@@ -55,6 +55,8 @@ export default function SellPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [application, setApplication] =
     useState<SellerApplication | null>(null);
+  const [sellerRoleActive, setSellerRoleActive] = useState(false);
+  const [reapplying, setReapplying] = useState(false);
 
   const [sellerName, setSellerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -84,19 +86,27 @@ export default function SellPage() {
           authData.user.user_metadata?.full_name || ""
         );
 
-        const { data, error } = await supabase
-          .from("seller_applications")
-          .select(
-            "id, business_name, phone, business_description, status"
-          )
-          .eq("user_id", authData.user.id)
-          .maybeSingle();
+        const [applicationResult, accessResult] = await Promise.all([
+          supabase
+            .from("seller_applications")
+            .select("id, business_name, phone, business_description, status")
+            .eq("user_id", authData.user.id)
+            .maybeSingle(),
+          supabase.rpc("account_my_access_v1"),
+        ]);
 
-        if (error) throw error;
+        if (applicationResult.error) throw applicationResult.error;
+        if (accessResult.error) throw accessResult.error;
 
-        if (data) {
-          setApplication(data as SellerApplication);
+        if (applicationResult.data) {
+          const savedApplication = applicationResult.data as SellerApplication;
+          setApplication(savedApplication);
+          setSellerName(savedApplication.business_name || authData.user.user_metadata?.full_name || "");
+          setPhone(savedApplication.phone || "");
+          setDescription(savedApplication.business_description || "");
         }
+        const accessData = accessResult.data as { roles?: unknown } | null;
+        setSellerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("seller"));
       } catch (error) {
         console.error("Seller information error:", error);
         setErrorMessage(
@@ -158,6 +168,25 @@ export default function SellPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleSellerReactivation() {
+    setErrorMessage("");
+    setSuccessMessage("");
+    setReapplying(true);
+    const { error } = await supabase.rpc("account_request_seller_reactivation_v1", {
+      p_business_name: sellerName.trim(),
+      p_phone: phone.trim() || null,
+      p_business_description: description.trim() || null,
+    });
+    if (error) {
+      setErrorMessage(error.message || "Ombi la kujiunga tena halikutumwa.");
+      setReapplying(false);
+      return;
+    }
+    if (application) setApplication({ ...application, status: "pending" });
+    setSuccessMessage("Ombi lako jipya limetumwa. Seller access itawashwa tena baada ya kuidhinishwa.");
+    setReapplying(false);
   }
 
   return (
@@ -339,7 +368,26 @@ export default function SellPage() {
                 </Link>
               </div>
             </div>
-          ) : application?.status === "approved" ? (
+          ) : application?.status === "approved" && !sellerRoleActive ? (
+            <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
+              <h3 className="text-lg font-black text-amber-900">Seller access imezimwa</h3>
+              <p className="mt-3 text-sm leading-7 text-amber-900">Unaweza kuomba tena kujiunga bila kutengeneza akaunti mpya. Taarifa za biashara na historia yako zitaendelea kuhifadhiwa. Ombi jipya litahitaji kuidhinishwa kabla ya kufungua Seller Dashboard.</p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-bold text-[#51463a]">Jina la biashara
+                  <input value={sellerName} onChange={(event) => setSellerName(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#e6d9ca] bg-white px-3 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-bold text-[#51463a]">Namba ya simu
+                  <input value={phone} onChange={(event) => setPhone(event.target.value)} className="mt-2 h-11 w-full rounded-xl border border-[#e6d9ca] bg-white px-3 text-sm font-normal" />
+                </label>
+              </div>
+              <label className="mt-3 block text-xs font-bold text-[#51463a]">Maelezo ya biashara
+                <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className="mt-2 w-full rounded-xl border border-[#e6d9ca] bg-white px-3 py-3 text-sm font-normal" />
+              </label>
+              {errorMessage && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
+              {successMessage && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{successMessage}</p>}
+              <button type="button" onClick={() => void handleSellerReactivation()} disabled={reapplying || !sellerName.trim()} className="mt-5 rounded-full bg-[#e79508] px-6 py-3 text-sm font-black text-white disabled:opacity-60">{reapplying ? "Inatuma ombi..." : "Omba tena kuwa muuzaji"}</button>
+            </div>
+          ) : application?.status === "approved" && sellerRoleActive ? (
             <div className="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 sm:p-8">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="text-green-700" size={27} />

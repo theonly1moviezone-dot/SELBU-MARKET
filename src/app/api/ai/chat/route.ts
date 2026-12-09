@@ -435,6 +435,7 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
             supabase,
             canReadPrivateAccountData && !isPrivilegedStaffSession ? authenticatedUser?.id ?? null : null,
             canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.sellerRoleActive === true && accessContext?.sellerStatus === "approved",
+            canReadPrivateAccountData && !isPrivilegedStaffSession && accessContext?.buyerRoleActive === true,
           );
           return { call, result };
         } catch (toolError) {

@@ -74,7 +74,12 @@ test("account cart is persisted per authenticated user and isolated by RLS", () 
   assert.match(cartProvider, /accountStorageKey/);
   assert.match(cartProvider, /pending: \[\.\.\.existingBackup\.pending, operation\]/);
   assert.match(cartProvider, /Replay the latest pending local mutation/);
-  assert.match(cartProvider, /addEventListener\("online", loadAccountCart\)/);
+  assert.match(cartProvider, /addEventListener\("online", scheduleLoad\)/);
+  assert.match(cartProvider, /postgres_changes/);
+  assert.match(cartProvider, /table: "user_cart_items"/);
+  const realtimeMigration = fs.readFileSync("supabase/migrations/20261209190000_account_cart_realtime.sql", "utf8");
+  assert.match(realtimeMigration, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.user_cart_items/);
+  assert.match(realtimeMigration, /REPLICA IDENTITY FULL/);
   assert.match(cartProvider, /crypto\.randomUUID\(\)/);
 
   assert.match(cartProvider, /syncStatus: "local" \| "loading" \| "syncing" \| "synced" \| "error"/);

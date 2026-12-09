@@ -4,12 +4,14 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("OAuth callback never trusts account_type query parameters", async () => {
+test("OAuth callback uses registration intent only for self-service Buyer activation", async () => {
   const source = await read("../src/app/auth/callback/route.ts");
   assert.match(source, /exchangeCodeForSession/);
-  assert.match(source, /\/auth\/continue/);
-  assert.doesNotMatch(source, /searchParams\.get\(["']account_type["']\)/);
-  assert.doesNotMatch(source, /updateUser\(/);
+  assert.match(source, /searchParams\.get\(["']account_type["']\)/);
+  assert.match(source, /account_enable_buyer_v1/);
+  assert.match(source, /account_type: "seller"/);
+  assert.doesNotMatch(source, /account_set_active_mode_v1/);
+  assert.doesNotMatch(source, /user_account_roles/);
 });
 
 test("seller layout uses server-side approved application guard without development bypass", async () => {

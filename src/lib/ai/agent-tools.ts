@@ -137,7 +137,7 @@ export async function executeSelbuAgentTool(
       id: number; name: string; category: string | null; stock: number | null;
       quantity_unit: string | null; is_active: boolean; status: string;
       moderation_status: string; archived_at: string | null;
-    }) => [Number(product.id), product]));
+    }) => [Number(product.id), product] as const));
     const availableIds = (products ?? []).filter((product: {
       id: number; is_active: boolean; status: string; moderation_status: string;
       stock: number | null; archived_at: string | null;

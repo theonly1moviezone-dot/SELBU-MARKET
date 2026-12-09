@@ -16,7 +16,20 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=oauth", url.origin));
   }
 
-  // Do not accept account_type from the callback URL as an authority source.
-  // The continuation route resolves actual seller/staff status server-side.
+  // Buyer activation is self-service and grants buyer permissions only.
+  // The callback parameter can never grant seller, staff, or administrator access.
+  const requestedMode = url.searchParams.get("account_type");
+  if (requestedMode === "buyer" || requestedMode === "both") {
+    const { error: roleError } = await supabase.rpc("account_enable_buyer_v1");
+    if (roleError) {
+      console.error("SELBU BUYER ROLE ACTIVATION ERROR:", roleError.message);
+      return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
+    }
+  }
+
+  // Seller access is still granted only by the database seller-approval trigger.
+  if (requestedMode === "seller" || requestedMode === "both") {
+    return NextResponse.redirect(new URL("/sell", url.origin));
+  }
   return NextResponse.redirect(new URL("/auth/continue", url.origin));
 }

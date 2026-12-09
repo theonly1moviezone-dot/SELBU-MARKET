@@ -210,13 +210,18 @@ export default function SellerPaymentMethodsPage() {
   async function saveMethod(type: MethodType) {
     setError("");
     setNotice("");
+    const existing = methodByType[type];
     const number = type === "mobile_money" ? normalizeTanzaniaPhone(accountNumber[type]) : accountNumber[type].trim();
     if (!holderName[type].trim() || holderName[type].trim().length < 2) {
       setError("Tafadhali weka jina lililosajiliwa kwenye akaunti.");
       return;
     }
-    if (!methodByType[type] && !number) {
+    if (!existing && !number) {
       setError("Tafadhali weka namba ya akaunti.");
+      return;
+    }
+    if (existing && provider[type] !== existing.provider && !number) {
+      setError("Weka namba mpya ya akaunti unapobadilisha mtandao au benki.");
       return;
     }
     if (type === "mobile_money" && number && !/^\+255[67][0-9]{8}$/.test(number)) {

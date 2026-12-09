@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { requirePlatformSuperAdmin } from "@/lib/access-control";
+import { requireMarketplaceAdmin } from "@/lib/access-control";
 
-const modules = [
+const baseModules = [
   {
     href: "/admin/products",
     title: "Product Moderation",
@@ -17,15 +17,14 @@ const modules = [
     title: "Cancellations & Refunds",
     description: "Kagua maombi ya cancellation na hatua za refund.",
   },
-  {
-    href: "/admin/staff",
-    title: "Staff & Permissions",
-    description: "Simamia Customer Care staff na ruhusa zao.",
-  },
 ];
 
 export default async function PlatformAdminHomePage() {
-  await requirePlatformSuperAdmin();
+  const access = await requireMarketplaceAdmin();
+  const modules = [
+    ...baseModules,
+    ...(access.isPlatformSuperAdmin ? [{ href: "/admin/staff", title: "Staff & Permissions", description: "Simamia Customer Care staff na ruhusa zao." }] : []),
+  ];
 
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-10 text-[#292622] sm:px-6">

@@ -47,6 +47,7 @@ export async function executeSelbuAgentTool(
   supabase: SupabaseClient,
   userId: string | null,
   sellerApproved: boolean,
+  buyerEnabled: boolean,
 ): Promise<ToolResult> {
   let args: Record<string, unknown>;
   try {
@@ -63,6 +64,10 @@ export async function executeSelbuAgentTool(
     const sellerPages = ["seller_center", "seller_products", "seller_orders", "seller_services"];
     if (sellerPages.includes(page) && !sellerApproved) {
       return { ok: false, error: "Seller approval is required for this page." };
+    }
+    const buyerPages = ["orders", "addresses", "payments"];
+    if (buyerPages.includes(page) && !buyerEnabled) {
+      return { ok: false, error: "Activate Buyer functionality to open this page." };
     }
     return { ok: true, data: { route: PAGE_ROUTES[page], page } };
   }
@@ -115,6 +120,11 @@ export async function executeSelbuAgentTool(
 
   if (!userId && name !== "search_selbu_products") {
     return { ok: false, error: "Sign in is required to view personal account information." };
+  }
+
+  const buyerOnlyTools = ["get_my_orders", "get_my_payments", "get_my_addresses"];
+  if (buyerOnlyTools.includes(name) && !buyerEnabled) {
+    return { ok: false, error: "Activate Buyer functionality to access buyer account records." };
   }
 
   if (name === "get_my_cart") {
@@ -180,6 +190,7 @@ export async function executeSelbuAgentTool(
       ok: true,
       data: {
         items,
+        distinct_product_count: items.length,
         item_count: items.reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0),
         subtotal: Math.round(subtotal * 100) / 100,
         currency: "TZS",

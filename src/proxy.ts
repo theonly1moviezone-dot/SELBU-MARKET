@@ -43,7 +43,20 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
+  // Refresh cookies only where server-side identity or protected account data
+  // is required. Public catalogue/navigation requests avoid an extra auth hop.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/account/:path*",
+    "/seller/:path*",
+    "/admin/:path*",
+    "/customer-care/:path*",
+    "/checkout/:path*",
+    "/orders/:path*",
+    "/become-buyer",
+    "/auth/:path*",
+    "/staff/:path*",
+    "/api/ai/chat",
+    "/api/seller/:path*",
+    "/sell",
   ],
 };

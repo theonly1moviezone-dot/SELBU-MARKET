@@ -251,12 +251,12 @@ test("platform super-admin post-login destination resolves to an existing protec
 
 test("legacy Seller-only accounts do not silently receive Buyer permissions during role backfill", async () => {
   const migration = await read("../supabase/migrations/20261209200000_preserve_seller_only_role_intent.sql");
-  assert.match(migration, /raw_user_meta_data->>'account_type'\s*,\s*''\)\) = 'seller'/);
+  assert.match(migration, /raw_user_meta_data->>'account_type'\\s*,\\s*''\\)\\) = 'seller'/);
   assert.match(migration, /r\.grant_source = 'migration'/);
   assert.match(migration, /r\.role = 'buyer'/);
   assert.match(migration, /is_active = false/);
   assert.match(migration, /seller_only_legacy_backfill/);
-  assert.match(migration, /WHEN EXISTS \([\s\S]*?r\.role = 'seller'[\s\S]*?THEN 'seller'/);
+  assert.match(migration, /WHEN EXISTS \\([\\s\\S]*?r\.role = 'seller'[\\s\\S]*?THEN 'seller'/);
   assert.match(migration, /ELSE NULL/);
 });
 
@@ -273,4 +273,12 @@ test("marketplace admin routes have server-side authorization and staff tools re
   assert.doesNotMatch(layout, /requirePlatformSuperAdmin/);
   assert.match(adminPage, /access\.isPlatformSuperAdmin \? \[\{ href: "\/admin\/staff"/);
   assert.match(staffPage, /requirePlatformSuperAdmin/);
+});
+
+test("public approved product media reads remain available while only seller media writes require an active role", async () => {
+  const sql = await read("../supabase/migrations/20261209160000_seller_role_write_guards.sql");
+  assert.match(sql, /FOR INSERT TO authenticated[\s\S]*?product_media/);
+  assert.match(sql, /FOR DELETE TO authenticated[\s\S]*?product_media/);
+  assert.doesNotMatch(sql, /FOR ALL TO (?:anon,\\s*)?authenticated/);
+  assert.doesNotMatch(sql, /product media.*FOR SELECT TO anon/is);
 });

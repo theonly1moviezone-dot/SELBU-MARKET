@@ -42,6 +42,51 @@ type CartContextType = {
 
 const STORAGE_KEY = "selbu-market-cart";
 const CART_EVENT = "selbu-cart-updated";
+
+type AccountCartOperation = { id: string; productId: number; quantity: number };
+type AccountCartBackup = { items: CartItem[]; pending: AccountCartOperation[] };
+const accountStorageKey = (userId: string) => `selbu-market-cart:${userId}`;
+
+function readAccountCartBackup(userId: string): AccountCartBackup {
+  try {
+    const raw = localStorage.getItem(accountStorageKey(userId));
+    if (!raw) return { items: [], pending: [] };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return { items: [], pending: [] };
+    const value = parsed as { items?: unknown; pending?: unknown };
+    return {
+      items: Array.isArray(value.items) ? value.items as CartItem[] : [],
+      pending: Array.isArray(value.pending) ? value.pending.filter((item): item is AccountCartOperation =>
+        Boolean(item && typeof item === "object" &&
+          typeof (item as AccountCartOperation).id === "string" &&
+          Number.isSafeInteger((item as AccountCartOperation).productId) &&
+          Number.isInteger((item as AccountCartOperation).quantity)
+        )
+      ) : [],
+    };
+  } catch {
+    return { items: [], pending: [] };
+  }
+}
+
+function writeAccountCartBackup(userId: string, backup: AccountCartBackup) {
+  try {
+    localStorage.setItem(accountStorageKey(userId), JSON.stringify(backup));
+    window.dispatchEvent(new Event(CART_EVENT));
+  } catch (error) {
+    console.error("SELBU LOCAL ACCOUNT CART BACKUP ERROR:", error);
+  }
+}
+
+function unpricedBackupItems(items: CartItem[]) {
+  return items.map((item) => ({
+    ...item,
+    customer_price: undefined,
+    original_customer_price: null,
+    price_verified: false,
+  }));
+}
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function getCommissionRate(price: number): number {

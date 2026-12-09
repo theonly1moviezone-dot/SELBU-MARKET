@@ -16,6 +16,10 @@ AS $function$
       SELECT 1 FROM public.platform_super_admins a
       WHERE a.user_id = auth.uid()
     ),
+    'is_marketplace_admin', EXISTS (
+      SELECT 1 FROM public.marketplace_admins ma
+      WHERE ma.user_id = auth.uid()
+    ),
     'staff_role', (
       SELECT m.role FROM public.support_staff_memberships m
       WHERE m.user_id = auth.uid() AND m.is_active = true

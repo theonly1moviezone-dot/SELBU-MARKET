@@ -139,6 +139,7 @@ BEGIN
   END IF;
   IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status
      AND auth.uid() IS NOT NULL
+     AND COALESCE(pg_catalog.current_setting('selbu.seller_reactivation',true),'false') <> 'true'
      AND NOT EXISTS (
        SELECT 1 FROM public.platform_super_admins a WHERE a.user_id = auth.uid()
      ) THEN

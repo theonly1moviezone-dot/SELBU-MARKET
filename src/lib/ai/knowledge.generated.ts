@@ -776,8 +776,8 @@ function format(items: readonly KnowledgeEntry[]) {
       item.labels.length ? "Visible information: " + item.labels.join(" | ") : "",
       item.links.length ? "Internal links: " + item.links.join(", ") : "",
     ].filter(Boolean);
-    return parts.join("\\n");
-  }).join("\\n\\n");
+    return parts.join("\n");
+  }).join("\n\n");
 }
 
 export function getSelbuKnowledge(accountType?: string) {
@@ -785,5 +785,5 @@ export function getSelbuKnowledge(accountType?: string) {
   if (accountType === "buyer" || accountType === "both") sections.push(format(KNOWLEDGE.buyer));
   if (accountType === "seller" || accountType === "both") sections.push(format(KNOWLEDGE.seller));
   // Admin knowledge remains withheld until a trusted server-side Admin check is implemented.
-  return sections.filter(Boolean).join("\\n\\n").slice(0, 12000);
+  return sections.filter(Boolean).join("\n\n").slice(0, 12000);
 }

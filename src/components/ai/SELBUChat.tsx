@@ -86,13 +86,7 @@ export default function SELBUChat() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          message,
-          cartItems: cartItems.map((item) => ({
-            product_id: item.id,
-            quantity: item.quantity,
-          })),
-        }),
+        body: JSON.stringify({ message }),
       });
 
       const data = await response.json();

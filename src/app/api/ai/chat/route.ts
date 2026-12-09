@@ -50,7 +50,7 @@ KANUNI ZA BEI NA COMMISSION:
 `;
 
 const STOP_WORDS = new Set([
-  "na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika",
+  "na", "ni", "ya", "wa", "za", "kwa", "kwenye", "katika", "bidhaa", "product", "products", "nunua", "kununua", "bei", "price", "stock", "tafuta", "search", "find", "available", "inapatikana",
   "hii", "hizo", "hizi", "huyo", "hiyo", "vipi", "nini",
   "gani", "tafadhali", "naomba", "nataka", "ninataka",
   "una", "unaweza", "je", "mimi", "yangu", "zangu",
@@ -92,7 +92,7 @@ function parseConversationHistory(value: unknown): ConversationMessage[] {
 }
 
 function isProductSearchQuestion(message: string): boolean {
-  return /\b(bidhaa|products?|nunua|kununua|unauza|kuuza|tafuta|search|find|bei|price|gharama ya bidhaa|stock|inapatikana|available|simu|iphone|samsung|laptop|computer|viatu|nguo|friji|runinga|television|tv|meza|kitanda|mchele|mahindi|mbuzi|kuku|maua|miche)\b/i.test(message);
+  return /\b(bidhaa|products?|nunua|kununua|unauza|kuuza|tafuta|search|find|buy|shopping|shop|bei|price|gharama ya bidhaa|stock|inapatikana|available|simu|phone|phones|iphone|samsung|laptop|computer|tablet|camera|watch|viatu|shoes|nguo|clothes|friji|runinga|television|tv|meza|kitanda|mchele|mahindi|mbuzi|kuku|maua|miche)\b/i.test(message);
 }
 
 function parseCartItems(value: unknown): IncomingCartItem[] {

@@ -120,37 +120,6 @@ function extractSearchTerms(message: string): string[] {
   ].slice(0, 5);
 }
 
-function isOrderQuestion(message: string) {
-  return /\b(oda|maagizo|order|orders|order yangu|oda yangu|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|nimeagiza|nilichoagiza|bidhaa nilizoagiza|hali ya oda|status ya oda)\b/i.test(message);
-}
-
-function isNotificationQuestion(message: string) {
-  // Do not treat every generic mention of "taarifa" as a notification request.
-  return /\b(notification|notifications|arifa|notisi|ujumbe mpya|ujumbe wangu|notifications zangu|taarifa mpya|taarifa nilizopokea|ujumbe nilizopokea|nimepokea taarifa|nimepata arifa)\b/i.test(message);
-}
-
-function isSellerApplicationQuestion(message: string) {
-  return /\b(muuzaji|seller|biashara yangu|maombi ya kuuza|seller application|account type|aina ya akaunti)\b/i.test(
-    message
-  );
-}
-
-function isAddressQuestion(message: string) {
-  return /\b(anwani|address|delivery address|maeneo yangu|mahali pa kufikishiwa|namba ya simu yangu)\b/i.test(message);
-}
-
-function isPaymentQuestion(message: string) {
-  return /\b(malipo|payment|payments|paid|nimelipa|nililipa|nimefanya malipo|malipo yangu|risiti|receipt|risiti yangu|refund|refunds|refund yangu|rejesho|kurudisha fedha|payout|payouts|muamala|transactions?|transaction yangu|fedha zangu|cancellation|cancel order|nimeomba kurejeshewa)\b/i.test(message);
-}
-
-function isSupportQuestion(message: string) {
-  return /\b(customer care|msaada|support|tiketi|ticket|malalamiko|complaint|support request)\b/i.test(message);
-}
-
-function isSellerBusinessQuestion(message: string) {
-  return /\b(bidhaa zangu|my products|bidhaa nilizoweka|bidhaa nilizopakia|bidhaa nilizotangaza|stock yangu|stock ya bidhaa|inventory|mauzo yangu|nimeuza|oda nilizopokea|orders received|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|withdrawal|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking za wateja wangu|premium yangu|subscription yangu|usajili wangu wa premium|fedha zangu kama muuzaji|mauzo ya biashara yangu|bidhaa nilizonazo)\b/i.test(message);
-}
-
 function isServiceQuestion(message: string) {
   return /\b(huduma|service|services|booking|bookings|appointment|miadi|mtoa huduma|provider)\b/i.test(message);
 }
@@ -325,10 +294,6 @@ export async function POST(request: Request) {
     const searchTerms = extractSearchTerms(message);
 
     const contextSections: string[] = [];
-    if (identityLookupFailed) {
-      contextSections.push("ACCOUNT CONTEXT: Uthibitishaji wa akaunti haukupatikana kwa muda. Jibu maswali ya jumla ya SELBU pekee; usidai kuona taarifa binafsi.");
-    }
-
     // Public product discovery is performed on demand by the search_selbu_products
     // agent tool. Do not query the catalogue for unrelated chat messages.
 

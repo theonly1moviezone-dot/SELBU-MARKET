@@ -274,7 +274,7 @@ export async function POST(request: Request) {
       ? { data: { user: accessContext.user }, error: null }
       : await supabase.auth.getUser();
     const authenticatedUser = accessContext?.user ?? (!sessionError ? sessionData.user : null);
-    const isPrivilegedStaffSession = Boolean(accessContext?.staffRole || accessContext?.isPlatformSuperAdmin);
+    const isPrivilegedStaffSession = Boolean(accessContext?.staffRole || accessContext?.isPlatformSuperAdmin || accessContext?.isMarketplaceAdmin);
     const canReadPrivateAccountData = Boolean(accessContext && authenticatedUser && !isPrivilegedStaffSession);
 
     if (accessContext?.accountStatus === "suspended") {

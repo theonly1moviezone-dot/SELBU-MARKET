@@ -29,6 +29,8 @@ test("streamed tool execution preserves the server-side Buyer/Seller access boun
   assert.match(route, /accessContext\?\.sellerRoleActive === true && accessContext\?\.sellerStatus === "approved"/);
   assert.match(route, /accessContext\?\.buyerRoleActive === true/);
   assert.match(route, /for \(let round = 0; round < 3; round \+= 1\)/);
+  assert.match(route, /for \(const call of generated\.toolCalls\)/);
+  assert.doesNotMatch(route, /Promise\.all\(generated\.toolCalls/);
   assert.match(route, /streamCompletion\("none"\)/);
 });
 

@@ -395,7 +395,7 @@ export default function AccountClient() {
     },
   ];
   const visibleLinks = links.filter((item) =>
-    buyerRoleActive || !["/orders", "/account/payments", "/account/addresses", "/account/service-bookings"].includes(item.href)
+    buyerRoleActive || !["/account/overview", "/orders", "/account/payments", "/account/addresses", "/account/service-bookings", "/account/wishlist"].includes(item.href)
   );
 
   return (

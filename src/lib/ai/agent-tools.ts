@@ -32,9 +32,14 @@ function parseObject(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
+function asText(value: unknown, max = 80): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
 /**
- * Executes only explicitly allowlisted, read-only SELBU tools.
- * Every private query is scoped to the authenticated user on the server.
+ * Read-only tools for public marketplace discovery and the current user's own
+ * records. Private queries always carry an explicit user_id filter and rely on
+ * Supabase RLS as a second authorization boundary.
  */
 export async function executeSelbuAgentTool(
   name: string,
@@ -51,8 +56,8 @@ export async function executeSelbuAgentTool(
   }
 
   if (name === "open_selbu_page") {
-    const page = args.page;
-    if (typeof page !== "string" || !Object.hasOwn(PAGE_ROUTES, page)) {
+    const page = asText(args.page, 50);
+    if (!Object.hasOwn(PAGE_ROUTES, page)) {
       return { ok: false, error: "Page is not in the approved navigation list." };
     }
     const sellerPages = ["seller_center", "seller_products", "seller_orders", "seller_services"];
@@ -63,16 +68,15 @@ export async function executeSelbuAgentTool(
   }
 
   if (name === "search_selbu_products") {
-    const query = typeof args.query === "string" ? args.query.trim().slice(0, 80) : "";
-    const category = typeof args.category === "string" ? args.category.trim().slice(0, 80) : "";
+    const query = asText(args.query);
+    const category = asText(args.category);
     if (query.length < 2 && !category) {
       return { ok: false, error: "Provide a product name or category." };
     }
 
-    // Use the database-owned search RPC: it applies visibility rules and the
-    // authoritative customer price (including active offers and commission).
-    // This also avoids interpolating untrusted text into PostgREST .or() syntax.
-    const { data, error } = await supabase.rpc("search_selbu_marketplace_products_v2", {
+    // IMPORTANT: this is the RPC name actually created by migration
+    // 20261205100000_customer_pricing_search_rpcs.sql (no "_v2" suffix).
+    const { data, error } = await supabase.rpc("search_selbu_marketplace_products", {
       p_category: category || null,
       p_search: query || null,
       p_min_customer_price: null,
@@ -81,54 +85,187 @@ export async function executeSelbuAgentTool(
       p_offset: 0,
       p_limit: 8,
     });
-
     if (error) return { ok: false, error: "Product search could not be verified." };
 
     return {
       ok: true,
-      data: (data ?? []).map((item: { id: number; name: string; description: string | null; category: string | null; stock: number; quantity_unit: string | null; customer_price: number | string | null; original_customer_price: number | string | null }) => ({
+      data: (data ?? []).map((item: {
+        id: number;
+        name: string;
+        description: string | null;
+        category: string | null;
+        stock: number;
+        customer_price: number | string | null;
+        original_customer_price: number | string | null;
+        total_count?: number;
+      }) => ({
         id: item.id,
         name: item.name,
         description: item.description,
         category: item.category,
         stock: item.stock,
-        unit: item.quantity_unit,
         customer_price: item.customer_price == null ? null : Number(item.customer_price),
         original_customer_price: item.original_customer_price == null
           ? null
           : Number(item.original_customer_price),
+        total_count: item.total_count ?? null,
       })),
     };
   }
 
+  if (!userId && name !== "search_selbu_products") {
+    return { ok: false, error: "Sign in is required to view personal account information." };
+  }
+
   if (name === "get_my_orders") {
-    if (!userId) return { ok: false, error: "Sign in is required to view personal orders." };
     const { data: orders, error } = await supabase
       .from("orders")
       .select("id,order_number,status,total_amount,created_at")
-      .eq("buyer_id", userId)
+      .eq("buyer_id", userId!)
       .order("created_at", { ascending: false })
       .limit(10);
     if (error) return { ok: false, error: "Your orders could not be retrieved." };
-    return { ok: true, data: orders ?? [] };
+
+    const orderIds = (orders ?? []).map((order: { id: number }) => order.id);
+    if (orderIds.length === 0) return { ok: true, data: { orders: [], items: [] } };
+
+    const { data: items, error: itemsError } = await supabase
+      .from("order_items")
+      .select("id,order_id,product_name,quantity,gross_amount,status,tracking_number,delivery_provider,shipped_at,delivered_at")
+      .in("order_id", orderIds);
+
+    return {
+      ok: true,
+      data: {
+        orders: orders ?? [],
+        items: itemsError ? null : items ?? [],
+        items_error: itemsError ? "Order item details could not be retrieved." : null,
+      },
+    };
+  }
+
+  if (name === "get_my_notifications") {
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("title,message,type,is_read,created_at")
+      .eq("user_id", userId!)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error) return { ok: false, error: "Your notifications could not be retrieved." };
+    return { ok: true, data: data ?? [] };
+  }
+
+  if (name === "get_my_payments") {
+    const [receipts, refunds, cancellations] = await Promise.all([
+      supabase.from("marketplace_payment_receipts")
+        .select("receipt_number,order_number,provider_name,payment_method,amount_paid,currency,paid_at")
+        .eq("buyer_id", userId!).order("paid_at", { ascending: false }).limit(10),
+      supabase.from("marketplace_refund_transactions")
+        .select("order_id,amount,currency,refund_status,verified_at,created_at")
+        .eq("buyer_id", userId!).order("created_at", { ascending: false }).limit(10),
+      supabase.from("order_cancellation_requests")
+        .select("request_reference,order_id,reason_code,request_status,decision_reason,created_at,updated_at")
+        .eq("buyer_id", userId!).order("created_at", { ascending: false }).limit(10),
+    ]);
+    return {
+      ok: true,
+      data: {
+        receipts: receipts.error ? null : receipts.data ?? [],
+        refunds: refunds.error ? null : refunds.data ?? [],
+        cancellations: cancellations.error ? null : cancellations.data ?? [],
+        retrieval_errors: [
+          receipts.error ? "Payment receipts unavailable." : null,
+          refunds.error ? "Refund records unavailable." : null,
+          cancellations.error ? "Cancellation requests unavailable." : null,
+        ].filter(Boolean),
+      },
+    };
+  }
+
+  if (name === "get_my_addresses") {
+    const { data, error } = await supabase
+      .from("customer_addresses")
+      .select("label,country,region,district,ward,street,house_number,delivery_instructions,is_default")
+      .eq("user_id", userId!)
+      .order("is_default", { ascending: false })
+      .limit(5);
+    if (error) return { ok: false, error: "Your saved addresses could not be retrieved." };
+    return { ok: true, data: data ?? [] };
+  }
+
+  if (name === "get_my_support_requests") {
+    const { data, error } = await supabase
+      .from("customer_support_requests")
+      .select("reference_number,category,order_number,subject,status,created_at,updated_at")
+      .eq("user_id", userId!)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error) return { ok: false, error: "Your support requests could not be retrieved." };
+    return { ok: true, data: data ?? [] };
+  }
+
+  if (name === "get_my_seller_overview") {
+    if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
+    const [products, sales, payouts, subscription, services, bookings] = await Promise.all([
+      supabase.from("products")
+        .select("id,name,category,price,stock,status,is_active,moderation_status,created_at")
+        .eq("seller_id", userId!).order("created_at", { ascending: false }).limit(25),
+      supabase.from("order_items")
+        .select("product_name,quantity,seller_amount,status,created_at,delivered_at")
+        .eq("seller_id", userId!).order("created_at", { ascending: false }).limit(50),
+      supabase.from("seller_payout_eligibility")
+        .select("gross_amount,commission_amount,net_amount,eligibility_status,hold_reason,evaluated_at,created_at")
+        .eq("seller_id", userId!).order("created_at", { ascending: false }).limit(25),
+      supabase.from("premium_subscriptions")
+        .select("status,amount,currency,billing_period_days,starts_at,expires_at,auto_renew")
+        .eq("seller_id", userId!).maybeSingle(),
+      supabase.from("marketplace_services")
+        .select("id,title,service_category,description,location,price,advance_amount,duration_minutes,status,is_active,created_at")
+        .eq("provider_id", userId!).order("created_at", { ascending: false }).limit(25),
+      supabase.from("service_bookings")
+        .select("id,service_id,scheduled_at,status,payment_status,service_price_snapshot,advance_amount_snapshot,paid_at,buyer_received_at,created_at")
+        .eq("provider_id", userId!).order("created_at", { ascending: false }).limit(25),
+    ]);
+
+    const section = (result: { data: unknown; error: { message: string } | null }) => ({
+      data: result.error ? null : result.data,
+      error: result.error ? "This seller data could not be retrieved." : null,
+    });
+    return {
+      ok: true,
+      data: {
+        products: section(products),
+        sales: section(sales),
+        payout_eligibility: section(payouts),
+        premium_subscription: section(subscription),
+        services: section(services),
+        provider_bookings: section(bookings),
+        note: "Sales and payout eligibility are separate. Eligibility is not proof that a payout was transferred.",
+      },
+    };
   }
 
   return { ok: false, error: "This tool is not available." };
 }
+
+const emptyParameters = {
+  type: "object",
+  properties: {},
+  additionalProperties: false,
+};
 
 export const SELBU_AGENT_TOOLS = [
   {
     type: "function" as const,
     function: {
       name: "search_selbu_products",
-      description: "Search currently active, approved, in-stock SELBU products and verified customer prices. Use when the user asks to find, browse, compare or check product availability.",
+      description: "Search live, active, approved and in-stock SELBU products with verified customer prices. Use whenever the user asks to find, browse, compare or check product availability.",
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "Product name or search phrase." },
-          category: { type: "string", description: "Optional product category." },
+          query: { type: "string", description: "Product name or search phrase; optional when category is supplied." },
+          category: { type: "string", description: "Exact product category, optional." },
         },
-        required: ["query"],
         additionalProperties: false,
       },
     },
@@ -137,8 +274,48 @@ export const SELBU_AGENT_TOOLS = [
     type: "function" as const,
     function: {
       name: "get_my_orders",
-      description: "Retrieve the signed-in user's own buyer orders. Use when the user asks about their orders or order status.",
-      parameters: { type: "object", properties: {}, additionalProperties: false },
+      description: "Retrieve the signed-in user's own buyer orders and their line-item delivery statuses. Use for order, tracking and delivery questions.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_notifications",
+      description: "Retrieve only the signed-in user's own notifications. Use only when the user asks about notifications, new alerts or messages received in their account.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_payments",
+      description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds and cancellation requests. Use for payment, receipt, refund or cancellation questions.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_addresses",
+      description: "Retrieve the signed-in user's own saved delivery addresses. Use for questions about their saved address or delivery location. Do not disclose address details unless relevant to the question.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_support_requests",
+      description: "Retrieve only the signed-in user's own Customer Care support requests and their statuses.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_seller_overview",
+      description: "Retrieve the signed-in approved seller's own products, stock, sales, payout eligibility, Premium subscription, service listings and provider bookings. Never use for another seller.",
+      parameters: emptyParameters,
     },
   },
   {
@@ -149,11 +326,7 @@ export const SELBU_AGENT_TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          page: {
-            type: "string",
-            enum: Object.keys(PAGE_ROUTES),
-            description: "The approved SELBU page identifier.",
-          },
+          page: { type: "string", enum: Object.keys(PAGE_ROUTES), description: "The approved SELBU page identifier." },
         },
         required: ["page"],
         additionalProperties: false,

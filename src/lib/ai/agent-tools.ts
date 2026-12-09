@@ -307,6 +307,19 @@ export async function executeSelbuAgentTool(
     return { ok: true, data: data ?? [] };
   }
 
+  if (name === "get_my_seller_commission_summary") {
+    if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
+    const { data, error } = await supabase.rpc("get_my_seller_commission_summary_v1");
+    if (error) return { ok: false, error: "Your seller commission summary could not be retrieved." };
+    return {
+      ok: true,
+      data: {
+        summary: data,
+        note: "Commission totals include only rows recorded in seller_payout_eligibility. They do not include unsettled or pending orders and are not proof that a payout was transferred.",
+      },
+    };
+  }
+
   if (name === "get_my_seller_overview") {
     if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
     const [products, sales, payouts, subscription, services, bookings, commissionSummary] = await Promise.all([
@@ -428,6 +441,14 @@ export const SELBU_AGENT_TOOLS = [
     function: {
       name: "get_my_support_requests",
       description: "Retrieve only the signed-in user's own Customer Care support requests and their statuses.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_seller_commission_summary",
+      description: "Retrieve only the signed-in approved seller's recorded commission aggregate. Use for commission total or recorded commission questions. This is not proof of payout transfer.",
       parameters: emptyParameters,
     },
   },

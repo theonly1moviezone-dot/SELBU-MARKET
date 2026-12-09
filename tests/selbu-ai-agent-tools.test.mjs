@@ -78,3 +78,13 @@ test("account cart is persisted per authenticated user and isolated by RLS", () 
   assert.doesNotMatch(chat, /cartItems:/);
   assert.doesNotMatch(route, /parseCartItems|body\.cartItems/);
 });
+
+test("seller AI commission totals are aggregated for the authenticated seller only", () => {
+  const migration = fs.readFileSync("supabase/migrations/20261209121000_seller_commission_summary_rpc.sql", "utf8");
+  assert.match(migration, /get_my_seller_commission_summary_v1/);
+  assert.match(migration, /SECURITY INVOKER/);
+  assert.match(migration, /WHERE seller_id = auth\.uid\(\)/);
+  assert.match(tools, /get_my_seller_commission_summary_v1/);
+  assert.match(tools, /commission_summary:/);
+  assert.match(tools, /An approved seller account is required/);
+});

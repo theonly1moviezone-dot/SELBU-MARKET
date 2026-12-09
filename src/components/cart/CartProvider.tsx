@@ -37,6 +37,7 @@ type CartContextType = {
   updateQuantity: (productId: number, quantity: number) => void;
   clearCart: () => void;
   pricingStatus: "loading" | "ready" | "error";
+  syncStatus: "local" | "loading" | "syncing" | "synced" | "error";
 };
 
 const STORAGE_KEY = "selbu-market-cart";
@@ -95,6 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [accountItems, setAccountItems] = useState<CartItem[]>([]);
   const [cartOwnerId, setCartOwnerId] = useState<string | null>(null);
   const [pricingStatus, setPricingStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [syncStatus, setSyncStatus] = useState<"local" | "loading" | "syncing" | "synced" | "error">("loading");
 
   const items = useMemo(
     () => user ? (cartOwnerId === user.id ? accountItems : []) : parseCart(guestSnapshot),
@@ -112,10 +114,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setCartOwnerId(null);
         setAccountItems([]);
         setPricingStatus("ready");
+        setSyncStatus("local");
         return;
       }
 
       setPricingStatus("loading");
+      setSyncStatus("loading");
       const guestItems = parseCart(getCartSnapshot());
       const { data: existingRows, error: existingError } = await supabase
         .from("user_cart_items")
@@ -124,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (existingError) {
         console.error("SELBU ACCOUNT CART LOAD ERROR:", existingError.message);
-        if (active) setPricingStatus("error");
+        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
         return;
       }
 
@@ -145,7 +149,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           .upsert(mergedRows, { onConflict: "user_id,product_id" });
         if (mergeError) {
           console.error("SELBU GUEST CART MERGE ERROR:", mergeError.message);
-          if (active) setPricingStatus("error");
+          if (active) { setPricingStatus("error"); setSyncStatus("error"); }
           return;
         }
         localStorage.removeItem(STORAGE_KEY);
@@ -160,7 +164,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (rowsError) {
         console.error("SELBU ACCOUNT CART READ ERROR:", rowsError.message);
-        if (active) setPricingStatus("error");
+        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
         return;
       }
 
@@ -170,6 +174,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           setAccountItems([]);
           setCartOwnerId(user.id);
           setPricingStatus("ready");
+          setSyncStatus("synced");
         }
         return;
       }
@@ -181,7 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (productsError) {
         console.error("SELBU ACCOUNT CART PRODUCTS ERROR:", productsError.message);
-        if (active) setPricingStatus("error");
+        if (active) { setPricingStatus("error"); setSyncStatus("error"); }
         return;
       }
 
@@ -205,6 +210,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setAccountItems(loaded);
         setCartOwnerId(user.id);
         setPricingStatus("loading");
+        setSyncStatus("synced");
       }
     }
 
@@ -277,17 +283,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const persistAccountItem = useCallback(async (productId: number, quantity: number) => {
     if (!user) return;
+    setSyncStatus("syncing");
     if (quantity < 1) {
       const { error } = await supabase.from("user_cart_items")
         .delete().eq("user_id", user.id).eq("product_id", productId);
-      if (error) console.error("SELBU CART DELETE ERROR:", error.message);
+      if (error) { console.error("SELBU CART DELETE ERROR:", error.message); setSyncStatus("error"); }
+      else setSyncStatus("synced");
       return;
     }
     const { error } = await supabase.from("user_cart_items").upsert(
       { user_id: user.id, product_id: productId, quantity: Math.min(99, quantity) },
       { onConflict: "user_id,product_id" }
     );
-    if (error) console.error("SELBU CART SAVE ERROR:", error.message);
+    if (error) { console.error("SELBU CART SAVE ERROR:", error.message); setSyncStatus("error"); }
+    else setSyncStatus("synced");
   }, [user]);
 
   const addItem = useCallback((product: CartProduct) => {
@@ -336,8 +345,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => {
     if (user) {
       setAccountItems([]);
+      setSyncStatus("syncing");
       void supabase.from("user_cart_items").delete().eq("user_id", user.id)
-        .then(({ error }) => { if (error) console.error("SELBU CART CLEAR ERROR:", error.message); });
+        .then(({ error }) => {
+          if (error) { console.error("SELBU CART CLEAR ERROR:", error.message); setSyncStatus("error"); }
+          else setSyncStatus("synced");
+        });
     } else saveGuestCart([]);
   }, [user]);
 
@@ -347,11 +360,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     subtotal: items.reduce((total, item) =>
       total + (item.price_verified ? (item.customer_price ?? 0) : 0) * item.quantity, 0),
     pricingStatus,
+    syncStatus,
     addItem,
     removeItem,
     updateQuantity,
     clearCart,
-  }), [items, pricingStatus, addItem, removeItem, updateQuantity, clearCart]);
+  }), [items, pricingStatus, syncStatus, addItem, removeItem, updateQuantity, clearCart]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

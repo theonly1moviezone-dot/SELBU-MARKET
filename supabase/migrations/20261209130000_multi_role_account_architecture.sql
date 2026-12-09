@@ -334,6 +334,7 @@ BEGIN
     SELECT 1 FROM public.order_cancellation_requests cr
     JOIN public.order_items oi ON oi.order_id = cr.order_id
     WHERE oi.seller_id = v_user
+      AND (cr.order_item_id IS NULL OR cr.order_item_id = oi.id)
       AND cr.request_status IN ('auto_approved_refund_pending','under_review','return_refund_required','approved_refund_pending','refund_processing')
   ) THEN
     RAISE EXCEPTION 'Kuna maombi ya cancellation/refund ambayo hayajatatuliwa.' USING ERRCODE = 'P0001';

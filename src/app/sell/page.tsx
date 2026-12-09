@@ -56,6 +56,7 @@ export default function SellPage() {
   const [application, setApplication] =
     useState<SellerApplication | null>(null);
   const [sellerRoleActive, setSellerRoleActive] = useState(false);
+  const [buyerRoleActive, setBuyerRoleActive] = useState(false);
   const [reapplying, setReapplying] = useState(false);
 
   const [sellerName, setSellerName] = useState("");
@@ -107,6 +108,7 @@ export default function SellPage() {
         }
         const accessData = accessResult.data as { roles?: unknown } | null;
         setSellerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("seller"));
+        setBuyerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("buyer"));
       } catch (error) {
         console.error("Seller information error:", error);
         setErrorMessage(
@@ -197,13 +199,20 @@ export default function SellPage() {
             <BrandLogo size="medium" />
           </Link>
 
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-sm font-bold text-[#746b61] hover:text-[#e79508]"
-          >
-            <ArrowLeft size={17} />
-            Rudi dukani
-          </Link>
+          <nav className="flex items-center gap-3">
+            {userId && !buyerRoleActive && (
+              <Link href="/become-buyer" className="rounded-xl bg-[#e79508] px-3 py-2 text-xs font-black text-white hover:bg-[#c77e00] sm:px-4 sm:text-sm">
+                Become a Buyer
+              </Link>
+            )}
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#746b61] hover:text-[#e79508]"
+            >
+              <ArrowLeft size={17} />
+              Rudi dukani
+            </Link>
+          </nav>
         </div>
       </header>
 

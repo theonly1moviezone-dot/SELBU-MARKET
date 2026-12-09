@@ -164,12 +164,12 @@ function parseCartItems(value: unknown): IncomingCartItem[] {
 }
 
 function isOrderQuestion(message: string) {
-  return /\\b(oda|maagizo|order|orders|order yangu|oda yangu|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|nimeagiza|nilichoagiza|bidhaa nilizoagiza|hali ya oda|status ya oda)\\b/i.test(message);
+  return /\b(oda|maagizo|order|orders|order yangu|oda yangu|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|nimeagiza|nilichoagiza|bidhaa nilizoagiza|hali ya oda|status ya oda)\b/i.test(message);
 }
 
 function isNotificationQuestion(message: string) {
   // Do not treat every generic mention of "taarifa" as a notification request.
-  return /\\b(notification|notifications|arifa|notisi|ujumbe mpya|ujumbe wangu|notifications zangu|taarifa mpya|taarifa nilizopokea|ujumbe nilizopokea|nimepokea taarifa|nimepata arifa)\\b/i.test(message);
+  return /\b(notification|notifications|arifa|notisi|ujumbe mpya|ujumbe wangu|notifications zangu|taarifa mpya|taarifa nilizopokea|ujumbe nilizopokea|nimepokea taarifa|nimepata arifa)\b/i.test(message);
 }
 
 function isSellerApplicationQuestion(message: string) {
@@ -183,7 +183,7 @@ function isAddressQuestion(message: string) {
 }
 
 function isPaymentQuestion(message: string) {
-  return /\\b(malipo|payment|payments|paid|nimelipa|nililipa|nimefanya malipo|malipo yangu|risiti|receipt|risiti yangu|refund|refunds|refund yangu|rejesho|kurudisha fedha|payout|payouts|muamala|transactions?|transaction yangu|fedha zangu|cancellation|cancel order|nimeomba kurejeshewa)\\b/i.test(message);
+  return /\b(malipo|payment|payments|paid|nimelipa|nililipa|nimefanya malipo|malipo yangu|risiti|receipt|risiti yangu|refund|refunds|refund yangu|rejesho|kurudisha fedha|payout|payouts|muamala|transactions?|transaction yangu|fedha zangu|cancellation|cancel order|nimeomba kurejeshewa)\b/i.test(message);
 }
 
 function isSupportQuestion(message: string) {
@@ -191,7 +191,7 @@ function isSupportQuestion(message: string) {
 }
 
 function isSellerBusinessQuestion(message: string) {
-  return /\\b(bidhaa zangu|my products|bidhaa nilizoweka|bidhaa nilizopakia|bidhaa nilizotangaza|stock yangu|stock ya bidhaa|inventory|mauzo yangu|nimeuza|oda nilizopokea|orders received|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|withdrawal|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking za wateja wangu|premium yangu|subscription yangu|usajili wangu wa premium|fedha zangu kama muuzaji|mauzo ya biashara yangu|bidhaa nilizonazo)\\b/i.test(message);
+  return /\b(bidhaa zangu|my products|bidhaa nilizoweka|bidhaa nilizopakia|bidhaa nilizotangaza|stock yangu|stock ya bidhaa|inventory|mauzo yangu|nimeuza|oda nilizopokea|orders received|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|withdrawal|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking za wateja wangu|premium yangu|subscription yangu|usajili wangu wa premium|fedha zangu kama muuzaji|mauzo ya biashara yangu|bidhaa nilizonazo)\b/i.test(message);
 }
 
 function isServiceQuestion(message: string) {

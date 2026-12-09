@@ -242,7 +242,7 @@ test("platform super-admin post-login destination resolves to an existing protec
   const access = await read("../src/lib/access-control.ts");
   const adminPage = await read("../src/app/admin/page.tsx");
   assert.match(access, /if \(context\.isPlatformSuperAdmin\) return "\/admin"/);
-  assert.match(adminPage, /requirePlatformSuperAdmin/);
+  assert.match(adminPage, /requireMarketplaceAdmin/);
   for (const route of ["/admin/products", "/admin/services", "/admin/cancellations", "/admin/staff"]) {
     assert.ok(adminPage.includes(route));
   }
@@ -258,4 +258,19 @@ test("legacy Seller-only accounts do not silently receive Buyer permissions duri
   assert.match(migration, /seller_only_legacy_backfill/);
   assert.match(migration, /WHEN EXISTS \([\s\S]*?r\.role = 'seller'[\s\S]*?THEN 'seller'/);
   assert.match(migration, /ELSE NULL/);
+});
+
+
+test("marketplace admin routes have server-side authorization and staff tools remain super-admin-only", async () => {
+  const access = await read("../src/lib/access-control.ts");
+  const layout = await read("../src/app/admin/layout.tsx");
+  const adminPage = await read("../src/app/admin/page.tsx");
+  const staffPage = await read("../src/app/admin/staff/page.tsx");
+  assert.match(access, /export async function requireMarketplaceAdmin\(\)/);
+  assert.match(access, /context\.isMarketplaceAdmin \|\| context\.isPlatformSuperAdmin/);
+  assert.match(access, /if \(context\.isPlatformSuperAdmin \|\| context\.isMarketplaceAdmin\) return "\/admin"/);
+  assert.match(layout, /requireMarketplaceAdmin/);
+  assert.doesNotMatch(layout, /requirePlatformSuperAdmin/);
+  assert.match(adminPage, /access\.isPlatformSuperAdmin \? \[\{ href: "\/admin\/staff"/);
+  assert.match(staffPage, /requirePlatformSuperAdmin/);
 });

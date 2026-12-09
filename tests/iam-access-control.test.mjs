@@ -29,7 +29,7 @@ test("staff and account routes have server-side authorization layouts", async ()
 });
 
 test("permission migration provisions no super-admin and enforces explicit action permissions", async () => {
-  const sql = await read("../supabase/migrations/20261205190000_identity_access_and_staff_permissions.sql");
+  const sql = await read("../supabase/legacy-migrations/20261205190000_identity_access_and_staff_permissions.sql");
   assert.match(sql, /platform_super_admins/);
   assert.match(sql, /not coalesce\(v_permissions->'actions' \? p_action,false\)/);
   assert.match(sql, /revoke all on public\.platform_super_admins from public, anon, authenticated/i);
@@ -37,7 +37,7 @@ test("permission migration provisions no super-admin and enforces explicit actio
 });
 
 test("staff invitations require verified matching email and are one-time", async () => {
-  const sql = await read("../supabase/migrations/20261205190000_identity_access_and_staff_permissions.sql");
+  const sql = await read("../supabase/legacy-migrations/20261205190000_identity_access_and_staff_permissions.sql");
   assert.match(sql, /platform_accept_staff_invite_v1/);
   assert.match(sql, /email_verified/);
   assert.match(sql, /v_invite\.email <> v_email/);
@@ -46,7 +46,7 @@ test("staff invitations require verified matching email and are one-time", async
 
 test("buyer GPS capture is explicit, one-time, and keeps manual address flow", async () => {
   const page = await read("../src/app/account/addresses/page.tsx");
-  const sql = await read("../supabase/migrations/20261205190000_identity_access_and_staff_permissions.sql");
+  const sql = await read("../supabase/legacy-migrations/20261205190000_identity_access_and_staff_permissions.sql");
   assert.match(page, /getCurrentPosition/);
   assert.doesNotMatch(page, /watchPosition/);
   assert.match(page, /Tumia GPS mara moja/);

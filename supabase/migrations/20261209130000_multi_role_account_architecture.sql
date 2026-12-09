@@ -421,7 +421,8 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'Active seller permission is required.' USING ERRCODE = '42501';
   END IF;
-  RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
 END;
 $function$;
 

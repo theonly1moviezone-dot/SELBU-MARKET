@@ -105,3 +105,27 @@ test("generated website knowledge is query-ranked and includes page headings wit
   assert.ok(knowledgeBuilder.includes("admin/staff knowledge is excluded"));
   assert.ok(route.includes('getSelbuKnowledge(!authenticatedUser ? "public"') && route.includes(", message)}"));
 });
+
+
+test("SELBU AI preserves a valid session when role lookup is temporarily unavailable", () => {
+  assert.match(route, /const \{ data: sessionData, error: sessionError \} = accessContext/);
+  assert.match(route, /await supabase\.auth\.getUser\(\)/);
+  assert.match(route, /The user is authenticated, but account-role verification is temporarily unavailable/);
+  assert.match(route, /Do not claim they are logged out/);
+  assert.match(route, /canReadPrivateAccountData/);
+});
+
+test("SELBU AI resolves account identity with one reusable Supabase server client", async () => {
+  const access = fs.readFileSync("src/lib/access-control.ts", "utf8");
+  assert.match(route, /getAccessContext\(supabase\)/);
+  assert.match(access, /getAccessContext\(client\?: SupabaseClient\)/);
+  assert.match(access, /platform_my_access_context_v1/);
+  assert.doesNotMatch(route, /from\("products"\)/);
+  assert.match(route, /search_selbu_products/);
+});
+
+test("platform administrators and Customer Care staff receive no private SELBU AI account retrieval", () => {
+  assert.match(route, /accessContext\?\.staffRole \|\| accessContext\?\.isPlatformSuperAdmin/);
+  assert.match(route, /isPrivilegedStaffSession/);
+  assert.match(route, /canReadPrivateAccountData && !isPrivilegedStaffSession/);
+});

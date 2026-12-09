@@ -53,3 +53,11 @@ test("Groq tool-calling loop is bounded and tool execution is server-side", () =
   assert.match(route, /Umefikia kikomo cha kutumia tools/);
   assert.match(route, /tool_call_id: call\.id/);
 });
+
+
+test("each SELBU AI request is isolated from previous chat turns", () => {
+  assert.doesNotMatch(route, /safeHistory|conversationHistory/);
+  assert.match(route, /Each request is an independent turn/);
+  assert.match(route, /Chukulia kila ombi linaloingia kama zamu huru/);
+  assert.doesNotMatch(chat, /history:\s*messages/);
+});

@@ -238,7 +238,7 @@ export async function executeSelbuAgentTool(
   }
 
   if (name === "get_my_payments") {
-    const [receipts, refunds, cancellations] = await Promise.all([
+    const [receipts, refunds, cancellations, wallet, walletTransactions] = await Promise.all([
       supabase.from("marketplace_payment_receipts")
         .select("receipt_number,order_number,provider_name,payment_method,amount_paid,currency,paid_at")
         .eq("buyer_id", userId!).order("paid_at", { ascending: false }).limit(10),
@@ -248,6 +248,12 @@ export async function executeSelbuAgentTool(
       supabase.from("order_cancellation_requests")
         .select("request_reference,order_id,reason_code,request_status,decision_reason,created_at,updated_at")
         .eq("buyer_id", userId!).order("created_at", { ascending: false }).limit(10),
+      supabase.from("selbu_wallet_accounts")
+        .select("balance,currency,updated_at")
+        .eq("user_id", userId!).maybeSingle(),
+      supabase.from("selbu_wallet_transactions")
+        .select("amount,currency,balance_after,description,created_at")
+        .eq("user_id", userId!).order("created_at", { ascending: false }).limit(10),
     ]);
     return {
       ok: true,
@@ -255,10 +261,14 @@ export async function executeSelbuAgentTool(
         receipts: receipts.error ? null : receipts.data ?? [],
         refunds: refunds.error ? null : refunds.data ?? [],
         cancellations: cancellations.error ? null : cancellations.data ?? [],
+        wallet: wallet.error ? null : wallet.data ?? null,
+        wallet_transactions: walletTransactions.error ? null : walletTransactions.data ?? [],
         retrieval_errors: [
           receipts.error ? "Payment receipts unavailable." : null,
           refunds.error ? "Refund records unavailable." : null,
           cancellations.error ? "Cancellation requests unavailable." : null,
+          wallet.error ? "Wallet balance unavailable." : null,
+          walletTransactions.error ? "Wallet transaction history unavailable." : null,
         ].filter(Boolean),
       },
     };

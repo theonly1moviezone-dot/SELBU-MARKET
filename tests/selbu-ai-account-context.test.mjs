@@ -175,7 +175,7 @@ test("account cart retrieval requires an active Buyer role at both AI boundaries
 });
 
 test("Platform Super Admin receives Seller Dashboard UI knowledge without private seller tools", () => {
-  assert.match(route, /isPlatformSuperAdmin \? "seller"/);
+  assert.match(route, /isPlatformSuperAdmin\s*\?\s*"seller"/);
   assert.match(route, /STAFF\/ADMIN PRIVACY BOUNDARY/);
   assert.match(route, /!canReadPrivateAccountData \|\| !accessContext/);
   assert.match(route, /availableTools = SELBU_AGENT_TOOLS\.filter/);

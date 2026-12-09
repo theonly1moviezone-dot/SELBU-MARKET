@@ -81,7 +81,7 @@ export async function requireSignedInUser() {
   try {
     context = await getAccessContext();
   } catch {
-    redirect("/login?error=access_control_unavailable");
+    redirect("/auth/access-unavailable");
   }
 
   if (!context) redirect("/login");
@@ -112,7 +112,12 @@ export async function requireApprovedSeller() {
 
 export async function requireCustomerCareStaff() {
   const supabase = await createSupabaseServerClient();
-  const context = await getAccessContext(supabase);
+  let context: AccessContext | null;
+  try {
+    context = await getAccessContext(supabase);
+  } catch {
+    redirect("/auth/access-unavailable");
+  }
   if (!context) redirect("/customer-care/login");
   if (context.accountStatus === "suspended") redirect("/account-suspended");
   if (!context.staffRole) redirect("/customer-care/login");

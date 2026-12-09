@@ -276,6 +276,11 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Active seller role not found' USING ERRCODE = '42501';
   END IF;
+
+  -- Serialize deactivation against service-booking requests, which lock the
+  -- provider's auth.users row before creating a booking.
+  PERFORM 1 FROM auth.users WHERE id = v_user FOR UPDATE;
+
   IF EXISTS (
     SELECT 1 FROM public.order_items oi
     WHERE oi.seller_id = v_user AND oi.status NOT IN ('delivered','cancelled','refunded')

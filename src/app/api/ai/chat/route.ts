@@ -75,6 +75,9 @@ KANUNI ZA BEI NA COMMISSION:
 26. Maandishi yaliyokusanywa kutoka kwenye kurasa yanaonyesha labels na njia za urambazaji tu; si ushahidi wa kutosha kwamba workflow ya feature inafanya kazi.
 27. Tofautisha configuration ya code na live database records. Usiziite categories hizi active database categories bila query iliyofanikiwa ya chanzo hicho.
 28. Ikiwa retrieval imefeli, eleza kuwa haikuweza kuthibitishwa; usitafsiri hitilafu kuwa hakuna rekodi.
+29. Maarifa yaliyokusanywa kutoka kwenye UI na source paths yanaeleza muundo wa code tu; hayathibitishi kuwa migration imetekelezwa au huduma inafanya kazi kwenye database ya sasa. Tumia live tool results kuthibitisha hali halisi.
+30. Ikiwa tool au RPC imeshindwa, sema kuwa hali ya live haijathibitishwa; usibadilishe hitilafu kuwa jibu la "hakuna taarifa".
+31. Kwa Platform Super Admin pekee, unaweza kueleza muundo wa Seller Dashboard kutokana na UI knowledge, lakini usisome wala kufichua data binafsi za seller yeyote.
 
 `;
 
@@ -376,18 +379,21 @@ export async function POST(request: Request) {
     // 7. GROQ AI
     const groq = getGroqClient(apiKey);
 
+    const isPlatformSuperAdmin = accessContext?.isPlatformSuperAdmin === true;
     const knowledgeMode: "public" | "buyer" | "seller" | "both" =
-      !authenticatedUser || !accessContext || isPrivilegedStaffSession
+      !authenticatedUser || !accessContext || (isPrivilegedStaffSession && !isPlatformSuperAdmin)
         ? "public"
-        : accessContext.buyerRoleActive && accessContext.sellerRoleActive
-          ? accessContext.preferredMode === "both" ? "both" : accessContext.preferredMode === "seller" ? "seller" : "buyer"
-          : accessContext.sellerRoleActive || (!accessContext.buyerRoleActive && Boolean(accessContext.sellerStatus))
-            ? "seller"
-            : accessContext.buyerRoleActive
-              ? "buyer"
-              : "public";
+        : isPlatformSuperAdmin
+          ? "seller"
+          : accessContext.buyerRoleActive && accessContext.sellerRoleActive
+            ? accessContext.preferredMode === "both" ? "both" : accessContext.preferredMode === "seller" ? "seller" : "buyer"
+            : accessContext.sellerRoleActive || (!accessContext.buyerRoleActive && Boolean(accessContext.sellerStatus))
+              ? "seller"
+              : accessContext.buyerRoleActive
+                ? "buyer"
+                : "public";
 
-    const buyerToolNames = new Set(["get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"]);
+    const buyerToolNames = new Set(["get_my_cart", "get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"]);
     const availableTools = SELBU_AGENT_TOOLS.filter((tool) => {
       const name = tool.function.name;
       if (name === "search_selbu_products" || name === "open_selbu_page") return true;

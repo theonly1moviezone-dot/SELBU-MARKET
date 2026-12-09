@@ -197,3 +197,12 @@ test("deactivated sellers cannot mutate product media, discounts or Premium memb
   assert.match(roleSql, /UPDATE public\.product_price_offers/);
   assert.match(roleSql, /UPDATE public\.marketplace_services/);
 });
+
+test("seller archive operation cannot bypass product moderation or edit product content", async () => {
+  const sql = await read("../supabase/migrations/20261209170000_safe_product_archive_trigger_compatibility.sql");
+  assert.match(sql, /current_setting\('selbu\.seller_archive',true\) = 'true'/);
+  assert.match(sql, /NEW\.is_active IS DISTINCT FROM false/);
+  assert.match(sql, /NEW\.archived_by IS DISTINCT FROM v_actor/);
+  assert.match(sql, /NEW\.name IS DISTINCT FROM OLD\.name/);
+  assert.match(sql, /set_config\('selbu\.seller_archive','true',true\)/);
+});

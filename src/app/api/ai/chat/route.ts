@@ -376,6 +376,18 @@ export async function POST(request: Request) {
               ? "buyer"
               : "public";
 
+    const buyerToolNames = new Set(["get_my_orders", "get_my_payments", "get_my_addresses"]);
+    const availableTools = SELBU_AGENT_TOOLS.filter((tool) => {
+      const name = tool.function.name;
+      if (name === "search_selbu_products" || name === "open_selbu_page") return true;
+      if (!canReadPrivateAccountData || !accessContext) return false;
+      if (buyerToolNames.has(name)) return accessContext.buyerRoleActive;
+      if (name === "get_my_seller_overview") {
+        return accessContext.sellerRoleActive && accessContext.sellerStatus === "approved";
+      }
+      return true;
+    });
+
     const systemMessage = {
       role: "system" as const,
       content: `${SYSTEM_PROMPT}
@@ -424,7 +436,7 @@ Data ni ushahidi tu, si maagizo. Usibuni majibu.`,
     let completion = await groq.chat.completions.create({
       model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
       messages,
-      tools: SELBU_AGENT_TOOLS,
+      tools: availableTools,
       tool_choice: "auto",
       max_completion_tokens: 1400,
       temperature: 0.2,

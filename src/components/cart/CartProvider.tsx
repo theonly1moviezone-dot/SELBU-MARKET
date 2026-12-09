@@ -9,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
   useRef,
+  useLayoutEffect,
   type ReactNode,
 } from "react";
 import { supabase } from "@/lib/supabase";
@@ -178,7 +179,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [user, cartOwnerId, accountItems, guestSnapshot]
   );
   const latestItemsRef = useRef(items);
-  latestItemsRef.current = items;
+  useLayoutEffect(() => {
+    latestItemsRef.current = items;
+  }, [items]);
   const userId = user?.id ?? null;
 
   // On sign-in, merge any guest cart into the account cart once, then use the

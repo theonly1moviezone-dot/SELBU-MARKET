@@ -158,3 +158,30 @@ test("seller application approval cannot be self-granted", async () => {
   assert.match(sql, /Only an authorized platform administrator can change seller application status/);
   assert.match(sql, /platform_super_admins a WHERE a.user_id = auth.uid\(\)/);
 });
+
+test("dashboard switching persists the selected active mode without changing roles", async () => {
+  const switcher = await read("../src/components/account/AccountModeButton.tsx");
+  const account = await read("../src/app/account/AccountClient.tsx");
+  const seller = await read("../src/app/seller/page.tsx");
+  const buyerLayout = await read("../src/app/account/payments/layout.tsx");
+  assert.match(switcher, /account_set_active_mode_v1/);
+  assert.match(switcher, /p_mode: mode/);
+  assert.match(account, /mode="seller"/);
+  assert.match(seller, /mode="buyer"/);
+  assert.match(buyerLayout, /requireBuyerRole/);
+});
+
+test("Seller-only accounts retain shared account settings but cannot open buyer-only records", async () => {
+  const accountLayout = await read("../src/app/account/layout.tsx");
+  const account = await read("../src/app/account/AccountClient.tsx");
+  const buyerLayouts = [
+    "../src/app/account/addresses/layout.tsx",
+    "../src/app/account/payments/layout.tsx",
+    "../src/app/account/service-bookings/layout.tsx",
+    "../src/app/account/wishlist/layout.tsx",
+    "../src/app/account/overview/layout.tsx",
+  ];
+  assert.match(accountLayout, /requireSignedInUser/);
+  assert.match(account, /buyerRoleActive \|\| !\[/);
+  for (const path of buyerLayouts) assert.match(await read(path), /requireBuyerRole/);
+});

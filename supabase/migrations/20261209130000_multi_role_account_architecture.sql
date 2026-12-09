@@ -350,7 +350,7 @@ BEGIN
   -- Hide listings without deleting historical product, order or financial records.
   UPDATE public.products
   SET is_active = false, archived_at = COALESCE(archived_at,pg_catalog.now()),
-      archived_by = v_user, updated_at = pg_catalog.now()
+      archived_by = v_user
   WHERE seller_id = v_user;
 
   UPDATE public.marketplace_services

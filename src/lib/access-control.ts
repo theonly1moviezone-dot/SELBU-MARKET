@@ -9,6 +9,7 @@ export type AccessContext = {
   accountStatus: "active" | "suspended";
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
   isPlatformSuperAdmin: boolean;
+  isMarketplaceAdmin: boolean;
   sellerStatus: string | null;
   buyerRoleActive: boolean;
   sellerRoleActive: boolean;
@@ -31,6 +32,7 @@ export async function getAccessContext(client?: SupabaseClient): Promise<AccessC
     account_status?: unknown;
     staff_role?: unknown;
     is_platform_super_admin?: unknown;
+    is_marketplace_admin?: unknown;
     roles?: unknown;
     active_mode?: unknown;
     seller_status?: unknown;
@@ -67,6 +69,7 @@ export async function getAccessContext(client?: SupabaseClient): Promise<AccessC
     accountStatus: rawStatus,
     staffRole,
     isPlatformSuperAdmin: accountData.is_platform_super_admin === true,
+    isMarketplaceAdmin: accountData.is_marketplace_admin === true,
     sellerStatus: typeof accountData.seller_status === "string" ? accountData.seller_status : null,
     buyerRoleActive,
     sellerRoleActive,

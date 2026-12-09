@@ -164,15 +164,12 @@ function parseCartItems(value: unknown): IncomingCartItem[] {
 }
 
 function isOrderQuestion(message: string) {
-  return /\b(oda|maagizo|order|orders|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza)\b/i.test(
-    message
-  );
+  return /\\b(oda|maagizo|order|orders|order yangu|oda yangu|delivery|deliver|tracking|usafirishaji|imefika|imewasili|nilinunua|niliagiza|nimeagiza|nilichoagiza|bidhaa nilizoagiza|hali ya oda|status ya oda)\\b/i.test(message);
 }
 
 function isNotificationQuestion(message: string) {
-  return /\b(notification|notifications|taarifa|ujumbe mpya|arifa|notisi)\b/i.test(
-    message
-  );
+  // Do not treat every generic mention of "taarifa" as a notification request.
+  return /\\b(notification|notifications|arifa|notisi|ujumbe mpya|ujumbe wangu|notifications zangu|taarifa mpya|taarifa nilizopokea|ujumbe nilizopokea|nimepokea taarifa|nimepata arifa)\\b/i.test(message);
 }
 
 function isSellerApplicationQuestion(message: string) {
@@ -186,7 +183,7 @@ function isAddressQuestion(message: string) {
 }
 
 function isPaymentQuestion(message: string) {
-  return /\b(malipo|payment|payments|paid|risiti|receipt|refund|refunds|rejesho|kurudisha fedha|payout|payouts|muamala|transaction|transactions|fedha zangu)\b/i.test(message);
+  return /\\b(malipo|payment|payments|paid|nimelipa|nililipa|nimefanya malipo|malipo yangu|risiti|receipt|risiti yangu|refund|refunds|refund yangu|rejesho|kurudisha fedha|payout|payouts|muamala|transactions?|transaction yangu|fedha zangu|cancellation|cancel order|nimeomba kurejeshewa)\\b/i.test(message);
 }
 
 function isSupportQuestion(message: string) {
@@ -194,7 +191,7 @@ function isSupportQuestion(message: string) {
 }
 
 function isSellerBusinessQuestion(message: string) {
-  return /\b(bidhaa zangu|my products|stock yangu|inventory|mauzo yangu|nimeuza|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking)\b/i.test(message);
+  return /\\b(bidhaa zangu|my products|bidhaa nilizoweka|bidhaa nilizopakia|bidhaa nilizotangaza|stock yangu|stock ya bidhaa|inventory|mauzo yangu|nimeuza|oda nilizopokea|orders received|mapato|revenue|income|sales|commission|kamisheni|payout|salio|balance|withdraw|withdrawal|kutoa fedha|malipo yangu kama muuzaji|duka langu|seller dashboard|faida yangu|huduma zangu|my services|service listings|bookings|booking za wateja wangu|premium yangu|subscription yangu|usajili wangu wa premium|fedha zangu kama muuzaji|mauzo ya biashara yangu|bidhaa nilizonazo)\\b/i.test(message);
 }
 
 function isServiceQuestion(message: string) {
@@ -883,10 +880,16 @@ export async function POST(request: Request) {
 MAELEKEZO YA AGENT:
 - Tambua lengo halisi la ujumbe wa sasa; jibu swali lililoulizwa pekee.
 - Usianze kuelezea mada nyingine au kutoa maelezo yasiyoombwa.
-- Ikiwa mtumiaji anaomba kutafuta bidhaa, angalia bidhaa kwa kutumia search_selbu_products badala ya kubahatisha.
-- Ikiwa anauliza kuhusu oda zake, tumia get_my_orders. Tumia taarifa zilizorejeshwa tu.
+- Ikiwa mtumiaji anaomba kutafuta bidhaa, tumia search_selbu_products. RPC yake inatumia search_selbu_marketplace_products; usitumie jina jingine la RPC wala kubuni matokeo.
+- Kwa swali kuhusu oda, tracking au delivery ya mtumiaji aliyeingia, tumia get_my_orders.
+- Kwa swali kuhusu notifications, tumia get_my_notifications. Usichukulie kila neno "taarifa" kuwa notification.
+- Kwa malipo, risiti, refund au cancellation za buyer, tumia get_my_payments.
+- Kwa anwani za delivery za mtumiaji, tumia get_my_addresses.
+- Kwa tiketi au malalamiko ya Customer Care ya mtumiaji, tumia get_my_support_requests.
+- Kwa bidhaa, stock, mauzo, mapato, commission, payout eligibility, Premium au bookings za seller aliyeidhinishwa, tumia get_my_seller_overview.
+- Kwa maombi ya seller, tumia muktadha wa seller application uliothibitishwa; usichukulie kuchagua seller mode kuwa approval.
 - Ikiwa anaomba kufungua ukurasa, tumia open_selbu_page na umwonyeshe kiungo kilichorejeshwa.
-- Tumia tool pale inapohitajika; usidai umefanya kitendo bila matokeo ya tool.
+- Kwa data binafsi, tumia tool inayolingana na nia ya swali hata kama muktadha mwingine upo. Usijibu kwa kubahatisha wala kuchanganya buyer na seller records.
 - Tools hizi ni read-only: hazifanyi malipo, refund, kufuta oda, kubadilisha akaunti wala kuunda bidhaa.
 - Ikiwa tool imerudisha error, sema wazi kuwa taarifa haikupatikana; usibuni matokeo.
 - Uliza swali moja tu ikiwa taarifa muhimu haipo.

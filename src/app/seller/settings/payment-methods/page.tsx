@@ -227,7 +227,7 @@ export default function SellerPaymentMethodsPage() {
       const { error: saveError } = await supabase.rpc("save_seller_payment_method", {
         p_method_type: type,
         p_provider: provider[type],
-        p_account_number: number || null,
+        p_account_number: number,
         p_account_holder_name: holderName[type].trim()
       });
       if (saveError) throw saveError;

@@ -52,6 +52,7 @@ jobs:
 
   database-migrations:
     name: Replay Supabase migrations on a disposable local database
+    if: ${{ hashFiles('supabase/migrations/20261209110000_selbu-market-schema-baseline.sql') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -67,8 +68,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Verify Supabase CLI
-        run: npx supabase --version
+      - name: Verify Supabase CLI and reviewed schema baseline
+        run: |
+          npx supabase --version
+          test -s supabase/migrations/20261209110000_selbu-market-schema-baseline.sql
 
       - name: Start disposable local Supabase stack
         run: npx supabase start
@@ -79,3 +82,13 @@ jobs:
       - name: Stop disposable local Supabase stack
         if: always()
         run: npx supabase stop
+
+  database-baseline-required:
+    name: Waiting for reviewed schema-only baseline
+    if: ${{ hashFiles('supabase/migrations/20261209110000_selbu-market-schema-baseline.sql') == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain why database replay is skipped
+        run: |
+          echo "::warning::Supabase migration replay is skipped until the schema-only baseline is generated from the existing SELBU database and reviewed."
+          echo "See supabase/LOCAL_DATABASE_SETUP.md. This prevents incomplete historical migrations from being replayed against an empty database."

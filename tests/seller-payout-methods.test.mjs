@@ -34,6 +34,8 @@ test("seller UI supports all six Tanzanian mobile money providers and Premium ba
   assert.match(page, /Canara Bank Tanzania/);
   assert.match(page, /Maendeleo Bank/);
   assert.match(page, /Premium pekee/);
+  assert.match(page, /role="switch"/);
+  assert.match(page, /aria-checked={saved.is_active}/);
 });
 
 test("seller UI only requests masked payout metadata and uses secure RPCs", () => {

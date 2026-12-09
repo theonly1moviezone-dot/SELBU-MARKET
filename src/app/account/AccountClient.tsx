@@ -104,6 +104,7 @@ export default function AccountClient() {
 
   const [applicationLoading, setApplicationLoading] =
     useState(true);
+  const [sellerRoleActive, setSellerRoleActive] = useState(false);
 
   const [stats, setStats] =
     useState<DashboardStats>(initialStats);
@@ -205,18 +206,27 @@ export default function AccountClient() {
 
       setApplicationLoading(true);
 
-      const { data, error: queryError } = await supabase
-        .from("seller_applications")
-        .select("business_name,status")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const [applicationResult, accessResult] = await Promise.all([
+        supabase
+          .from("seller_applications")
+          .select("business_name,status")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabase.rpc("account_my_access_v1"),
+      ]);
 
       if (!active) return;
 
-      if (queryError) {
-        console.error("SELLER APPLICATION ERROR:", queryError);
+      if (applicationResult.error) {
+        console.error("SELLER APPLICATION ERROR:", applicationResult.error);
       } else {
-        setApplication(data as SellerApplication | null);
+        setApplication(applicationResult.data as SellerApplication | null);
+      }
+      if (accessResult.error) {
+        console.error("ACCOUNT ROLE LOOKUP ERROR:", accessResult.error);
+      } else {
+        const accessData = accessResult.data as { roles?: unknown } | null;
+        setSellerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("seller"));
       }
 
       setApplicationLoading(false);
@@ -304,25 +314,29 @@ export default function AccountClient() {
     String(fullName).trim().split(" ")[0] || "Mteja";
 
   const sellerHref =
-    application?.status === "approved" ? "/seller" : "/sell";
+    application?.status === "approved" && sellerRoleActive ? "/seller" : "/sell";
 
   const sellerLabel =
-    application?.status === "approved"
+    application?.status === "approved" && sellerRoleActive
       ? "Fungua Seller Dashboard"
-      : application?.status === "pending"
-        ? "Ombi Linasubiri"
-        : application?.status === "rejected"
-          ? "Angalia Ombi Lako"
-          : "Omba Kuwa Muuzaji";
+      : application?.status === "approved" && !sellerRoleActive
+        ? "Omba tena kuwa Muuzaji"
+        : application?.status === "pending"
+          ? "Ombi Linasubiri"
+          : application?.status === "rejected"
+            ? "Angalia Ombi Lako"
+            : "Omba Kuwa Muuzaji";
 
   const sellerDescription =
-    application?.status === "approved"
+    application?.status === "approved" && sellerRoleActive
       ? `Dhibiti biashara ya ${application.business_name} na bidhaa zako kwenye SELBU MARKET.`
-      : application?.status === "pending"
-        ? `Ombi la biashara ya ${application.business_name} bado linasubiri kupitiwa.`
-        : application?.status === "rejected"
-          ? `Ombi la ${application.business_name} halikuidhinishwa. Tembelea ukurasa wa muuzaji kuona hatua zinazofuata.`
-          : "Fungua duka lako, weka bidhaa na uanze kuuza kwa wateja kupitia SELBU MARKET.";
+      : application?.status === "approved" && !sellerRoleActive
+        ? "Seller access yako imezimwa. Unaweza kutuma ombi jipya bila kupoteza akaunti au historia yako."
+        : application?.status === "pending"
+          ? `Ombi la biashara ya ${application.business_name} bado linasubiri kupitiwa.`
+          : application?.status === "rejected"
+            ? `Ombi la ${application.business_name} halikuidhinishwa. Tembelea ukurasa wa muuzaji kuona hatua zinazofuata.`
+            : "Fungua duka lako, weka bidhaa na uanze kuuza kwa wateja kupitia SELBU MARKET.";
 
   const links = [
     {

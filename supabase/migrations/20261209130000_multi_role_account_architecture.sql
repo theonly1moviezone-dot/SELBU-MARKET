@@ -150,6 +150,10 @@ BEGIN
     RAISE EXCEPTION 'Only an authorized platform administrator can change seller application status.' USING ERRCODE = '42501';
   END IF;
 
+  IF TG_OP = 'UPDATE' AND NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW.status = 'approved' THEN
     INSERT INTO public.user_account_roles(user_id,role,is_active,grant_source)
     VALUES(NEW.user_id,'seller',true,'seller_approval')

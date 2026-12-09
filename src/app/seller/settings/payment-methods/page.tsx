@@ -371,7 +371,7 @@ export default function SellerPaymentMethodsPage() {
               {saved.is_primary ? <span className="rounded-full bg-[#fff0cf] px-2.5 py-1 text-[10px] font-extrabold text-[#8a5a00]">PRIMARY</span> : null}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={locked || busyId === saved.id} onClick={() => void changeState(saved, !saved.is_active, saved.is_primary && saved.is_active)} className="rounded-lg border border-[#ded5c8] px-3 py-2 text-xs font-bold disabled:opacity-50">
+              <button type="button" disabled={locked || busyId === saved.id} onClick={() => void changeState(saved, !saved.is_active, false)} className="rounded-lg border border-[#ded5c8] px-3 py-2 text-xs font-bold disabled:opacity-50">
                 {busyId === saved.id ? "..." : saved.is_active ? "Zima njia" : "Washa njia"}
               </button>
               <button type="button" disabled={locked || busyId === saved.id || !saved.is_active} onClick={() => void changeState(saved, true, true)} className="rounded-lg border border-[#ded5c8] px-3 py-2 text-xs font-bold disabled:opacity-50">

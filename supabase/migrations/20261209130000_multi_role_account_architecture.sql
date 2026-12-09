@@ -343,7 +343,8 @@ BEGIN
     SELECT 1 FROM public.order_item_refund_requests rr
     JOIN public.order_items oi ON oi.id = rr.order_item_id
     WHERE oi.seller_id = v_user
-      AND rr.request_status IN ('countdown_active','return_review_required','mobile_money_pending_provider')
+      AND (rr.request_status IN ('countdown_active','return_review_required','mobile_money_pending_provider')
+        OR rr.recovery_required = true)
   ) THEN
     RAISE EXCEPTION 'Kuna maombi ya refund ambayo bado hayajatatuliwa.' USING ERRCODE = 'P0001';
   END IF;

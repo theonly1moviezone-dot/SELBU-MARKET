@@ -38,7 +38,7 @@ function safeText(value) {
   if (!text || text.length < 2 || text.length > 180) return null;
   if (SECRET.test(text)) return null;
   // Reject JSX/TypeScript fragments accidentally captured by the text extractor.
-  if (/\\b(?:const|let|return|useState|useEffect|set[A-Z][A-Za-z0-9_]*|className|onClick|onChange)\\b|=>|^\\s*[?:&|]+\\s*$/.test(text)) return null;
+  if (/\b(?:const|let|return|useState|useEffect|set[A-Z][A-Za-z0-9_]*|className|onClick|onChange)\b|=>|^\s*[?:&|]+\s*$/.test(text)) return null;
   if (/[{}$]|process\.env|supabase|select\(|insert\(|update\(/i.test(text)) return null;
   if (/^(className|style|onClick|onChange|key|ref|src|alt)$/i.test(text)) return null;
   return text;

@@ -185,3 +185,15 @@ test("Seller-only accounts retain shared account settings but cannot open buyer-
   assert.match(account, /buyerRoleActive \|\| !\[/);
   for (const path of buyerLayouts) assert.match(await read(path), /requireBuyerRole/);
 });
+
+test("deactivated sellers cannot mutate product media, discounts or Premium membership", async () => {
+  const sql = await read("../supabase/migrations/20261209160000_seller_role_write_guards.sql");
+  const roleSql = await read("../supabase/migrations/20261209130000_multi_role_account_architecture.sql");
+  assert.match(sql, /AS RESTRICTIVE/);
+  assert.match(sql, /product_media/);
+  assert.match(sql, /product_price_offers/);
+  assert.match(sql, /selbu_require_active_seller_for_offer_write_v1/);
+  assert.match(sql, /selbu_require_active_seller_for_premium_v1/);
+  assert.match(roleSql, /UPDATE public\.product_price_offers/);
+  assert.match(roleSql, /UPDATE public\.marketplace_services/);
+});

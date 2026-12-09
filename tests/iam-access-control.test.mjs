@@ -247,3 +247,15 @@ test("platform super-admin post-login destination resolves to an existing protec
     assert.ok(adminPage.includes(route));
   }
 });
+
+
+test("legacy Seller-only accounts do not silently receive Buyer permissions during role backfill", async () => {
+  const migration = await read("../supabase/migrations/20261209200000_preserve_seller_only_role_intent.sql");
+  assert.match(migration, /raw_user_meta_data->>'account_type'\s*,\s*''\)\) = 'seller'/);
+  assert.match(migration, /r\.grant_source = 'migration'/);
+  assert.match(migration, /r\.role = 'buyer'/);
+  assert.match(migration, /is_active = false/);
+  assert.match(migration, /seller_only_legacy_backfill/);
+  assert.match(migration, /WHEN EXISTS \([\s\S]*?r\.role = 'seller'[\s\S]*?THEN 'seller'/);
+  assert.match(migration, /ELSE NULL/);
+});

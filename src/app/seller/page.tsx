@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import AccountModeButton from "@/components/account/AccountModeButton";
 import { fetchSellerOrderItems, sellerMoney, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import {
   LayoutDashboard,
@@ -150,6 +151,7 @@ export default function SellerDashboard() {
   const [notifications, setNotifications] = useState<SellerNotification[]>([]);
   const [sellerBusinessName, setSellerBusinessName] = useState("");
   const [sellerDisplayName, setSellerDisplayName] = useState("Seller");
+  const [buyerRoleActive, setBuyerRoleActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   useEffect(() => {
@@ -159,11 +161,12 @@ export default function SellerDashboard() {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         if (!user) { router.replace("/login"); return; }
-        const [productsResult, orderRows, notificationResult, applicationResult] = await Promise.all([
+        const [productsResult, orderRows, notificationResult, applicationResult, accountAccessResult] = await Promise.all([
           supabase.from("products").select("id, is_active, status, moderation_status, stock").eq("seller_id", user.id),
           fetchSellerOrderItems(),
           supabase.from("notifications").select("id, title, message, is_read, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(5),
           supabase.from("seller_applications").select("business_name").eq("user_id", user.id).maybeSingle(),
+          supabase.rpc("account_my_access_v1"),
         ]);
         if (productsResult.error) throw productsResult.error;
         if (!active) return;
@@ -175,6 +178,11 @@ export default function SellerDashboard() {
         else setNotifications((notificationResult.data ?? []) as SellerNotification[]);
         if (applicationResult.error) console.error("Seller profile could not load:", applicationResult.error.message);
         else setSellerBusinessName(applicationResult.data?.business_name ?? "");
+        if (accountAccessResult.error) console.error("Account roles could not load:", accountAccessResult.error.message);
+        else {
+          const accountData = accountAccessResult.data as { roles?: unknown } | null;
+          setBuyerRoleActive(Array.isArray(accountData?.roles) && accountData.roles.includes("buyer"));
+        }
         const fullName = String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "").trim();
         if (fullName) setSellerDisplayName(fullName.split(/\s+/)[0]);
       } catch (cause) {
@@ -297,6 +305,21 @@ export default function SellerDashboard() {
 
           {/* SIDEBAR FOOTER */}
           <div className="border-t border-white/[0.07] p-4">
+            <Link href="/" className="mb-2 flex items-center gap-3 rounded-xl p-2 text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
+              <Store size={17} />
+              <span className="text-xs font-medium">Go to Marketplace</span>
+            </Link>
+            {buyerRoleActive ? (
+              <AccountModeButton mode="buyer" href="/account" className="mb-2 flex w-full items-center gap-3 rounded-xl p-2 text-left text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
+                <ShoppingBag size={17} />
+                <span className="text-xs font-medium">Buyer Dashboard</span>
+              </AccountModeButton>
+            ) : (
+              <Link href="/become-buyer" className="mb-2 flex items-center gap-3 rounded-xl p-2 text-white/60 transition hover:bg-white/[0.05] hover:text-[#e79508]">
+                <ShoppingBag size={17} />
+                <span className="text-xs font-medium">Become a Buyer</span>
+              </Link>
+            )}
             <Link
               href="/seller/settings"
               className="flex items-center gap-3 rounded-xl p-2 text-white/60 transition hover:bg-white/[0.05] hover:text-white"
@@ -365,6 +388,21 @@ export default function SellerDashboard() {
             </div>
 
             <div className="hidden h-8 w-px bg-[#eae8e2] sm:block" />
+
+            <div className="hidden items-center gap-2 xl:flex">
+              <Link href="/" className="rounded-xl border border-[#eae8e2] px-3 py-2 text-xs font-semibold text-[#5e5850] transition hover:border-[#e79508] hover:text-[#a66a00]">
+                Go to Marketplace
+              </Link>
+              {buyerRoleActive ? (
+                <AccountModeButton mode="buyer" href="/account" className="rounded-xl bg-[#fff3dc] px-3 py-2 text-xs font-bold text-[#8b5b09] hover:bg-[#ffe8bb]">
+                  Buyer Dashboard
+                </AccountModeButton>
+              ) : (
+                <Link href="/become-buyer" className="rounded-xl bg-[#e79508] px-3 py-2 text-xs font-bold text-white hover:bg-[#cf8100]">
+                  Become a Buyer
+                </Link>
+              )}
+            </div>
 
             {/* PROFILE */}
             <Link href="/seller/settings" className="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-[#f5f2ed]">

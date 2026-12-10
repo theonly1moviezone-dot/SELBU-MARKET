@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     if (accessContext.accountStatus === "suspended") {
       return NextResponse.json({ error: "Akaunti yako imesimamishwa." }, { status: 403 });
     }
-    if (accessContext.sellerStatus !== "approved") {
+    if (accessContext.sellerStatus !== "approved" || !accessContext.sellerRoleActive) {
       return NextResponse.json({ error: "Akaunti ya muuzaji haijaidhinishwa." }, { status: 403 });
     }
     const user = accessContext.user;
@@ -184,7 +184,7 @@ export async function DELETE(request: Request) {
     if (accessContext.accountStatus === "suspended") {
       return NextResponse.json({ error: "Akaunti yako imesimamishwa." }, { status: 403 });
     }
-    if (accessContext.sellerStatus !== "approved") {
+    if (accessContext.sellerStatus !== "approved" || !accessContext.sellerRoleActive) {
       return NextResponse.json({ error: "Akaunti ya muuzaji haijaidhinishwa." }, { status: 403 });
     }
     const user = accessContext.user;

@@ -19,5 +19,6 @@ export const publicSupabase = createClient(supabaseUrl, supabasePublishableKey, 
     persistSession: false,
     autoRefreshToken: false,
     detectSessionInUrl: false,
+    storageKey: "selbu-market-public-auth",
   },
 });

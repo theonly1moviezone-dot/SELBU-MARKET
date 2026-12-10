@@ -40,19 +40,17 @@ export default function RegisterPage() {
 
     async function loadSettings() {
       try {
+        const { data: authData } = await supabase.auth.getUser();
+        if (active && authData.user) {
+          router.replace("/auth/continue");
+          return;
+        }
         const data = await getAuthProviderSettings();
-
-        if (active) {
-          setSettings(data);
-        }
+        if (active) setSettings(data);
       } catch {
-        if (active) {
-          setSettings(DEFAULT_AUTH_PROVIDER_SETTINGS);
-        }
+        if (active) setSettings(DEFAULT_AUTH_PROVIDER_SETTINGS);
       } finally {
-        if (active) {
-          setSettingsLoading(false);
-        }
+        if (active) setSettingsLoading(false);
       }
     }
 
@@ -61,7 +59,7 @@ export default function RegisterPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,12 +108,15 @@ export default function RegisterPage() {
       }
 
       if (data.session) {
-        if (accountType === "seller" || accountType === "both") {
-          router.push("/sell");
-        } else {
-          router.push("/account");
+        if (accountType === "buyer" || accountType === "both") {
+          const { error: roleError } = await supabase.rpc("account_enable_buyer_v1");
+          if (roleError) {
+            setErrorMessage("Akaunti imetengenezwa lakini buyer access haikuweza kuwashwa. Ingia tena au wasiliana na Customer Care.");
+            return;
+          }
         }
 
+        router.push(accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue");
         router.refresh();
       } else {
         setMessage(

@@ -11,7 +11,6 @@ import {
   ShoppingBag,
   RotateCcw,
 } from "lucide-react";
-import { useCart } from "@/components/cart/CartProvider";
 
 type ChatMessage = {
   id: string;
@@ -28,8 +27,6 @@ const WELCOME_MESSAGE: ChatMessage = {
 };
 
 export default function SELBUChat() {
-  const { items: cartItems } = useCart();
-
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     WELCOME_MESSAGE,
@@ -74,7 +71,12 @@ export default function SELBUChat() {
       content: message,
     };
 
-    setMessages((previous) => [...previous, userMessage]);
+    const assistantMessageId = crypto.randomUUID();
+    setMessages((previous) => [
+      ...previous,
+      userMessage,
+      { id: assistantMessageId, role: "assistant", content: "" },
+    ]);
     setInput("");
     setError("");
     setRetryMessage("");
@@ -85,48 +87,137 @@ export default function SELBUChat() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "text/event-stream, application/json",
         },
-        body: JSON.stringify({
-          message,
-          cartItems: cartItems.map((item) => ({
-            product_id: item.id,
-            quantity: item.quantity,
-          })),
-        }),
+        body: JSON.stringify({ message }),
       });
 
-      const data = await response.json();
-
       if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
         throw new Error(
-          data.error ||
-            "Imeshindikana kupata jibu. Tafadhali jaribu tena."
+          typeof data.error === "string"
+            ? data.error
+            : "Imeshindikana kupata jibu. Tafadhali jaribu tena."
         );
       }
 
-      if (!data.reply || typeof data.reply !== "string") {
-        throw new Error("SELBU AI haikupata jibu kwa sasa.");
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType.includes("text/event-stream")) {
+        if (!response.body) throw new Error("Muunganisho wa majibu ya SELBU AI haujapatikana.");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let streamedReply = "";
+        let streamError = "";
+        let streamFinished = false;
+        let navigation: ChatMessage["navigation"];
+
+        const handleStreamEvent = (block: string) => {
+          const data = block
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).trimStart())
+            .join("\n");
+          if (!data) return;
+
+          let event: {
+            type?: unknown;
+            content?: unknown;
+            error?: unknown;
+            navigation?: { route?: unknown; page?: unknown };
+          };
+          try {
+            event = JSON.parse(data) as typeof event;
+          } catch {
+            throw new Error("SELBU AI imetuma kipande cha jibu kisicho sahihi.");
+          }
+
+          if (event.type === "delta" && typeof event.content === "string") {
+            streamedReply += event.content;
+            setMessages((previous) => previous.map((item) =>
+              item.id === assistantMessageId
+                ? { ...item, content: streamedReply }
+                : item
+            ));
+          } else if (event.type === "done") {
+            streamFinished = true;
+            const route = event.navigation?.route;
+            const page = event.navigation?.page;
+            if (
+              typeof route === "string" &&
+              route.startsWith("/") &&
+              !route.startsWith("//") &&
+              typeof page === "string"
+            ) {
+              navigation = { route, page };
+            }
+          } else if (event.type === "error") {
+            streamError = typeof event.error === "string"
+              ? event.error
+              : "SELBU AI haikuweza kukamilisha jibu.";
+          }
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const blocks = buffer.split(/\r?\n\r?\n/);
+          buffer = blocks.pop() ?? "";
+          for (const block of blocks) handleStreamEvent(block);
+          if (streamError) {
+            await reader.cancel();
+            break;
+          }
+        }
+
+        buffer += decoder.decode();
+        if (buffer.trim() && !streamError) handleStreamEvent(buffer);
+
+        if (streamError) throw new Error(streamError);
+        if (!streamFinished) {
+          throw new Error("Muunganisho wa SELBU AI umekatika kabla jibu halijakamilika. Jaribu tena.");
+        }
+        if (!streamedReply.trim()) {
+          throw new Error("SELBU AI haikupata jibu kwa sasa. Tafadhali jaribu tena.");
+        }
+
+        setMessages((previous) => previous.map((item) =>
+          item.id === assistantMessageId
+            ? { ...item, content: streamedReply, ...(navigation ? { navigation } : {}) }
+            : item
+        ));
+        setRetryMessage("");
+      } else {
+        // Keep compatibility with deterministic JSON answers and older deployments.
+        const data = await response.json();
+        if (!data.reply || typeof data.reply !== "string") {
+          throw new Error("SELBU AI haikupata jibu kwa sasa.");
+        }
+
+        const assistantMessage: ChatMessage = {
+          id: assistantMessageId,
+          role: "assistant",
+          content: data.reply,
+          ...(data.navigation &&
+          typeof data.navigation.route === "string" &&
+          data.navigation.route.startsWith("/") &&
+          !data.navigation.route.startsWith("//") &&
+          typeof data.navigation.page === "string"
+            ? { navigation: data.navigation }
+            : {}),
+        };
+
+        setMessages((previous) => previous.map((item) =>
+          item.id === assistantMessageId ? assistantMessage : item
+        ));
+        setRetryMessage("");
       }
-
-      const assistantMessage: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: data.reply,
-        ...(data.navigation &&
-        typeof data.navigation.route === "string" &&
-        data.navigation.route.startsWith("/") &&
-        !data.navigation.route.startsWith("//") &&
-        typeof data.navigation.page === "string"
-          ? { navigation: data.navigation }
-          : {}),
-      };
-
-      setMessages((previous) => [
-        ...previous,
-        assistantMessage,
-      ]);
-      setRetryMessage("");
     } catch (err) {
+      setMessages((previous) => previous.filter((item) =>
+        item.id !== assistantMessageId || item.content.length > 0
+      ));
       const errorMessage =
         err instanceof Error
           ? err.message

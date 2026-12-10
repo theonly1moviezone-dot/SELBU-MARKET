@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
+import AccountModeButton from "@/components/account/AccountModeButton";
 
 type SellerApplication = {
   business_name: string;
@@ -104,6 +105,8 @@ export default function AccountClient() {
 
   const [applicationLoading, setApplicationLoading] =
     useState(true);
+  const [sellerRoleActive, setSellerRoleActive] = useState(false);
+  const [buyerRoleActive, setBuyerRoleActive] = useState(false);
 
   const [stats, setStats] =
     useState<DashboardStats>(initialStats);
@@ -121,7 +124,11 @@ export default function AccountClient() {
   }, [loading, user, router]);
 
   const loadDashboard = useCallback(async () => {
-    if (!user) return;
+    if (!user || !buyerRoleActive) {
+      setStats(initialStats);
+      setDashboardLoading(false);
+      return;
+    }
 
     setDashboardLoading(true);
     setError("");
@@ -191,7 +198,7 @@ export default function AccountClient() {
     } finally {
       setDashboardLoading(false);
     }
-  }, [user]);
+  }, [user, buyerRoleActive]);
 
   useEffect(() => {
     let active = true;
@@ -205,18 +212,28 @@ export default function AccountClient() {
 
       setApplicationLoading(true);
 
-      const { data, error: queryError } = await supabase
-        .from("seller_applications")
-        .select("business_name,status")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const [applicationResult, accessResult] = await Promise.all([
+        supabase
+          .from("seller_applications")
+          .select("business_name,status")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabase.rpc("account_my_access_v1"),
+      ]);
 
       if (!active) return;
 
-      if (queryError) {
-        console.error("SELLER APPLICATION ERROR:", queryError);
+      if (applicationResult.error) {
+        console.error("SELLER APPLICATION ERROR:", applicationResult.error);
       } else {
-        setApplication(data as SellerApplication | null);
+        setApplication(applicationResult.data as SellerApplication | null);
+      }
+      if (accessResult.error) {
+        console.error("ACCOUNT ROLE LOOKUP ERROR:", accessResult.error);
+      } else {
+        const accessData = accessResult.data as { roles?: unknown } | null;
+        setSellerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("seller"));
+        setBuyerRoleActive(Array.isArray(accessData?.roles) && accessData.roles.includes("buyer"));
       }
 
       setApplicationLoading(false);
@@ -232,10 +249,10 @@ export default function AccountClient() {
   }, [user, loading]);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && !applicationLoading && user) {
       void Promise.resolve().then(() => loadDashboard());
     }
-  }, [loading, user, loadDashboard]);
+  }, [loading, applicationLoading, user, loadDashboard]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -304,25 +321,29 @@ export default function AccountClient() {
     String(fullName).trim().split(" ")[0] || "Mteja";
 
   const sellerHref =
-    application?.status === "approved" ? "/seller" : "/sell";
+    application?.status === "approved" && sellerRoleActive ? "/seller" : "/sell";
 
   const sellerLabel =
-    application?.status === "approved"
+    application?.status === "approved" && sellerRoleActive
       ? "Fungua Seller Dashboard"
-      : application?.status === "pending"
-        ? "Ombi Linasubiri"
-        : application?.status === "rejected"
-          ? "Angalia Ombi Lako"
-          : "Omba Kuwa Muuzaji";
+      : application?.status === "approved" && !sellerRoleActive
+        ? "Omba tena kuwa Muuzaji"
+        : application?.status === "pending"
+          ? "Ombi Linasubiri"
+          : application?.status === "rejected"
+            ? "Angalia Ombi Lako"
+            : "Omba Kuwa Muuzaji";
 
   const sellerDescription =
-    application?.status === "approved"
+    application?.status === "approved" && sellerRoleActive
       ? `Dhibiti biashara ya ${application.business_name} na bidhaa zako kwenye SELBU MARKET.`
-      : application?.status === "pending"
-        ? `Ombi la biashara ya ${application.business_name} bado linasubiri kupitiwa.`
-        : application?.status === "rejected"
-          ? `Ombi la ${application.business_name} halikuidhinishwa. Tembelea ukurasa wa muuzaji kuona hatua zinazofuata.`
-          : "Fungua duka lako, weka bidhaa na uanze kuuza kwa wateja kupitia SELBU MARKET.";
+      : application?.status === "approved" && !sellerRoleActive
+        ? "Seller access yako imezimwa. Unaweza kutuma ombi jipya bila kupoteza akaunti au historia yako."
+        : application?.status === "pending"
+          ? `Ombi la biashara ya ${application.business_name} bado linasubiri kupitiwa.`
+          : application?.status === "rejected"
+            ? `Ombi la ${application.business_name} halikuidhinishwa. Tembelea ukurasa wa muuzaji kuona hatua zinazofuata.`
+            : "Fungua duka lako, weka bidhaa na uanze kuuza kwa wateja kupitia SELBU MARKET.";
 
   const links = [
     {
@@ -374,6 +395,9 @@ export default function AccountClient() {
       icon: CircleHelp,
     },
   ];
+  const visibleLinks = links.filter((item) =>
+    buyerRoleActive || !["/account/overview", "/orders", "/account/payments", "/account/addresses", "/account/service-bookings", "/account/wishlist"].includes(item.href)
+  );
 
   return (
     <main className="min-h-screen bg-[#fffaf4] text-[#292622]">
@@ -388,12 +412,14 @@ export default function AccountClient() {
           </Link>
 
           <nav className="flex items-center gap-2">
-            <Link
-              href="/orders"
-              className="hidden rounded-xl px-3 py-2 text-sm font-bold text-[#777168] hover:bg-[#fff8eb] sm:block"
-            >
-              Oda Zangu
-            </Link>
+            {buyerRoleActive && (
+              <Link
+                href="/orders"
+                className="hidden rounded-xl px-3 py-2 text-sm font-bold text-[#777168] hover:bg-[#fff8eb] sm:block"
+              >
+                Oda Zangu
+              </Link>
+            )}
 
             <Link
               href="/cart"
@@ -413,6 +439,9 @@ export default function AccountClient() {
               <div className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#f5b942]">
                 <LayoutDashboard size={16} />
                 ACCOUNT CENTER
+                <span className="ml-2 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-black tracking-normal text-[#f5b942]">
+                  {buyerRoleActive && sellerRoleActive ? "BUYER + SELLER" : buyerRoleActive ? "BUYER ACCOUNT" : sellerRoleActive ? "SELLER ACCOUNT" : "ACCOUNT"}
+                </span>
               </div>
 
               <h1 className="!text-[#f5b942] text-2xl font-black sm:text-3xl">
@@ -429,10 +458,10 @@ export default function AccountClient() {
               </p>
 
               <Link
-                href="/"
+                href={buyerRoleActive ? "/" : "/become-buyer"}
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-sm font-bold text-[#292622] hover:bg-[#ffca60]"
               >
-                Endelea Kununua
+                {buyerRoleActive ? "Endelea Kununua" : "Become a Buyer"}
                 <ArrowRight size={17} />
               </Link>
             </div>
@@ -460,6 +489,7 @@ export default function AccountClient() {
           </div>
         )}
 
+        {buyerRoleActive && (
         <section className="mb-8">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -532,6 +562,7 @@ export default function AccountClient() {
             />
           </div>
         </section>
+        )}
 
         <section>
           <div className="mb-4">
@@ -550,7 +581,7 @@ export default function AccountClient() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {links.map((item) => {
+            {visibleLinks.map((item) => {
               const Icon = item.icon;
 
               return (
@@ -591,16 +622,18 @@ export default function AccountClient() {
               </p>
 
               <h2 className="mt-1 text-xl font-black text-[#292622]">
-                {application?.status === "approved"
+                {application?.status === "approved" && sellerRoleActive
                   ? "Dhibiti Biashara Yako"
-                  : "Unataka Kuuza SELBU MARKET?"}
+                  : application?.status === "approved"
+                    ? "Washa tena Seller Account"
+                    : "Unataka Kuuza SELBU MARKET?"}
               </h2>
 
               <p className="mt-2 max-w-2xl text-sm leading-6 text-[#625f58]">
                 {sellerDescription}
               </p>
 
-              {application?.status === "approved" && (
+              {application?.status === "approved" && sellerRoleActive && (
                 <span className="mt-3 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800">
                   Muuzaji ameidhinishwa
                 </span>
@@ -619,13 +652,21 @@ export default function AccountClient() {
               )}
             </div>
 
-            <Link
-              href={sellerHref}
-              className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
-            >
-              {sellerLabel}
-              <ArrowRight size={17} />
-            </Link>
+            {sellerRoleActive && application?.status === "approved" ? (
+              <AccountModeButton
+                mode="seller"
+                href="/seller"
+                className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto"
+              >
+                {sellerLabel} <ArrowRight size={17} />
+              </AccountModeButton>
+            ) : (
+              <Link href={sellerHref}
+                className="relative z-20 inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5b942] px-5 py-3 text-center text-sm font-bold !text-[#292622] shadow-sm transition-colors hover:bg-[#ffca60] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#bd7900] active:scale-[0.98] sm:w-auto">
+                {sellerLabel}
+                <ArrowRight size={17} />
+              </Link>
+            )}
           </div>
         </section>
 
@@ -652,7 +693,7 @@ export default function AccountClient() {
         </div>
 
         <footer className="py-7 text-center text-xs text-[#a39b90]">
-          SELBU MARKET · Buyer Account Center
+          SELBU MARKET · Account Center
         </footer>
       </div>
     </main>

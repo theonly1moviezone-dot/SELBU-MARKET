@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { requirePlatformSuperAdmin } from "@/lib/access-control";
+import { requireMarketplaceAdmin } from "@/lib/access-control";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
-  await requirePlatformSuperAdmin();
+  await requireMarketplaceAdmin();
   return <>{children}</>;
 }

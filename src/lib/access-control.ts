@@ -1,70 +1,80 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 export type AccessContext = {
   user: User;
   accountStatus: "active" | "suspended";
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
+  isPlatformSuperAdmin: boolean;
+  isMarketplaceAdmin: boolean;
   sellerStatus: string | null;
+  buyerRoleActive: boolean;
+  sellerRoleActive: boolean;
+  roles: Array<"buyer" | "seller">;
   preferredMode: "buyer" | "seller" | "both" | null;
 };
 
-export async function getAccessContext(): Promise<AccessContext | null> {
-  const supabase = await createSupabaseServerClient();
+export async function getAccessContext(client?: SupabaseClient): Promise<AccessContext | null> {
+  const supabase = client ?? await createSupabaseServerClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
 
   if (authError || !authData.user) return null;
 
-  const [statusResult, staffResult, sellerResult] = await Promise.all([
-    supabase.rpc("platform_my_account_status_v1"),
-    supabase
-      .from("support_staff_memberships")
-      .select("role,is_active")
-      .eq("user_id", authData.user.id)
-      .maybeSingle(),
-    supabase
-      .from("seller_applications")
-      .select("status")
-      .eq("user_id", authData.user.id)
-      .maybeSingle(),
-  ]);
+  const { data: accessResult, error: accessError } = await supabase.rpc("platform_my_access_context_v1");
 
-  // Fail closed when the security migration has not been applied or a role
-  // source cannot be read. Never fall back to user-editable metadata.
-  if (statusResult.error || staffResult.error || sellerResult.error) {
-    throw new Error("ACCESS_CONTROL_NOT_READY");
-  }
+  // Fail closed when the database access context cannot be verified.
+  if (accessError || !accessResult) throw new Error("ACCESS_CONTROL_NOT_READY");
 
-  const rawStatus = statusResult.data;
+  const accountData = accessResult as {
+    account_status?: unknown;
+    staff_role?: unknown;
+    is_platform_super_admin?: unknown;
+    is_marketplace_admin?: unknown;
+    roles?: unknown;
+    active_mode?: unknown;
+    seller_status?: unknown;
+  };
+  const rawStatus = accountData.account_status;
   if (rawStatus !== "active" && rawStatus !== "suspended") {
     throw new Error("INVALID_ACCOUNT_ACCESS_STATUS");
   }
 
-  const staffRole =
-    staffResult.data?.is_active &&
-    ["agent", "senior_agent", "supervisor", "support_admin"].includes(
-      staffResult.data.role
-    )
-      ? (staffResult.data.role as AccessContext["staffRole"])
-      : null;
-
-  const preferredMode = authData.user.user_metadata?.account_type;
-  const safePreferredMode =
-    preferredMode === "buyer" ||
-    preferredMode === "seller" ||
-    preferredMode === "both"
-      ? preferredMode
-      : null;
+  const staffRole = ["agent", "senior_agent", "supervisor", "support_admin"].includes(
+    String(accountData.staff_role ?? "")
+  )
+    ? (accountData.staff_role as AccessContext["staffRole"])
+    : null;
+  const roles = Array.isArray(accountData.roles)
+    ? accountData.roles.filter((role): role is "buyer" | "seller" => role === "buyer" || role === "seller")
+    : [];
+  const buyerRoleActive = roles.includes("buyer");
+  const sellerRoleActive = roles.includes("seller");
+  const activeMode = accountData.active_mode === "buyer" || accountData.active_mode === "seller"
+    ? accountData.active_mode
+    : null;
+  const preferredMode: AccessContext["preferredMode"] =
+    buyerRoleActive && sellerRoleActive
+      ? activeMode ?? "both"
+      : sellerRoleActive
+        ? "seller"
+        : buyerRoleActive
+          ? "buyer"
+          : null;
 
   return {
     user: authData.user,
     accountStatus: rawStatus,
     staffRole,
-    sellerStatus: sellerResult.data?.status ?? null,
-    preferredMode: safePreferredMode,
+    isPlatformSuperAdmin: accountData.is_platform_super_admin === true,
+    isMarketplaceAdmin: accountData.is_marketplace_admin === true,
+    sellerStatus: typeof accountData.seller_status === "string" ? accountData.seller_status : null,
+    buyerRoleActive,
+    sellerRoleActive,
+    roles,
+    preferredMode,
   };
 }
 
@@ -74,7 +84,7 @@ export async function requireSignedInUser() {
   try {
     context = await getAccessContext();
   } catch {
-    redirect("/login?error=access_control_unavailable");
+    redirect("/auth/access-unavailable");
   }
 
   if (!context) redirect("/login");
@@ -83,10 +93,16 @@ export async function requireSignedInUser() {
   return context;
 }
 
+export async function requireBuyerRole() {
+  const context = await requireSignedInUser();
+  if (!context.buyerRoleActive) redirect("/become-buyer");
+  return context;
+}
+
 export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
 
-  if (context.sellerStatus !== "approved") {
+  if (context.sellerStatus !== "approved" || !context.sellerRoleActive) {
     redirect(
       context.sellerStatus
         ? "/sell?application=pending"
@@ -98,11 +114,17 @@ export async function requireApprovedSeller() {
 }
 
 export async function requireCustomerCareStaff() {
-  const context = await requireSignedInUser();
-
+  const supabase = await createSupabaseServerClient();
+  let context: AccessContext | null;
+  try {
+    context = await getAccessContext(supabase);
+  } catch {
+    redirect("/auth/access-unavailable");
+  }
+  if (!context) redirect("/customer-care/login");
+  if (context.accountStatus === "suspended") redirect("/account-suspended");
   if (!context.staffRole) redirect("/customer-care/login");
 
-  const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims?.aal !== "aal2") {
     redirect("/customer-care/mfa-setup");
@@ -111,16 +133,15 @@ export async function requireCustomerCareStaff() {
   return context;
 }
 
+export async function requireMarketplaceAdmin() {
+  const context = await requireSignedInUser();
+  if (!context.isMarketplaceAdmin && !context.isPlatformSuperAdmin) redirect("/account");
+  return context;
+}
+
 export async function requirePlatformSuperAdmin() {
   const context = await requireSignedInUser();
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc(
-    "platform_is_current_user_super_admin_v1"
-  );
-
-  if (error) throw new Error("ADMIN_ACCESS_CHECK_FAILED");
-  if (data !== true) redirect("/account");
-
+  if (!context.isPlatformSuperAdmin) redirect("/account");
   return context;
 }
 
@@ -129,6 +150,8 @@ export async function getPostLoginDestination() {
 
   if (!context) return "/login";
   if (context.accountStatus === "suspended") return "/account-suspended";
+
+  if (context.isPlatformSuperAdmin || context.isMarketplaceAdmin) return "/admin";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();
@@ -139,12 +162,14 @@ export async function getPostLoginDestination() {
   }
 
   if (context.preferredMode === "both") return "/auth/choose-mode";
-  if (context.preferredMode === "seller" && context.sellerStatus === "approved") {
+  if (context.preferredMode === "seller" && context.sellerRoleActive && context.sellerStatus === "approved") {
     return "/seller";
   }
-  if (context.preferredMode === "seller" && context.sellerStatus !== null) {
-    return "/sell?application=pending";
+  if (context.preferredMode === "seller" && context.sellerStatus !== "approved") {
+    return context.sellerStatus ? "/sell?application=pending" : "/sell?application=required";
   }
-
-  return "/account";
+  if (context.buyerRoleActive) return "/account";
+  if (context.sellerRoleActive && context.sellerStatus === "approved") return "/seller";
+  if (context.sellerStatus) return "/sell?application=pending";
+  return "/sell?application=required";
 }

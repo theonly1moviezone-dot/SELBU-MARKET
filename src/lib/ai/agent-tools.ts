@@ -47,6 +47,7 @@ export async function executeSelbuAgentTool(
   supabase: SupabaseClient,
   userId: string | null,
   sellerApproved: boolean,
+  buyerEnabled: boolean,
 ): Promise<ToolResult> {
   let args: Record<string, unknown>;
   try {
@@ -63,6 +64,10 @@ export async function executeSelbuAgentTool(
     const sellerPages = ["seller_center", "seller_products", "seller_orders", "seller_services"];
     if (sellerPages.includes(page) && !sellerApproved) {
       return { ok: false, error: "Seller approval is required for this page." };
+    }
+    const buyerPages = ["orders", "addresses", "payments"];
+    if (buyerPages.includes(page) && !buyerEnabled) {
+      return { ok: false, error: "Activate Buyer functionality to open this page." };
     }
     return { ok: true, data: { route: PAGE_ROUTES[page], page } };
   }
@@ -117,6 +122,83 @@ export async function executeSelbuAgentTool(
     return { ok: false, error: "Sign in is required to view personal account information." };
   }
 
+  const buyerOnlyTools = ["get_my_cart", "get_my_orders", "get_my_payments", "get_my_addresses", "get_my_service_bookings"];
+  if (buyerOnlyTools.includes(name) && !buyerEnabled) {
+    return { ok: false, error: "Activate Buyer functionality to access buyer account records." };
+  }
+
+  if (name === "get_my_cart") {
+    const { data: rows, error: cartError } = await supabase
+      .from("user_cart_items")
+      .select("product_id,quantity,updated_at")
+      .eq("user_id", userId!)
+      .order("updated_at", { ascending: false });
+    if (cartError) return { ok: false, error: "Your account cart could not be retrieved." };
+    if (!rows?.length) return { ok: true, data: { items: [], distinct_product_count: 0, item_count: 0, subtotal: 0, currency: "TZS" } };
+
+    const ids = rows.map((row: { product_id: number }) => Number(row.product_id));
+    const { data: products, error: productsError } = await supabase
+      .from("products")
+      .select("id,name,category,stock,quantity_unit,is_active,status,moderation_status,archived_at")
+      .in("id", ids);
+    if (productsError) return { ok: false, error: "Cart product details could not be verified." };
+
+    const productMap = new Map((products ?? []).map((product: {
+      id: number; name: string; category: string | null; stock: number | null;
+      quantity_unit: string | null; is_active: boolean; status: string;
+      moderation_status: string; archived_at: string | null;
+    }) => [Number(product.id), product] as const));
+    const availableIds = (products ?? []).filter((product: {
+      id: number; is_active: boolean; status: string; moderation_status: string;
+      stock: number | null; archived_at: string | null;
+    }) => product.is_active && product.status === "active" &&
+      product.moderation_status === "approved" && (product.stock ?? 0) > 0 &&
+      product.archived_at === null).map((product: { id: number }) => Number(product.id));
+
+    const prices = new Map<number, number>();
+    for (let offset = 0; offset < availableIds.length; offset += 30) {
+      const { data: priceRows, error: priceError } = await supabase.rpc(
+        "get_selbu_product_customer_prices",
+        { p_product_ids: availableIds.slice(offset, offset + 30) }
+      );
+      if (priceError) return { ok: false, error: "Current cart prices could not be verified." };
+      for (const row of priceRows ?? []) prices.set(Number(row.product_id), Number(row.customer_price));
+    }
+
+    const items = rows.map((row: { product_id: number; quantity: number; updated_at: string }) => {
+      const product = productMap.get(Number(row.product_id));
+      const price = prices.get(Number(row.product_id));
+      const available = Boolean(product && product.is_active && product.status === "active" &&
+        product.moderation_status === "approved" && (product.stock ?? 0) > 0 &&
+        product.archived_at === null && price !== undefined);
+      return {
+        product_id: Number(row.product_id),
+        name: product?.name ?? null,
+        category: product?.category ?? null,
+        quantity: Number(row.quantity),
+        quantity_unit: product?.quantity_unit ?? "piece",
+        customer_price: available ? price : null,
+        customer_line_total: available ? Math.round(price! * Number(row.quantity) * 100) / 100 : null,
+        current_stock: product?.stock ?? 0,
+        availability: available ? "available" : "unavailable_or_price_unverified",
+        updated_at: row.updated_at,
+      };
+    });
+    const subtotal = items.reduce((sum: number, item: { customer_line_total: number | null }) =>
+      sum + (item.customer_line_total ?? 0), 0);
+    return {
+      ok: true,
+      data: {
+        items,
+        distinct_product_count: items.length,
+        item_count: items.reduce((sum: number, item: { quantity: number }) => sum + item.quantity, 0),
+        subtotal: Math.round(subtotal * 100) / 100,
+        currency: "TZS",
+        note: "Subtotal includes only currently available items with verified customer prices. Cart contents are not an order or stock reservation.",
+      },
+    };
+  }
+
   if (name === "get_my_orders") {
     const { data: orders, error } = await supabase
       .from("orders")
@@ -156,7 +238,7 @@ export async function executeSelbuAgentTool(
   }
 
   if (name === "get_my_payments") {
-    const [receipts, refunds, cancellations] = await Promise.all([
+    const [receipts, refunds, cancellations, wallet, walletTransactions] = await Promise.all([
       supabase.from("marketplace_payment_receipts")
         .select("receipt_number,order_number,provider_name,payment_method,amount_paid,currency,paid_at")
         .eq("buyer_id", userId!).order("paid_at", { ascending: false }).limit(10),
@@ -166,6 +248,12 @@ export async function executeSelbuAgentTool(
       supabase.from("order_cancellation_requests")
         .select("request_reference,order_id,reason_code,request_status,decision_reason,created_at,updated_at")
         .eq("buyer_id", userId!).order("created_at", { ascending: false }).limit(10),
+      supabase.from("selbu_wallet_accounts")
+        .select("balance,currency,updated_at")
+        .eq("user_id", userId!).maybeSingle(),
+      supabase.from("selbu_wallet_transactions")
+        .select("amount,currency,balance_after,description,created_at")
+        .eq("user_id", userId!).order("created_at", { ascending: false }).limit(10),
     ]);
     return {
       ok: true,
@@ -173,13 +261,28 @@ export async function executeSelbuAgentTool(
         receipts: receipts.error ? null : receipts.data ?? [],
         refunds: refunds.error ? null : refunds.data ?? [],
         cancellations: cancellations.error ? null : cancellations.data ?? [],
+        wallet: wallet.error ? null : wallet.data ?? null,
+        wallet_transactions: walletTransactions.error ? null : walletTransactions.data ?? [],
         retrieval_errors: [
           receipts.error ? "Payment receipts unavailable." : null,
           refunds.error ? "Refund records unavailable." : null,
           cancellations.error ? "Cancellation requests unavailable." : null,
+          wallet.error ? "Wallet balance unavailable." : null,
+          walletTransactions.error ? "Wallet transaction history unavailable." : null,
         ].filter(Boolean),
       },
     };
+  }
+
+  if (name === "get_my_service_bookings") {
+    const { data, error } = await supabase
+      .from("service_bookings")
+      .select("id,service_id,provider_id,scheduled_at,status,payment_status,service_price_snapshot,advance_amount_snapshot,paid_at,buyer_received_at,created_at")
+      .eq("buyer_id", userId!)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (error) return { ok: false, error: "Your service booking history could not be retrieved." };
+    return { ok: true, data: data ?? [] };
   }
 
   if (name === "get_my_addresses") {
@@ -204,9 +307,22 @@ export async function executeSelbuAgentTool(
     return { ok: true, data: data ?? [] };
   }
 
+  if (name === "get_my_seller_commission_summary") {
+    if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
+    const { data, error } = await supabase.rpc("get_my_seller_commission_summary_v1");
+    if (error) return { ok: false, error: "Your seller commission summary could not be retrieved." };
+    return {
+      ok: true,
+      data: {
+        summary: data,
+        note: "Commission totals include only rows recorded in seller_payout_eligibility. They do not include unsettled or pending orders and are not proof that a payout was transferred.",
+      },
+    };
+  }
+
   if (name === "get_my_seller_overview") {
     if (!sellerApproved) return { ok: false, error: "An approved seller account is required." };
-    const [products, sales, payouts, subscription, services, bookings] = await Promise.all([
+    const [products, sales, payouts, subscription, services, bookings, commissionSummary] = await Promise.all([
       supabase.from("products")
         .select("id,name,category,price,stock,status,is_active,moderation_status,created_at")
         .eq("seller_id", userId!).order("created_at", { ascending: false }).limit(25),
@@ -225,6 +341,7 @@ export async function executeSelbuAgentTool(
       supabase.from("service_bookings")
         .select("id,service_id,scheduled_at,status,payment_status,service_price_snapshot,advance_amount_snapshot,paid_at,buyer_received_at,created_at")
         .eq("provider_id", userId!).order("created_at", { ascending: false }).limit(25),
+      supabase.rpc("get_my_seller_commission_summary_v1"),
     ]);
 
     const section = (result: { data: unknown; error: { message: string } | null }) => ({
@@ -237,10 +354,11 @@ export async function executeSelbuAgentTool(
         products: section(products),
         sales: section(sales),
         payout_eligibility: section(payouts),
+        commission_summary: section({ data: commissionSummary.data, error: commissionSummary.error }),
         premium_subscription: section(subscription),
         services: section(services),
         provider_bookings: section(bookings),
-        note: "Sales and payout eligibility are separate. Eligibility is not proof that a payout was transferred.",
+        note: "Commission totals include only rows recorded in seller_payout_eligibility. They do not include unsettled or pending orders and are not proof that a payout was transferred.",
       },
     };
   }
@@ -273,6 +391,14 @@ export const SELBU_AGENT_TOOLS = [
   {
     type: "function" as const,
     function: {
+      name: "get_my_cart",
+      description: "Read the signed-in user's persistent SELBU account cart from the database, including actual products, quantities, currently verified customer prices, availability and subtotal. Use whenever the user asks about their cart, basket, cart item count or cart total. Never use browser-submitted cart data.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
       name: "get_my_orders",
       description: "Retrieve the signed-in user's own buyer orders and their line-item delivery statuses. Use for order, tracking and delivery questions.",
       parameters: emptyParameters,
@@ -290,7 +416,15 @@ export const SELBU_AGENT_TOOLS = [
     type: "function" as const,
     function: {
       name: "get_my_payments",
-      description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds and cancellation requests. Use for payment, receipt, refund or cancellation questions.",
+      description: "Retrieve the signed-in user's own buyer receipts, payment records, refunds, cancellation requests, SELBU wallet balance and wallet transactions. Use for payment, receipt, wallet, refund or cancellation questions.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_service_bookings",
+      description: "Retrieve the signed-in buyer's own service bookings, booking status, payment status, scheduled time and provider. Use for questions about a service the buyer booked.",
       parameters: emptyParameters,
     },
   },
@@ -307,6 +441,14 @@ export const SELBU_AGENT_TOOLS = [
     function: {
       name: "get_my_support_requests",
       description: "Retrieve only the signed-in user's own Customer Care support requests and their statuses.",
+      parameters: emptyParameters,
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "get_my_seller_commission_summary",
+      description: "Retrieve only the signed-in approved seller's recorded commission aggregate. Use for commission total or recorded commission questions. This is not proof of payout transfer.",
       parameters: emptyParameters,
     },
   },

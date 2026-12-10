@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL(destination, url.origin));
   } catch {
     return NextResponse.redirect(
-      new URL("/login?error=access_control_unavailable", url.origin)
+      new URL("/auth/access-unavailable", url.origin)
     );
   }
 }

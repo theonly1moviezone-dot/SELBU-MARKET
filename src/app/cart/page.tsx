@@ -30,6 +30,7 @@ export default function CartPage() {
     removeItem,
     updateQuantity,
     pricingStatus,
+    syncStatus,
   } = useCart();
 
   return (
@@ -50,6 +51,15 @@ export default function CartPage() {
 
           <p className="mt-2 text-sm text-[#777168]">
             Una bidhaa {itemCount} kwenye kikapu chako.
+          </p>
+          <p className="mt-2 text-xs font-semibold text-[#777168]" role="status" aria-live="polite">
+            {syncStatus === "synced"
+              ? "Kikapu kimehifadhiwa kwenye akaunti yako. Utaendelea kukikuta ukitumia kifaa kingine."
+              : syncStatus === "syncing" || syncStatus === "loading"
+                ? "SELBU inasawazisha kikapu chako na akaunti..."
+                : syncStatus === "error"
+                  ? "Kikapu hakijaweza kusawazishwa. Hakikisha intaneti ipo kabla ya kuondoka kwenye ukurasa."
+                  : "Kikapu cha mgeni kinahifadhiwa kwenye kifaa hiki. Ingia kwenye akaunti ili kisawazishwe kwenye vifaa vyako."}
           </p>
         </div>
 

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import {
   ArrowLeft, Banknote, CheckCircle2, Crown, CreditCard, Loader2,
@@ -129,9 +128,7 @@ function Field({ label, value, onChange, placeholder, type = "text", hint }: {
 }
 
 export default function SellerPaymentMethodsPage() {
-  const router = useRouter();
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
-  const [premiumActive, setPremiumActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<MethodType | null>(null);
   const [busyId, setBusyId] = useState("");
@@ -154,31 +151,14 @@ export default function SellerPaymentMethodsPage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!authData.user) {
-        router.replace("/login");
+        window.location.assign("/login");
         return;
       }
+      // Seller layout enforces approved-seller access on the server.
+      const { data, error: methodsError } = await supabase.rpc("get_seller_payment_methods");
+      if (methodsError) throw methodsError;
 
-      const [sellerResult, subscriptionResult, methodsResult] = await Promise.all([
-        supabase.from("seller_applications").select("status").eq("user_id", authData.user.id).maybeSingle(),
-        supabase.from("premium_subscriptions").select("status,starts_at,expires_at").eq("seller_id", authData.user.id).maybeSingle(),
-        supabase.rpc("get_seller_payment_methods"),
-      ]);
-
-      if (sellerResult.error) throw sellerResult.error;
-      if (sellerResult.data?.status !== "approved") {
-        router.replace("/sell");
-        return;
-      }
-      if (subscriptionResult.error) throw subscriptionResult.error;
-      if (methodsResult.error) throw methodsResult.error;
-
-      const subscription = subscriptionResult.data;
-      const active = subscription?.status === "active"
-        && Boolean(subscription.starts_at && new Date(subscription.starts_at).getTime() <= Date.now())
-        && Boolean(subscription.expires_at && new Date(subscription.expires_at).getTime() > Date.now());
-      setPremiumActive(active);
-
-      const rows = (methodsResult.data ?? []) as PaymentMethod[];
+      const rows = (data ?? []) as PaymentMethod[];
       setMethods(rows);
       setProvider({
         mobile_money: rows.find(row => row.method_type === "mobile_money")?.provider || "mpesa",
@@ -195,7 +175,7 @@ export default function SellerPaymentMethodsPage() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -315,7 +295,7 @@ export default function SellerPaymentMethodsPage() {
 
   function methodCard(type: MethodType) {
     const saved = methodByType[type];
-    const locked = type !== "mobile_money" && !premiumActive;
+    const locked = false;
     const title = labels[type];
     const Icon = type === "mobile_money" ? Phone : type === "lipa_namba" ? Wallet : Banknote;
     const bank = type === "bank_account" ? banks.find(item => item.id === provider.bank_account) : undefined;
@@ -326,7 +306,7 @@ export default function SellerPaymentMethodsPage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#fff4df] text-[#bd7900]"><Icon size={21} /></span>
             <div>
               <h2 className="font-black text-[#292622]">{title}</h2>
-              <p className="mt-1 text-xs text-[#81796e]">{type === "mobile_money" ? "Inapatikana kwa sellers wote walioidhinishwa." : "Inapatikana kwa wanachama wa Premium pekee."}</p>
+              <p className="mt-1 text-xs text-[#81796e]">Inapatikana kwa sellers wote walioidhinishwa.</p>
             </div>
           </div>
           {locked ? (
@@ -449,13 +429,10 @@ export default function SellerPaymentMethodsPage() {
 
         <section className="mb-5 rounded-2xl border border-[#e8d8b7] bg-[#fff7e8] p-4 sm:p-5">
           <div className="flex items-start gap-3">
-            <Crown className="mt-0.5 shrink-0 text-[#b77908]" size={20} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-black">Premium payout options</h2>
-                <span className={"rounded-full px-2.5 py-1 text-[10px] font-extrabold " + (premiumActive ? "bg-emerald-100 text-emerald-800" : "bg-[#eee4d2] text-[#75664e]")}>{premiumActive ? "ACTIVE" : "LOCKED"}</span>
-              </div>
-              <p className="mt-1 text-xs leading-5 text-[#756c60]">{premiumActive ? "Premium yako iko active. Unaweza kutumia Mobile Money, Lipa Namba na Bank Account." : "Mobile Money inapatikana kwa sellers wote. Lipa Namba na Bank Account hufunguliwa tu kwa Premium iliyo active na kuthibitishwa."}</p>
+            <ShieldCheck className="mt-0.5 shrink-0 text-[#b77908]" size={20} />
+            <div>
+              <h2 className="font-black">Njia za malipo zinapatikana kwa sellers wote</h2>
+              <p className="mt-1 text-xs leading-5 text-[#756c60]">Seller yeyote aliyeidhinishwa anaweza kuchagua Mobile Money, Lipa Namba au akaunti ya benki, kisha kuweka njia moja kuwa Primary.</p>
             </div>
           </div>
         </section>

@@ -50,6 +50,7 @@ const menuItems = [
   { name: "Delivery Tracking", icon: Truck, href: "/seller/delivery" },
   { name: "Business Analytics", icon: Activity, href: "/seller/analytics" },
   { name: "Premium Membership", icon: Crown, href: "/seller/premium" },
+  { name: "Payment Methods", icon: CreditCard, href: "/seller/settings/payment-methods" },
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
 ];
 
@@ -407,6 +408,26 @@ export default function SellerDashboard() {
               </Link>
             </div>
 
+            {/* PAYOUT SETUP — DIRECT SELLER DASHBOARD SECTION */}
+            <section className="overflow-hidden rounded-2xl border border-[#f0d9ad] bg-gradient-to-r from-[#fff8eb] via-white to-[#fffaf2] p-5 shadow-[0_2px_8px_rgba(20,20,20,0.02)] sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e79508] text-[#211f1c]"><Wallet size={23} /></div>
+                  <div>
+                    <p className="text-[10px] font-extrabold uppercase tracking-[1.8px] text-[#a66c09]">Seller Payout Settings</p>
+                    <h2 className="mt-1 text-lg font-black text-[#24211d] sm:text-xl">Set up how you receive your money</h2>
+                    <p className="mt-1 max-w-2xl text-xs leading-5 text-[#827b72]">Weka na dhibiti njia yako ya kupokea malipo hapa Seller Dashboard. Chagua Mobile Money; Premium sellers wanaweza pia kutumia Lipa Namba au akaunti ya benki.</p>
+                  </div>
+                </div>
+                <Link href="/seller/settings/payment-methods" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#e79508] px-5 py-3 text-sm font-extrabold text-[#211f1c] shadow-sm transition hover:bg-[#f4a91c]"><CreditCard size={16} /> Configure payout method <ArrowRight size={16} /></Link>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#f0d9ad] pt-4 text-[11px] font-semibold text-[#756c60]">
+                <span className="inline-flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-700" /> Mobile Money for approved sellers</span>
+                <span className="inline-flex items-center gap-1.5"><Crown size={14} className="text-[#a66c09]" /> Lipa Namba & Bank for Premium</span>
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-700" /> Account details protected</span>
+              </div>
+            </section>
+
             {/* STATS */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard title="Delivered Earnings" value={loading ? "..." : sellerMoney(deliveredEarnings)} subtitle="Bidhaa ambazo mnunuzi amethibitisha kupokea" icon={CircleDollarSign} color="bg-emerald-50 text-emerald-700" />
@@ -415,7 +436,13 @@ export default function SellerDashboard() {
 
               <StatCard title="Products Posted" value={loading ? "..." : String(productCount)} subtitle={loading ? "Inapakia bidhaa" : `${activeProductCount} live listings`} icon={Boxes} color="bg-amber-50 text-amber-700" />
 
-              <StatCard title="Payout Status" value="Not connected" subtitle="Payment provider haijaunganishwa" icon={Wallet} color="bg-violet-50 text-violet-700" />
+              <Link href="/seller/settings/payment-methods" className="group relative overflow-hidden rounded-2xl border border-[#f0d9ad] bg-[#fff8eb] p-5 transition hover:border-[#e79508] hover:shadow-sm sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div><p className="text-sm font-medium text-[#827b72]">Payout Method</p><h3 className="mt-3 text-xl font-bold tracking-tight text-[#24211d]">Manage setup</h3></div>
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff0cf] text-[#a66c09]"><Wallet size={22} /></div>
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs text-[#827b72]">Mobile Money, Lipa Namba & Bank</span><ArrowUpRight size={16} className="text-[#a66c09] transition group-hover:translate-x-0.5" /></div>
+              </Link>
             </div>
 
             {/* ANALYTICS */}
@@ -654,6 +681,22 @@ export default function SellerDashboard() {
                     </div>
                     <ChevronRight size={17} className="text-[#99938a]" />
                   </Link>
+
+                  <Link
+                    href="/seller/settings/payment-methods"
+                    className="group flex items-center gap-3 rounded-xl border border-[#f0d9ad] bg-[#fff8eb] p-3.5 transition hover:border-[#e79508] hover:bg-[#fff2d9]"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e79508] text-[#211f1c]">
+                      <Wallet size={19} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold">Set Up Payout Method</p>
+                      <p className="mt-1 text-[10px] text-[#827b72]">
+                        Add or manage your mobile money, Lipa Namba or bank details
+                      </p>
+                    </div>
+                    <ChevronRight size={17} className="text-[#99938a] transition group-hover:translate-x-1" />
+                  </Link>
                 </div>
 
                 {/* PAYOUT SUMMARY */}
@@ -664,8 +707,10 @@ export default function SellerDashboard() {
                       Available for payout
                     </span>
                   </div>
-                  <p className="mt-2 text-sm font-bold">Not connected</p>
-                  <p className="mt-1 text-[10px] text-[#99938a]">Payouts hazijaanzishwa hadi provider aunganishwe</p>
+                  <Link href="/seller/settings/payment-methods" className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-[#a66c09] hover:underline">
+                    Set up your payout method <ArrowRight size={14} />
+                  </Link>
+                  <p className="mt-1 text-[10px] text-[#99938a]">Chagua na washa njia unayotaka kutumia kupokea malipo.</p>
                 </div>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import PaymentProviderLogo from "@/components/payment/PaymentProviderLogo";\nimport { BANK_PROVIDERS, MOBILE_MONEY_PROVIDERS } from "@/lib/payment-providers";
 import { supabase } from "@/lib/supabase";
 import {
   ArrowLeft, Banknote, CheckCircle2, CreditCard, Loader2,
@@ -20,61 +20,6 @@ type PaymentMethod = {
   is_primary: boolean;
   updated_at: string;
 };
-type Provider = { id: string; name: string; domain: string; color: string };
-type Bank = { id: string; name: string; domain: string };
-
-const mobileProviders: Provider[] = [
-  { id: "mpesa", name: "M-Pesa · Vodacom", domain: "vodacom.co.tz", color: "#e21b2d" },
-  { id: "airtel_money", name: "Airtel Money", domain: "airtel.co.tz", color: "#e32636" },
-  { id: "mixx_by_yas", name: "Mixx by Yas", domain: "yas.co.tz", color: "#2455a6" },
-  { id: "halopesa", name: "HaloPesa", domain: "halotel.co.tz", color: "#f28c00" },
-  { id: "t_pesa", name: "T-Pesa · TTCL", domain: "ttcl.co.tz", color: "#0a9c8e" },
-  { id: "azam_pesa", name: "AzamPesa", domain: "azampesa.co.tz", color: "#2464b4" },
-];
-
-const banks: Bank[] = [
-  { id: "absa", name: "Absa Bank Tanzania", domain: "absa.co.tz" },
-  { id: "access_bank", name: "Access Bank Tanzania", domain: "accessbank.co.tz" },
-  { id: "akiba", name: "Akiba Commercial Bank", domain: "acbtz.co.tz" },
-  { id: "amana", name: "Amana Bank", domain: "amanabank.co.tz" },
-  { id: "azania", name: "Azania Bank", domain: "azaniabank.co.tz" },
-  { id: "boa", name: "Bank of Africa Tanzania", domain: "boatanzania.com" },
-  { id: "baroda", name: "Bank of Baroda Tanzania", domain: "bankofbaroda.co.tz" },
-  { id: "boi", name: "Bank of India Tanzania", domain: "bankofindia.co.in" },
-  { id: "canara", name: "Canara Bank Tanzania", domain: "canarabank.co.tz" },
-  { id: "china_dasheng", name: "China Dasheng Bank", domain: "cdbbank.co.tz" },
-  { id: "citibank", name: "Citibank Tanzania", domain: "citibank.co.tz" },
-  { id: "cooperative", name: "Cooperative Bank of Tanzania", domain: "cbtbank.co.tz" },
-  { id: "crdb", name: "CRDB Bank", domain: "crdbbank.co.tz" },
-  { id: "dcb", name: "DCB Commercial Bank", domain: "dcb.co.tz" },
-  { id: "dtb", name: "Diamond Trust Bank Tanzania", domain: "dtbtanzania.co.tz" },
-  { id: "ecobank", name: "Ecobank Tanzania", domain: "ecobank.com" },
-  { id: "equity", name: "Equity Bank Tanzania", domain: "equitybank.co.tz" },
-  { id: "exim", name: "Exim Bank Tanzania", domain: "eximbank.co.tz" },
-  { id: "gtbank", name: "Guaranty Trust Bank Tanzania", domain: "gtbank.co.tz" },
-  { id: "habib", name: "Africa & Gulf Bank Tanzania", domain: "habibafricanbank.co.tz" },
-  { id: "im", name: "I&M Bank Tanzania", domain: "imbank.co.tz" },
-  { id: "icb", name: "International Commercial Bank Tanzania", domain: "icbank.co.tz" },
-  { id: "kcb", name: "KCB Bank Tanzania", domain: "kcbbank.co.tz" },
-  { id: "letshego", name: "Letshego Faidika Bank", domain: "letshego.com" },
-  { id: "maendeleo", name: "Maendeleo Bank", domain: "maendeleobank.co.tz" },
-  { id: "mkombozi", name: "Mkombozi Commercial Bank", domain: "mkombozibank.co.tz" },
-  { id: "mwalimu", name: "Mwalimu Commercial Bank", domain: "mcb.co.tz" },
-  { id: "mwanga_hakika", name: "Mwanga Hakika Bank", domain: "mhbbank.co.tz" },
-  { id: "nbc", name: "National Bank of Commerce (NBC)", domain: "nbctz.com" },
-  { id: "nmb", name: "NMB Bank", domain: "nmbbank.co.tz" },
-  { id: "ncba", name: "NCBA Bank Tanzania", domain: "ncbagroup.com" },
-  { id: "pbz", name: "People's Bank of Zanzibar", domain: "pbzbank.co.tz" },
-  { id: "stanbic", name: "Stanbic Bank Tanzania", domain: "stanbicbank.co.tz" },
-  { id: "scb", name: "Standard Chartered Tanzania", domain: "sc.com" },
-  { id: "tcb", name: "Tanzania Commercial Bank", domain: "tpbbank.co.tz" },
-  { id: "uba", name: "United Bank for Africa Tanzania", domain: "ubagroup.com" },
-  { id: "finca", name: "FINCA Microfinance Bank Tanzania", domain: "finca.co.tz" },
-  { id: "selcom_microfinance", name: "Selcom Microfinance Bank Tanzania", domain: "selcommicrofinance.co.tz" },
-  { id: "tadb", name: "Tanzania Agricultural Development Bank", domain: "tadb.co.tz" },
-  { id: "tmrc", name: "Tanzania Mortgage Refinance Company", domain: "tmrc.co.tz" },
-];
-
 const labels: Record<MethodType, string> = {
   mobile_money: "Mobile Money Number",
   lipa_namba: "Lipa Namba",
@@ -82,38 +27,11 @@ const labels: Record<MethodType, string> = {
 };
 
 function normalizeTanzaniaPhone(value: string) {
-  const cleaned = value.replace(/[\s()-]/g, "");
+  const cleaned = value.replace(/[\\s()-]/g, "");
   if (cleaned.startsWith("+255")) return cleaned;
   if (cleaned.startsWith("255")) return "+" + cleaned;
   if (cleaned.startsWith("0")) return "+255" + cleaned.slice(1);
   return cleaned;
-}
-
-function BrandMark({ domain, name, color }: { domain: string; name: string; color?: string }) {
-  const [sourceIndex, setSourceIndex] = useState(0);
-  const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
-  const sources = [
-    "https://logo.clearbit.com/" + domain + "?size=128",
-    "https://www.google.com/s2/favicons?domain=" + domain + "&sz=128",
-    "https://icons.duckduckgo.com/ip3/" + domain + ".ico",
-  ];
-  return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#eee7dc] bg-white p-1">
-      {sourceIndex < sources.length ? (
-        <Image
-          src={sources[sourceIndex]}
-          alt={name + " official website logo"}
-          width={36}
-          height={36}
-          unoptimized
-          className="h-9 w-9 object-contain"
-          onError={() => setSourceIndex(index => index + 1)}
-        />
-      ) : (
-        <span aria-label={name + " brand mark"} className="flex h-full w-full items-center justify-center rounded-lg text-[11px] font-black" style={{ color: color || "#ffffff", backgroundColor: color ? color + "18" : "#6b6258" }}>{initials}</span>
-      )}
-    </span>
-  );
 }
 
 function Field({ label, value, onChange, placeholder, type = "text", hint }: {
@@ -287,14 +205,14 @@ export default function SellerPaymentMethodsPage() {
   function providerSelector(type: "mobile_money" | "lipa_namba") {
     return (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {mobileProviders.map(item => (
+        {MOBILE_MONEY_PROVIDERS.map(item => (
           <button
             type="button"
             key={item.id}
             onClick={() => setProvider(current => ({ ...current, [type]: item.id }))}
             className={"flex min-h-[68px] items-center gap-2 rounded-xl border p-2 text-left transition " + (provider[type] === item.id ? "border-[#e79508] bg-[#fff7e8] ring-2 ring-[#e79508]/15" : "border-[#eee7dc] bg-white hover:border-[#d9c9a9]")}
           >
-            <BrandMark domain={item.domain} name={item.name} color={item.color} />
+            <PaymentProviderLogo provider={item} />
             <span className="min-w-0 text-xs font-bold leading-4 text-[#39342e]">{item.name}</span>
           </button>
         ))}
@@ -343,7 +261,7 @@ export default function SellerPaymentMethodsPage() {
           <div className="mt-5">
             <p className="mb-2 text-sm font-bold text-[#3c3731]">Chagua benki (kila benki ina alama yake)</p>
             <div className="grid max-h-[430px] grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-[#eee7dc] bg-[#faf8f4] p-2 sm:grid-cols-2">
-              {banks.map(item => (
+              {BANK_PROVIDERS.map(item => (
                 <button
                   key={item.id}
                   type="button"
@@ -352,7 +270,7 @@ export default function SellerPaymentMethodsPage() {
                   onClick={() => setProvider(current => ({ ...current, bank_account: item.id }))}
                   className={"flex min-h-[62px] items-center gap-3 rounded-xl border p-2.5 text-left transition disabled:opacity-50 " + (provider.bank_account === item.id ? "border-[#e79508] bg-[#fff7e8] ring-2 ring-[#e79508]/15" : "border-[#eee7dc] bg-white hover:border-[#d9c9a9]")}
                 >
-                  <BrandMark domain={item.domain} name={item.name} />
+                  <PaymentProviderLogo provider={item} />
                   <span className="min-w-0 flex-1 text-xs font-bold leading-4 text-[#39342e]">{item.name}</span>
                   {provider.bank_account === item.id ? <CheckCircle2 size={17} className="shrink-0 text-[#bd7900]" /> : null}
                 </button>

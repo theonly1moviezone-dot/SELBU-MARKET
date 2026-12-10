@@ -103,17 +103,20 @@ SELECT 'customer_care_helper_grants' AS check_group,
        'Expected: service_role only; staff RPCs call the helper within their trusted definer context' AS detail;
 
 -- Trigger presence checks for critical ownership and moderation barriers.
+WITH expected_triggers(table_name, trigger_name) AS (
+  VALUES
+    ('products','selbu_guard_product_listing'),
+    ('products','selbu_require_active_seller_role_for_product_write'),
+    ('orders','selbu_require_buyer_role_for_order'),
+    ('service_bookings','selbu_require_buyer_role_for_service_booking')
+)
 SELECT 'critical_trigger' AS check_group,
-       format('%I.%I:%I', n.nspname, c.relname, t.tgname) AS subject,
-       'PASS' AS result,
-       'Trigger is installed' AS detail
-FROM pg_catalog.pg_trigger t
-JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
-JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
-WHERE NOT t.tgisinternal
-  AND (
-    (n.nspname='public' AND c.relname='products' AND t.tgname IN ('selbu_guard_product_listing','selbu_require_active_seller_role_for_product_write'))
-    OR (n.nspname='public' AND c.relname='orders' AND t.tgname='selbu_require_buyer_role_for_order')
-    OR (n.nspname='public' AND c.relname='service_bookings' AND t.tgname='selbu_require_buyer_role_for_service_booking')
-  )
+       format('public.%I:%I', e.table_name, e.trigger_name) AS subject,
+       CASE WHEN t.oid IS NOT NULL THEN 'PASS' ELSE 'FAIL' END AS result,
+       CASE WHEN t.oid IS NOT NULL THEN 'Trigger is installed' ELSE 'Required trigger is missing' END AS detail
+FROM expected_triggers e
+LEFT JOIN pg_catalog.pg_trigger t
+  ON t.tgname=e.trigger_name
+ AND t.tgrelid=to_regclass(format('public.%I',e.table_name))
+ AND NOT t.tgisinternal
 ORDER BY subject;

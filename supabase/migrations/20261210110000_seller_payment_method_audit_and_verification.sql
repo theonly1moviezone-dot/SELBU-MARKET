@@ -159,6 +159,35 @@ GRANT EXECUTE ON FUNCTION private.get_seller_payment_methods() TO authenticated;
 REVOKE ALL ON FUNCTION public.get_seller_payment_methods() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_seller_payment_methods() TO authenticated;
 
+-- Re-assert approved Seller authorization at the privileged delete boundary.
+CREATE OR REPLACE FUNCTION private.delete_seller_payment_method(p_method_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_uid uuid := auth.uid();
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required.' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.seller_applications sa
+    WHERE sa.user_id = v_uid AND sa.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'An approved seller account is required.' USING ERRCODE = '42501';
+  END IF;
+
+  DELETE FROM public.seller_payment_methods
+  WHERE id = p_method_id AND seller_id = v_uid;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payout method not found.' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN jsonb_build_object('success', true);
+END;
+$function$;
+
 -- This is the only verification write path. Authenticated Sellers cannot call it.
 CREATE OR REPLACE FUNCTION private.set_seller_payment_method_verification(
   p_method_id uuid,

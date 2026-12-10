@@ -191,3 +191,19 @@ $function$;
 
 REVOKE ALL ON FUNCTION private.set_seller_payment_method_verification(uuid,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.set_seller_payment_method_verification(uuid,text) TO service_role;
+
+GRANT USAGE ON SCHEMA private TO service_role;
+CREATE OR REPLACE FUNCTION public.set_seller_payment_method_verification(
+  p_method_id uuid,
+  p_verification_status text
+)
+RETURNS void
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+  SELECT private.set_seller_payment_method_verification(p_method_id, p_verification_status);
+$function$;
+
+REVOKE ALL ON FUNCTION public.set_seller_payment_method_verification(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_seller_payment_method_verification(uuid,text) TO service_role;

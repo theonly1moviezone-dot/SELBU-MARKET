@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import PaymentProviderLogo from "@/components/payment/PaymentProviderLogo";\nimport { BANK_PROVIDERS, MOBILE_MONEY_PROVIDERS } from "@/lib/payment-providers";
+import PaymentProviderLogo from "@/components/payment/PaymentProviderLogo";
+import { BANK_PROVIDERS, MOBILE_MONEY_PROVIDERS } from "@/lib/payment-providers";
 import { supabase } from "@/lib/supabase";
 import {
   ArrowLeft, Banknote, CheckCircle2, CreditCard, Loader2,
@@ -27,7 +28,7 @@ const labels: Record<MethodType, string> = {
 };
 
 function normalizeTanzaniaPhone(value: string) {
-  const cleaned = value.replace(/[\\s()-]/g, "");
+  const cleaned = value.replace(/[\s()-]/g, "");
   if (cleaned.startsWith("+255")) return cleaned;
   if (cleaned.startsWith("255")) return "+" + cleaned;
   if (cleaned.startsWith("0")) return "+255" + cleaned.slice(1);

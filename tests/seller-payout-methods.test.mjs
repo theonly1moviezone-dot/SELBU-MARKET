@@ -64,5 +64,7 @@ test("payout metadata audit excludes encrypted account-number ciphertext and blo
   assert.match(auditVerification, /ENABLE ROW LEVEL SECURITY/);
   assert.match(auditVerification, /REVOKE ALL ON public\.seller_payment_method_audit FROM PUBLIC, anon, authenticated/);
   assert.match(auditVerification, /account_last4/);
+  assert.match(auditVerification, /CASE TG_OP WHEN 'INSERT' THEN 'created' WHEN 'UPDATE' THEN 'updated' ELSE 'deleted' END/);
+  assert.match(auditVerification, /An approved seller account is required/);
   assert.doesNotMatch(auditVerification, /account_number_ciphertext/);
 });

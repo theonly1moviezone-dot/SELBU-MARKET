@@ -83,7 +83,7 @@ BEGIN
     seller_id, method_id, actor_id, actor_role, event_type, before_state, after_state
   ) VALUES (
     v_seller_id, v_method_id, auth.uid(), coalesce(auth.role(), 'unknown'),
-    lower(TG_OP), v_old, v_new
+    CASE TG_OP WHEN 'INSERT' THEN 'created' WHEN 'UPDATE' THEN 'updated' ELSE 'deleted' END, v_old, v_new
   );
 
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;

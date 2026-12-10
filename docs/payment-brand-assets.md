@@ -26,6 +26,6 @@ Until then, `logoPath` remains `null` and the UI shows a neutral pending marker.
 
 ## Current status
 
-The source code currently contains six mobile money providers and 39 bank/financial-institution options. The selector IDs are persisted in existing seller payment records, so they have been preserved. The artwork itself is not yet locally verified; all entries therefore remain pending rather than being falsely labelled official.
+The source code currently contains six mobile money providers and 40 bank/financial-institution options. The selector IDs are persisted in existing seller payment records, so they have been preserved. The artwork itself is not yet locally verified; all 46 entries therefore remain pending, with zero locally verified logo files, rather than being falsely labelled official.
 
 TADB and TMRC are classified as financial institutions, not commercial banks. They remain in the legacy selectable list to avoid silently removing existing persisted provider choices; product owners should decide separately whether to restrict future selection.

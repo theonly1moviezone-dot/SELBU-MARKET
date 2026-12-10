@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import {
-  ArrowLeft, Banknote, CheckCircle2, Crown, CreditCard, Loader2,
+  ArrowLeft, Banknote, CheckCircle2, CreditCard, Loader2,
   LockKeyhole, Phone, ShieldCheck, Trash2, Wallet, RefreshCw
 } from "lucide-react";
 
@@ -52,7 +52,7 @@ const banks: Bank[] = [
   { id: "equity", name: "Equity Bank Tanzania", domain: "equitybank.co.tz" },
   { id: "exim", name: "Exim Bank Tanzania", domain: "eximbank.co.tz" },
   { id: "gtbank", name: "Guaranty Trust Bank Tanzania", domain: "gtbank.co.tz" },
-  { id: "habib", name: "Habib African Bank", domain: "habibafricanbank.co.tz" },
+  { id: "habib", name: "Africa & Gulf Bank Tanzania", domain: "habibafricanbank.co.tz" },
   { id: "im", name: "I&M Bank Tanzania", domain: "imbank.co.tz" },
   { id: "icb", name: "International Commercial Bank Tanzania", domain: "icbank.co.tz" },
   { id: "kcb", name: "KCB Bank Tanzania", domain: "kcbbank.co.tz" },
@@ -307,8 +307,7 @@ export default function SellerPaymentMethodsPage() {
     const locked = false;
     const title = labels[type];
     const Icon = type === "mobile_money" ? Phone : type === "lipa_namba" ? Wallet : Banknote;
-    const bank = type === "bank_account" ? banks.find(item => item.id === provider.bank_account) : undefined;
-    return (
+      return (
       <section key={type} className={"relative overflow-hidden rounded-2xl border bg-white p-5 shadow-sm sm:p-6 " + (locked ? "border-[#e8e1d6]" : "border-[#e8e1d6]")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">

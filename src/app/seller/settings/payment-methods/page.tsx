@@ -20,6 +20,7 @@ type PaymentMethod = {
   is_active: boolean;
   is_primary: boolean;
   updated_at: string;
+  verification_status: "pending" | "verified" | "rejected";
 };
 type Provider = { id: string; name: string; domain: string; color: string };
 type Bank = { id: string; name: string; domain: string };
@@ -395,6 +396,9 @@ export default function SellerPaymentMethodsPage() {
                 <p className="text-xs text-[#81796e]">Akaunti iliyohifadhiwa</p>
                 <p className="mt-1 text-sm font-extrabold tracking-wide text-[#332f29]">•••• {saved.account_last4}</p>
                 <p className="mt-1 text-xs text-[#81796e]">{saved.account_holder_name}</p>
+                <p className={"mt-2 inline-flex rounded-full px-2.5 py-1 text-[10px] font-extrabold " + (saved.verification_status === "verified" ? "bg-emerald-50 text-emerald-700" : saved.verification_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800")}>
+                  {saved.verification_status === "verified" ? "Imethibitishwa" : saved.verification_status === "rejected" ? "Imekataliwa — wasiliana na SELBU" : "Inasubiri uthibitisho"}
+                </p>
               </div>
               {saved.is_primary ? <span className="rounded-full bg-[#fff0cf] px-2.5 py-1 text-[10px] font-extrabold text-[#8a5a00]">PRIMARY</span> : null}
             </div>

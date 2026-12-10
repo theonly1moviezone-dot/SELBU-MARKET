@@ -17,7 +17,8 @@ test("payment provider IDs remain unique and persisted IDs are present", () => {
 
 test("unverified artwork cannot be presented as an official logo", () => {
   assert.match(registry, /logoVerificationStatus: "pending"/);
-  assert.match(logoComponent, /provider\.logoPath && provider\.logoVerificationStatus === "verified"/);
+  assert.match(logoComponent, /provider\.logoPath !== null/);
+  assert.match(logoComponent, /provider\.logoVerificationStatus === "verified"/);
   assert.match(logoComponent, /LOGO PENDING/);
 });
 

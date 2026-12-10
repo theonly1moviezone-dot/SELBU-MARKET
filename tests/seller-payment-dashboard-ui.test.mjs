@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const dashboard = await readFile(new URL("../src/app/seller/page.tsx", import.meta.url), "utf8");
 const paymentPage = await readFile(new URL("../src/app/seller/settings/payment-methods/page.tsx", import.meta.url), "utf8");
-const settings = await readFile(new URL("../src/app/seller/settings/page.tsx", import.meta.url), "utf8");
+const settings = await readFile(new URL("../src/app/seller/settings/page.tsx", import.meta.url), "utf8");\nconst sellerLayout = await readFile(new URL("../src/app/seller/layout.tsx", import.meta.url), "utf8");\nconst accessControl = await readFile(new URL("../src/lib/access-control.ts", import.meta.url), "utf8");
 
 test("Seller Dashboard exposes Payment Methods in navigation and a prominent setup section", () => {
   assert.match(dashboard, /name: "Payment Methods".*href: "\/seller\/settings\/payment-methods"/);

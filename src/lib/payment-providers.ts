@@ -23,7 +23,7 @@ export type PaymentProvider = {
   officialWebsite: string | null;
   logoPath: `/payment-brands/${string}` | null;
   logoVerificationStatus: "verified" | "pending";
-  logoSource: string;
+  logoSource: string | null;
   enabled: boolean;
   supportedMethods: PaymentMethodType[];
   brandColor?: string;

@@ -83,3 +83,47 @@ External integrations intentionally remain separate:
 - Any other third-party credentials or callbacks.
 
 No Production SQL was written, no Production data was changed, no PR was merged and no deployment was triggered by this audit.
+
+
+## Baseline acquisition — verified safe method (2026-12-10)
+
+The linked Supabase project is confirmed as **SELBU MARKET**, project ref `ecnpqfythyiynptxjjuz`, PostgreSQL 17, status `ACTIVE_HEALTHY`. The current migration-history API reports only four entries:
+
+- `20261209141001_seller_payout_payment_methods`
+- `20261209141054_seller_payout_provider_validation`
+- `20261209141342_seller_payout_additional_banks`
+- `20261209141606_seller_payout_provider_change_validation`
+
+This migration history is not a complete schema inventory. The live public schema already exposes several later product/workflow structures (for example, product quantity units, checkout idempotency fields and marketplace services), so a timestamp list alone cannot establish which PR #7/#16 migrations are already represented.
+
+### Correct export command
+
+Use the new helper `scripts/export-selbu-schema-baseline.ps1` from the repository root after the local Supabase CLI is installed, authenticated and linked to the intended SELBU project:
+
+```powershell
+supabase --version
+supabase login
+supabase link --project-ref ecnpqfythyiynptxjjuz
+powershell -ExecutionPolicy Bypass -File .\scripts\export-selbu-schema-baseline.ps1
+```
+
+The helper runs:
+
+```powershell
+supabase db dump --linked -f .\supabase\schema-baseline\selbu-production-schema-only.sql
+```
+
+Supabase documents `db dump` as schema-only by default; row data and custom roles are separate opt-in flags. The helper deliberately does not pass `--data-only` or `--role-only`, refuses to overwrite an existing export, calculates a SHA-256 hash, and removes a partial file if the command fails.
+
+**Do not substitute `supabase db pull` for this step.** Supabase's documented workflow says `db pull` records the pulled baseline as already applied in the remote migration-history table. That is a remote metadata write, so it is excluded from this audit's no-Production-writes rule. `db dump` is the selected read-only export path.
+
+### Handling the exported baseline
+
+1. Confirm the CLI linked project is `ecnpqfythyiynptxjjuz` before export.
+2. Keep the dump schema-only; never export auth users, order rows, payment rows, or other production records.
+3. Review the SQL for schema objects, grants, policies, functions, triggers, views, extensions and any unexpected secrets before sharing or committing it.
+4. Store the raw dump in the restricted audit workspace first; do not commit it automatically. A schema dump can reveal internal function source, policy logic and object names even though it contains no table rows.
+5. Compare the baseline against every PR #7 and PR #16 migration by object-level semantic equivalence. Mark each migration as already represented, safely replayable, conflicting, or requiring manual rewrite.
+6. Only after this reconciliation should a sanitized/reviewed baseline be introduced to a disposable local Supabase stack and migration replay begin.
+
+The export helper is committed, but **the actual baseline has not yet been exported**: the CLI authentication/link and database password prompt must be completed on the user's local machine. No credentials should be pasted into chat. No remote migration, DDL, data change, merge or deployment is performed by the helper.

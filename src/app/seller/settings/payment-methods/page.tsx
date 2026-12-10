@@ -69,6 +69,10 @@ const banks: Bank[] = [
   { id: "scb", name: "Standard Chartered Tanzania", domain: "sc.com" },
   { id: "tcb", name: "Tanzania Commercial Bank", domain: "tpbbank.co.tz" },
   { id: "uba", name: "United Bank for Africa Tanzania", domain: "ubagroup.com" },
+  { id: "finca", name: "FINCA Microfinance Bank Tanzania", domain: "finca.co.tz" },
+  { id: "selcom_microfinance", name: "Selcom Microfinance Bank Tanzania", domain: "selcommicrofinance.co.tz" },
+  { id: "tadb", name: "Tanzania Agricultural Development Bank", domain: "tadb.co.tz" },
+  { id: "tmrc", name: "Tanzania Mortgage Refinance Company", domain: "tmrc.co.tz" },
 ];
 
 const labels: Record<MethodType, string> = {
@@ -86,22 +90,27 @@ function normalizeTanzaniaPhone(value: string) {
 }
 
 function BrandMark({ domain, name, color }: { domain: string; name: string; color?: string }) {
-  const [failed, setFailed] = useState(false);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const initials = name.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase();
+  const sources = [
+    "https://logo.clearbit.com/" + domain + "?size=128",
+    "https://www.google.com/s2/favicons?domain=" + domain + "&sz=128",
+    "https://icons.duckduckgo.com/ip3/" + domain + ".ico",
+  ];
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#eee7dc] bg-white">
-      {!failed ? (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#eee7dc] bg-white p-1">
+      {sourceIndex < sources.length ? (
         <Image
-          src={"https://www.google.com/s2/favicons?domain=" + domain + "&sz=128"}
-          alt={name + " logo"}
-          width={28}
-          height={28}
+          src={sources[sourceIndex]}
+          alt={name + " official website logo"}
+          width={36}
+          height={36}
           unoptimized
-          className="h-7 w-7 object-contain"
-          onError={() => setFailed(true)}
+          className="h-9 w-9 object-contain"
+          onError={() => setSourceIndex(index => index + 1)}
         />
       ) : (
-        <span className="text-xs font-black" style={{ color: color || "#8a8175" }}>{initials}</span>
+        <span aria-label={name + " brand mark"} className="flex h-full w-full items-center justify-center rounded-lg text-[11px] font-black" style={{ color: color || "#ffffff", backgroundColor: color ? color + "18" : "#6b6258" }}>{initials}</span>
       )}
     </span>
   );
@@ -333,16 +342,23 @@ export default function SellerPaymentMethodsPage() {
 
         {type === "bank_account" ? (
           <div className="mt-5">
-            <label className="mb-2 block text-sm font-bold text-[#3c3731]">Chagua benki</label>
-            <select
-              disabled={locked || saving === type}
-              value={provider.bank_account}
-              onChange={event => setProvider(current => ({ ...current, bank_account: event.target.value }))}
-              className="h-12 w-full rounded-xl border border-[#e8e1d6] bg-white px-3 text-sm outline-none focus:border-[#e79508] disabled:bg-[#f6f3ee] disabled:text-[#a59c90]"
-            >
-              {banks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            {bank ? <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#faf8f4] p-3"><BrandMark domain={bank.domain} name={bank.name} /><span className="text-sm font-bold">{bank.name}</span></div> : null}
+            <p className="mb-2 text-sm font-bold text-[#3c3731]">Chagua benki (kila benki ina alama yake)</p>
+            <div className="grid max-h-[430px] grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-[#eee7dc] bg-[#faf8f4] p-2 sm:grid-cols-2">
+              {banks.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={locked || saving === type}
+                  aria-pressed={provider.bank_account === item.id}
+                  onClick={() => setProvider(current => ({ ...current, bank_account: item.id }))}
+                  className={"flex min-h-[62px] items-center gap-3 rounded-xl border p-2.5 text-left transition disabled:opacity-50 " + (provider.bank_account === item.id ? "border-[#e79508] bg-[#fff7e8] ring-2 ring-[#e79508]/15" : "border-[#eee7dc] bg-white hover:border-[#d9c9a9]")}
+                >
+                  <BrandMark domain={item.domain} name={item.name} />
+                  <span className="min-w-0 flex-1 text-xs font-bold leading-4 text-[#39342e]">{item.name}</span>
+                  {provider.bank_account === item.id ? <CheckCircle2 size={17} className="shrink-0 text-[#bd7900]" /> : null}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="mt-5">

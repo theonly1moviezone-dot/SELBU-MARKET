@@ -32,7 +32,7 @@ test("staff sessions do not receive customer or internal staff records through t
   assert.match(route, /STAFF PRIVACY BOUNDARY/);
   assert.match(knowledgeBuilder, /customer-care/);
   assert.match(knowledgeBuilder, /backoffice/);
-  assert.match(knowledgeBuilder, /\\\(admin\\\)/);
+  assert.ok(knowledgeBuilder.includes('"(admin)"'));
 });
 
 test("public services and each user's own service bookings are scoped correctly", () => {

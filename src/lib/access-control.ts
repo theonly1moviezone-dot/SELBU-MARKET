@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 export type AccessContext = {
   user: User;
   accountStatus: "active" | "suspended";
+  isSuperAdmin: boolean;
   staffRole: "agent" | "senior_agent" | "supervisor" | "support_admin" | null;
   sellerStatus: string | null;
   preferredMode: "buyer" | "seller" | "both" | null;
@@ -18,8 +19,25 @@ export async function getAccessContext(): Promise<AccessContext | null> {
 
   if (authError || !authData.user) return null;
 
-  const [statusResult, staffResult, sellerResult] = await Promise.all([
+  // Resolve the two authoritative platform-level checks first. A Super Admin
+  // must not be blocked by unrelated seller/staff profile lookups.
+  const [statusResult, adminResult] = await Promise.all([
     supabase.rpc("platform_my_account_status_v1"),
+    supabase.rpc("platform_is_current_user_super_admin_v1"),
+  ]);
+
+  if (statusResult.error || adminResult.error) {
+    throw new Error("ACCESS_CONTROL_NOT_READY");
+  }
+
+  const rawStatus = statusResult.data;
+  if (rawStatus !== "active" && rawStatus !== "suspended") {
+    throw new Error("INVALID_ACCOUNT_ACCESS_STATUS");
+  }
+
+  const isSuperAdmin = adminResult.data === true;
+
+  const [staffResult, sellerResult] = await Promise.all([
     supabase
       .from("support_staff_memberships")
       .select("role,is_active")
@@ -32,18 +50,15 @@ export async function getAccessContext(): Promise<AccessContext | null> {
       .maybeSingle(),
   ]);
 
-  // Fail closed when the security migration has not been applied or a role
-  // source cannot be read. Never fall back to user-editable metadata.
-  if (statusResult.error || staffResult.error || sellerResult.error) {
+  // For ordinary accounts these records are needed to resolve their
+  // destination, so keep the existing fail-closed behavior. Super Admin
+  // authorization comes from the protected database RPC, not either lookup.
+  if (!isSuperAdmin && (staffResult.error || sellerResult.error)) {
     throw new Error("ACCESS_CONTROL_NOT_READY");
   }
 
-  const rawStatus = statusResult.data;
-  if (rawStatus !== "active" && rawStatus !== "suspended") {
-    throw new Error("INVALID_ACCOUNT_ACCESS_STATUS");
-  }
-
   const staffRole =
+    !staffResult.error &&
     staffResult.data?.is_active &&
     ["agent", "senior_agent", "supervisor", "support_admin"].includes(
       staffResult.data.role
@@ -62,8 +77,9 @@ export async function getAccessContext(): Promise<AccessContext | null> {
   return {
     user: authData.user,
     accountStatus: rawStatus,
+    isSuperAdmin,
     staffRole,
-    sellerStatus: sellerResult.data?.status ?? null,
+    sellerStatus: sellerResult.error ? null : sellerResult.data?.status ?? null,
     preferredMode: safePreferredMode,
   };
 }
@@ -85,18 +101,11 @@ export async function requireSignedInUser() {
 
 export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
-  const supabase = await createSupabaseServerClient();
 
   // Super Admin may open the seller dashboard for platform oversight.
   // This is only a page-entry exception: seller APIs, ownership checks,
   // and Supabase RLS policies remain unchanged.
-  const { data: isSuperAdmin, error: adminCheckError } = await supabase.rpc(
-    "platform_is_current_user_super_admin_v1"
-  );
-
-  if (!adminCheckError && isSuperAdmin === true) {
-    return context;
-  }
+  if (context.isSuperAdmin) return context;
 
   if (context.sellerStatus !== "approved") {
     redirect(
@@ -112,6 +121,7 @@ export async function requireApprovedSeller() {
 export async function requireCustomerCareStaff() {
   const context = await requireSignedInUser();
 
+  // Customer Care remains a separate staff workflow protected by MFA.
   if (!context.staffRole) redirect("/customer-care/login");
 
   const supabase = await createSupabaseServerClient();
@@ -125,13 +135,8 @@ export async function requireCustomerCareStaff() {
 
 export async function requirePlatformSuperAdmin() {
   const context = await requireSignedInUser();
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc(
-    "platform_is_current_user_super_admin_v1"
-  );
 
-  if (error) throw new Error("ADMIN_ACCESS_CHECK_FAILED");
-  if (data !== true) redirect("/account");
+  if (!context.isSuperAdmin) redirect("/account");
 
   return context;
 }
@@ -141,6 +146,10 @@ export async function getPostLoginDestination() {
 
   if (!context) return "/login";
   if (context.accountStatus === "suspended") return "/account-suspended";
+
+  // Always send the verified platform owner into the admin workspace first,
+  // regardless of buyer/seller metadata or Customer Care membership.
+  if (context.isSuperAdmin) return "/admin/products";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();

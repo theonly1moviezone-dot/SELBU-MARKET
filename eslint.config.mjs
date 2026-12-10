@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The nested folder is a separate Git project, not part of this app.
+    "selbu-market/**",
   ]),
 ]);
 

@@ -606,8 +606,9 @@ export default function Home() {
         id="home"
         className="relative isolate w-full overflow-hidden bg-[#f2dfca]"
       >
-        {/* BACKGROUND IMAGE */}
+        {/* HERO PHOTO: keep the image fully visible; readability comes from the content panel. */}
         <div
+          aria-hidden="true"
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage:
@@ -616,17 +617,18 @@ export default function Home() {
           }}
         />
 
-        {/* BACKGROUND OVERLAY */}
+        {/* Gentle wash preserves photo detail instead of hiding it behind an opaque layer. */}
         <div
+          aria-hidden="true"
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.97) 0%, rgba(248,232,216,0.93) 55%, rgba(248,232,216,0.78) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,0.18) 0%, rgba(248,232,216,0.08) 58%, rgba(41,38,34,0.08) 100%)",
           }}
         />
 
-        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
-          <div className="w-full max-w-[650px]">
+        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-4 py-10 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
+          <div className="w-full max-w-[650px] rounded-[1.75rem] border border-white/70 bg-[rgba(255,250,244,0.92)] p-5 shadow-[0_18px_60px_rgba(41,38,34,0.16)] backdrop-blur-[3px] sm:p-8 lg:p-10">
             <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { AuthProvider } from "@/components/shared/AuthProvider";
@@ -19,14 +20,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="sw" dir="ltr">
       <body>
-        <LanguageProvider>
-          <AuthProvider>
-            <CartProvider>
-              {children}
-              <SELBUChat />
-            </CartProvider>
-          </AuthProvider>
-        </LanguageProvider>
+        <Suspense fallback={<div className="grid min-h-screen place-items-center bg-[#fffaf4] px-4 text-sm font-semibold text-[#746b61]">Inafungua SELBU MARKET…</div>}>
+          <LanguageProvider>
+            <AuthProvider>
+              <CartProvider>
+                {children}
+                <SELBUChat />
+              </CartProvider>
+            </AuthProvider>
+          </LanguageProvider>
+        </Suspense>
       </body>
     </html>
   );

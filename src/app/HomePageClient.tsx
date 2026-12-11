@@ -611,8 +611,8 @@ export default function Home() {
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage:
-              "url('https://images.unsplash.com/photo-1483985988355-763728e1935b?w=2000&q=95')",
-            backgroundPosition: "center 42%",
+              "url('https://images.unsplash.com/photo-1607082349566-187342175e2f?w=2000&q=90&fit=crop')",
+            backgroundPosition: "center 50%",
           }}
         />
 

@@ -7,6 +7,7 @@ const paymentPage = await readFile(new URL("../src/app/seller/settings/payment-m
 const settings = await readFile(new URL("../src/app/seller/settings/page.tsx", import.meta.url), "utf8");
 const sellerLayout = await readFile(new URL("../src/app/seller/layout.tsx", import.meta.url), "utf8");
 const accessControl = await readFile(new URL("../src/lib/access-control.ts", import.meta.url), "utf8");
+const logo = await readFile(new URL("../src/components/payment/PaymentProviderLogo.tsx", import.meta.url), "utf8");
 
 test("Seller Dashboard and settings expose the persistent Payment Methods route", () => {
   assert.match(dashboard, /name: "Payment Methods".*href: "\/seller\/settings\/payment-methods"/);

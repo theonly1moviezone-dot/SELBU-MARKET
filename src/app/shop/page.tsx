@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Nunua bidhaa mtandaoni",
   description: "Gundua na linganisha bidhaa kutoka kwa wauzaji mbalimbali kwenye SELBU MARKET. Tafuta bidhaa kwa category na bei.",
   alternates: { canonical: "/shop" },
+  robots: { index: true, follow: true },
   openGraph: { type: "website", title: "Nunua bidhaa mtandaoni | SELBU MARKET", description: "Gundua bidhaa na wauzaji mbalimbali kwenye SELBU MARKET.", url: absoluteSiteUrl("/shop") },
 };
 

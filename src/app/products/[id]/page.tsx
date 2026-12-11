@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   return (
     <>
       {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} /> }
-      <ProductDetailsClient productId={Number(id)} />
+      <ProductDetailsClient productId={Number(id)} initialProduct={product ? { id: product.id, name: product.name, description: product.description, category: product.category, image_url: product.image_url, stock: product.stock, created_at: product.created_at } : null} initialCustomerPrice={product?.customer_price ?? null} />
     </>
   );
 }

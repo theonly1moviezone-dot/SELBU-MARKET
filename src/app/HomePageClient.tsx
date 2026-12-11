@@ -612,7 +612,7 @@ export default function Home() {
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage:
-              "url('https://static.wixstatic.com/media/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg/v1/fill/w_1920,h_900,al_c,q_90/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg')",
+              "url('https://static.wixstatic.com/media/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg/v1/fill/w_980%2Ch_469%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg')",
             backgroundPosition: "center 50%",
           }}
         />

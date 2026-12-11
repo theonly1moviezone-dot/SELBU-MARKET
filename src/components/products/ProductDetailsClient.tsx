@@ -68,7 +68,7 @@ export default function ProductDetailsClient({
         setLoading(false);
         return;
       }
-      const { data, error: queryError } = await supabase
+      const { data, error: queryError } = await publicSupabase
         .from("products")
         .select("id, name, description, price, category, image_url, stock, quantity_unit, created_at")
         .eq("id", productId)
@@ -88,7 +88,7 @@ export default function ProductDetailsClient({
         setProduct(data as Product);
         const [pricingResult, offerResult, premiumResult, mediaResult] = await Promise.all([
           publicSupabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
-          supabase
+          publicSupabase
             .from("product_price_offers")
             .select("original_price, offer_price")
             .eq("product_id", data.id)
@@ -97,7 +97,7 @@ export default function ProductDetailsClient({
             .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
             .maybeSingle(),
           publicSupabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
-          supabase
+          publicSupabase
             .from("product_media")
             .select("id, media_url, media_type, sort_order")
             .eq("product_id", data.id)

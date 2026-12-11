@@ -610,7 +610,7 @@ export default function SellPage() {
       </section>
 
       <footer className="bg-[#292622] px-4 py-7 text-center text-xs text-white/70">
-        © {new Date().getFullYear()} SELBU MARKET. Haki zote zimehifadhiwa.
+        © 2026 SELBU MARKET. Haki zote zimehifadhiwa.
       </footer>
     </main>
   );

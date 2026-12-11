@@ -1,5 +1,6 @@
 # Export a schema-only snapshot from the linked SELBU Supabase project.
 # Uses the project's Supabase CLI through npm exec; no global CLI install required.
+# The output path matches the baseline expected by GitHub Actions.
 # Does NOT export table rows and does NOT write to remote migration history.
 # Run from the repository root in PowerShell after confirming the linked project.
 
@@ -13,9 +14,7 @@ if (-not (Test-Path $SupabaseConfig)) {
   throw "supabase/config.toml is missing. This script expects an initialized Supabase project."
 }
 
-$BaselinePath = Join-Path $RepoRoot "supabase\schema-baseline\selbu-production-schema-only.sql"
-$BaselineDirectory = Split-Path $BaselinePath -Parent
-New-Item -ItemType Directory -Force -Path $BaselineDirectory | Out-Null
+$BaselinePath = Join-Path $RepoRoot "supabase\migrations\20261209110000_selbu_market_schema_baseline.sql"
 
 if (Test-Path $BaselinePath) {
   throw "Refusing to overwrite existing baseline: $BaselinePath"
@@ -27,13 +26,13 @@ if (-not $Npm) {
 }
 
 Write-Host "Confirm the linked project is SELBU MARKET (ecnpqfythyiynptxjjuz)." -ForegroundColor Yellow
-Write-Host "Export: schema only; no table rows, auth users, or transaction data."
+Write-Host "Export: public schema only; no table rows or transaction data."
 Write-Host "Output: $BaselinePath"
 
-# Supabase CLI db dump is schema-only by default.
-# Do not add --data-only or --role-only.
+# Supabase CLI db dump is schema-only by default. Restrict the snapshot to
+# the public application schema used by the migration replay workflow.
 # Unlike db pull, this does not add a baseline to remote migration history.
-& npm.cmd exec supabase -- db dump --linked -f $BaselinePath
+& npm.cmd exec supabase -- db dump --linked --schema public -f $BaselinePath
 if ($LASTEXITCODE -ne 0) {
   if (Test-Path $BaselinePath) { Remove-Item $BaselinePath -Force }
   throw "Schema export failed (exit code $LASTEXITCODE). Do not use db pull as a workaround."

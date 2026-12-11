@@ -103,6 +103,11 @@ export async function requireApprovedSeller() {
   const context = await requireSignedInUser();
 
   if (context.sellerStatus !== "approved" || !context.sellerRoleActive) {
+    // Platform Super Admins may inspect the Seller Centre UI in read-only
+    // preview mode. This does not grant a Seller role: seller APIs, RLS
+    // policies, and database write guards continue to require seller approval.
+    if (context.isPlatformSuperAdmin) return context;
+
     redirect(
       context.sellerStatus
         ? "/sell?application=pending"

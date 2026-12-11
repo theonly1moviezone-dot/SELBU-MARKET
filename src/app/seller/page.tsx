@@ -52,6 +52,7 @@ const menuItems = [
   { name: "Business Analytics", icon: Activity, href: "/seller/analytics" },
   { name: "Premium Membership", icon: Crown, href: "/seller/premium" },
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
+  { name: "Payment Methods", icon: CreditCard, href: "/seller/settings/payment-methods" },
 ];
 
 type SellerNotification = { id: string; title: string; message: string; is_read: boolean; created_at: string; };
@@ -213,7 +214,7 @@ export default function SellerDashboard() {
       <div className="flex min-h-screen">
         {/* SIDEBAR */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col bg-[#211f1c] text-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 flex h-dvh max-h-dvh w-[270px] flex-col overflow-hidden bg-[#211f1c] text-white transition-transform duration-300 overscroll-y-contain lg:sticky lg:top-0 lg:h-dvh lg:max-h-dvh lg:translate-x-0 ${
             mobileMenu ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -252,7 +253,7 @@ export default function SellerDashboard() {
           </div>
 
           {/* MENU */}
-          <nav className="flex-1 space-y-1 px-3">
+          <nav aria-label="Seller navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-3 pb-4 touch-pan-y">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const active = activeMenu === item.name;
@@ -444,6 +445,36 @@ export default function SellerDashboard() {
                 Add New Product
               </Link>
             </div>
+
+            {/* PAYMENT METHODS — primary dashboard shortcut; the sidebar keeps its own route link. */}
+            <section
+              aria-labelledby="seller-payment-methods-title"
+              className="rounded-2xl border border-[#ead8b8] bg-gradient-to-r from-[#fff8eb] via-white to-[#fffdf8] p-4 shadow-[0_3px_12px_rgba(36,33,29,0.04)] sm:p-5"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e79508]/15 text-[#a96d00]">
+                    <CreditCard size={21} />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 id="seller-payment-methods-title" className="text-base font-extrabold text-[#29251f] sm:text-lg">
+                      Add Payment Method
+                    </h2>
+                    <p className="mt-1 max-w-2xl text-xs leading-5 text-[#786f63] sm:text-sm">
+                      Weka au simamia akaunti yako ya benki na Mobile Money kwa ajili ya kupokea malipo ya biashara yako.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/seller/settings/payment-methods"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#e79508] px-4 py-3 text-sm font-bold text-[#211f1c] shadow-sm transition hover:bg-[#f4a91c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e79508] focus-visible:ring-offset-2"
+                >
+                  <CreditCard size={16} />
+                  Add Payment Method
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
+            </section>
 
             {/* STATS */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

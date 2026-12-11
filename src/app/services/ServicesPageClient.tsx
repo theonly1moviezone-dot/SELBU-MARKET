@@ -74,7 +74,7 @@ export default function ServicesMarketplacePage() {
             <h1 className="mt-2 text-3xl font-black sm:text-4xl">Huduma unazohitaji, sehemu moja</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[#777168]">Tafuta watoa huduma, linganisha maelezo na bei, kisha omba muda unaokufaa.</p>
           </div>
-          <Link href="/seller/services" className="rounded-xl bg-[#292622] px-5 py-3 text-sm font-black text-white hover:bg-[#454039]">Toa huduma SELBU</Link>
+          <Link href="/seller/services" className="rounded-xl bg-[#292622] px-5 py-3 text-sm font-black !text-white [color:#fff] [--tw-text-opacity:1] hover:bg-[#454039] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e79508]">Toa huduma SELBU</Link>
         </div>
 
         <div className="mt-7 flex items-center gap-3 rounded-2xl border border-[#e9e1d4] bg-white px-4 py-3 shadow-sm">

@@ -214,7 +214,7 @@ export default function SellerDashboard() {
       <div className="flex min-h-screen">
         {/* SIDEBAR */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col bg-[#211f1c] text-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+          className={`fixed inset-y-0 left-0 z-50 flex h-dvh max-h-dvh w-[270px] flex-col overflow-hidden bg-[#211f1c] text-white transition-transform duration-300 overscroll-y-contain lg:sticky lg:top-0 lg:h-dvh lg:max-h-dvh lg:translate-x-0 ${
             mobileMenu ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -253,7 +253,7 @@ export default function SellerDashboard() {
           </div>
 
           {/* MENU */}
-          <nav className="flex-1 space-y-1 px-3">
+          <nav aria-label="Seller navigation" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-y-contain px-3 pb-4 touch-pan-y">
             {menuItems.map((item) => {
               const Icon = item.icon;
               const active = activeMenu === item.name;

@@ -1,5 +1,4 @@
 import type { MetadataRoute } from "next";
-import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { absoluteSiteUrl, isPublicIndexingEnabled } from "@/lib/site-config";
 import { createPublicSeoClient } from "@/lib/seo-server";
 
@@ -14,10 +13,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteSiteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absoluteSiteUrl("/shop"), lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: absoluteSiteUrl("/services"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    ...PRODUCT_CATEGORIES.map((category) => ({
-      url: absoluteSiteUrl(`/shop?category=${encodeURIComponent(category.value)}`),
-      lastModified: now, changeFrequency: "daily" as const, priority: 0.65,
-    })),
   ];
   const client = createPublicSeoClient();
   if (!client) return routes;

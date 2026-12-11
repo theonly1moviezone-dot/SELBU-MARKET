@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Search, SlidersHorizontal, ArrowLeft, LoaderCircle } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_CATEGORIES, getCategoryLabel } from "@/lib/product-categories";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
@@ -69,7 +69,7 @@ function ShopContent() {
 
     try {
       const start = reset ? 0 : offset;
-      const { data, error: queryError } = await supabase.rpc("search_selbu_marketplace_products_v2", {
+      const { data, error: queryError } = await publicSupabase.rpc("search_selbu_marketplace_products_v2", {
         p_category: category || null,
         p_search: appliedSearch.trim() || null,
         p_min_customer_price: minPrice.trim() ? Number(minPrice) : null,
@@ -84,7 +84,7 @@ function ShopContent() {
       const count = Number(rows[0]?.total_count ?? 0);
       const productIds = rows.map((product) => product.id);
       if (productIds.length > 0) {
-        const premiumResult = await supabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
+        const premiumResult = await publicSupabase.rpc("get_premium_product_badge_status", { p_product_ids: productIds });
         if (!premiumResult.error) {
           const eligibleIds = ((premiumResult.data ?? []) as { product_id: number; is_premium: boolean }[]).filter((row) => row.is_premium).map((row) => row.product_id);
           setPremiumProductIds((current) => new Set([...current, ...eligibleIds]));

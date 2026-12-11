@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ProductDetailsClient from "@/components/products/ProductDetailsClient";
 import { getPublicProductSeo } from "@/lib/seo-server";
-import { absoluteSiteUrl, cleanSeoText, safeJsonLd } from "@/lib/site-config";
+import { absoluteSiteUrl, cleanSeoText, safeJsonLd, publicIndexingRobots } from "@/lib/site-config";
 
 type ProductPageProps = { params: Promise<{ id: string }> };
 
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const canonical = `/products/${product.id}`;
   return {
     title, description, alternates: { canonical },
-    robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+    robots: publicIndexingRobots(),
     openGraph: { type: "website", title, description, url: absoluteSiteUrl(canonical), siteName: "SELBU MARKET", locale: "sw_TZ", ...(image ? { images: [{ url: image, alt: title }] } : {}) },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, ...(image ? { images: [image] } : {}) },
   };
@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   } : null;
   return (
     <>
-      {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} /> }
+      {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(structuredData) }} />}
       <ProductDetailsClient productId={Number(id)} initialProduct={product ? { id: product.id, name: product.name, description: product.description, category: product.category, image_url: product.image_url, stock: product.stock, created_at: product.created_at } : null} initialCustomerPrice={product?.customer_price ?? null} />
     </>
   );

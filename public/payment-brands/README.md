@@ -9,7 +9,7 @@ These image files are stored locally so the seller payment-method UI does not de
 | mpesa | mpesa.png | https://github.com/ClickPesa/developers.docs/blob/main/images/m-pesa-logo.png |
 | airtel_money | airtel_money.png | https://github.com/ClickPesa/developers.docs/blob/main/images/airtel-money-logo.png |
 | mixx_by_yas | mixx_by_yas.png | https://github.com/ClickPesa/developers.docs/blob/main/images/mixx-by-yass-tigo-pesa.png |
-| halopesa | halopesa.png | https://github.com/ClickPesa/developers.docs/blob/main/images/halopesa-logo.png |
+| halopesa | halopesa.png | https://github.com/ClickPesa/developers.docs/blob/main/images/halopesa-logo.png |\n| t_pesa | t_pesa.png | https://github.com/auratohq/payments-icons/blob/main/payment-methods/t-pesa.png |\n| azam_pesa | azam_pesa.png | https://github.com/auratohq/payments-icons/blob/main/payment-methods/azampesa.png |
 | crdb | crdb.png | https://github.com/ClickPesa/developers.docs/blob/main/images/crdb-bank-tanzania-logo.png |
 | nmb | nmb.jpg | https://github.com/ClickPesa/developers.docs/blob/main/images/Nmb_logo.jpg |
 | gtbank | gtbank.png | https://github.com/ClickPesa/developers.docs/blob/main/images/GTBank_logo.png |

@@ -76,6 +76,7 @@ export default function SellerSettingsPage() {
           <p className="text-sm font-bold tracking-widest text-[#e79508]">SELLER CENTER</p>
           <h1 className="mt-2 text-3xl font-black">Store & Account Settings</h1>
           <p className="mt-2 text-sm text-[#777168]">Taarifa za akaunti na ombi lako la kuwa muuzaji.</p>
+          <Link href="/seller/settings/payment-methods" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#e79508] px-4 py-3 text-sm font-extrabold text-[#211f1c] hover:bg-[#f0a51c]"><span>Payment Methods</span><span aria-hidden="true">→</span></Link>
         </header>
         {error && <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
         {loading ? (

@@ -16,7 +16,7 @@ export default function PublicHelpPage() {
   const contacts = [
     { title: "Simu", value: phone, href: phone ? `tel:${phone.replace(/[^+0-9]/g, "")}` : "", action: "Piga simu", icon: Phone },
     { title: "Barua pepe", value: email, href: email ? `mailto:${email}` : "", action: "Tuma email", icon: Mail },
-    { title: "WhatsApp", value: whatsapp, href: whatsapp ? \`https://wa.me/\${whatsapp.replace(/\D/g, "")}\` : "", action: "Fungua WhatsApp", icon: MessageCircle },
+    { title: "WhatsApp", value: whatsapp, href: whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : "", action: "Fungua WhatsApp", icon: MessageCircle },
   ];
   return (
     <main className="min-h-screen bg-[#fffaf4] text-[#292622]">

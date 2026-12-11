@@ -9,9 +9,10 @@
  * - Bank of Tanzania: https://www.bot.go.tz/BankSupervision/Institutions
  * - Tanzania Bankers Association: https://tanzaniabankers.org/about-us-tanzania-bankers-association/
  *
- * A provider is NOT marked logo-verified until its genuine official artwork has
- * been copied into /public/payment-brands and checked against its official source.
- * No favicon, Clearbit, generated, or third-party substitute is accepted here.
+ * A provider is NOT marked logo-verified until a recognizable matching artwork
+ * file has been copied into /public/payment-brands and visually checked against
+ * a public provider/payment documentation source. Source provenance is recorded
+ * per provider. Never map another institution's artwork to fill a missing logo.
  */
 export type PaymentMethodType = "mobile_money" | "lipa_namba" | "bank_account";
 export type PaymentProviderCategory = "mobile_money" | "bank" | "financial_institution";

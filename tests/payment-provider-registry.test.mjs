@@ -17,9 +17,9 @@ test("payment provider IDs remain unique and persisted IDs are present", () => {
 
 test("unverified artwork cannot be presented as an official logo", () => {
   assert.match(registry, /logoVerificationStatus: "pending"/);
-  assert.match(logoComponent, /provider\\.logoPath !== null/);
-  assert.match(logoComponent, /provider\\.logoVerificationStatus === "verified"/);
-  assert.match(logoComponent, /fallbackMark/);
+  assert.ok(logoComponent.includes("provider.logoPath !== null"));
+  assert.ok(logoComponent.includes('provider.logoVerificationStatus === "verified"'));
+  assert.ok(logoComponent.includes("fallbackMark"));
 });
 
 test("downloaded provider logo assets are local and mapped to the matching provider IDs", async () => {
@@ -40,7 +40,7 @@ test("downloaded provider logo assets are local and mapped to the matching provi
   ];
   for (const [id, path] of assetRows) {
     assert.match(registry, new RegExp(`id: "${id}"[\\s\\S]*?logoPath: "${path.replaceAll("/", "\\/")}"[\\s\\S]*?logoVerificationStatus: "verified"`));
-    const file = new URL(`..${path}`, import.meta.url);
+    const file = new URL(`..${"/public"}${path}`, import.meta.url);
     const bytes = await readFile(file);
     assert.ok(bytes.length > 1000, `Expected a real local image asset for ${id}`);
   }

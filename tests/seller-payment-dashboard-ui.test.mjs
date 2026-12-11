@@ -25,6 +25,13 @@ test("Seller Dashboard exposes Add Payment Method in sidebar and directly after 
   assert.match(dashboard, /Add Payment Method/);
 });
 
+test("Missing provider logos use an identity-specific fallback, never another provider logo", () => {
+  assert.match(logo.result.content, /provider\.id[\s\S]*split\("_"\)/);
+  assert.match(logo.result.content, /\{fallbackMark \|\| "BANK"\}/);
+  assert.match(logo.result.content, /provider\.logoVerificationStatus === "verified"/);
+  assert.doesNotMatch(logo.result.content, /clearbit|duckduckgo|google\.com\/s2\/favicons/i);
+});
+
 test("Seller payout page uses the shared provider registry and secure payout RPCs", () => {
   assert.match(paymentPage, /@\/lib\/payment-providers/);
   assert.match(paymentPage, /PaymentProviderLogo/);

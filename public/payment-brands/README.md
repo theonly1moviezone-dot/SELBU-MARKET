@@ -1,17 +1,21 @@
 # Local payment brand artwork
 
-Place only genuine provider-owned artwork in this directory.
+These image files are stored locally so the seller payment-method UI does not depend on third-party image hosting.
 
-Naming convention: `<provider-id>.svg` or `<provider-id>.png`.
+## Downloaded assets
 
-A logo must not be activated in `src/lib/payment-providers.ts` until:
-- the exact image is obtained from an official provider website or official brand/media publication;
-- the artwork is visually verified against that official source;
-- the file is committed locally here;
-- the registry is updated with its local `logoPath` and `logoVerificationStatus: "verified"`.
+| Provider ID | Local file | Source |
+|---|---|---|
+| mpesa | mpesa.png | https://github.com/ClickPesa/developers.docs/blob/main/images/m-pesa-logo.png |
+| airtel_money | airtel_money.png | https://github.com/ClickPesa/developers.docs/blob/main/images/airtel-money-logo.png |
+| mixx_by_yas | mixx_by_yas.png | https://github.com/ClickPesa/developers.docs/blob/main/images/mixx-by-yass-tigo-pesa.png |
+| halopesa | halopesa.png | https://github.com/ClickPesa/developers.docs/blob/main/images/halopesa-logo.png |
+| crdb | crdb.png | https://github.com/ClickPesa/developers.docs/blob/main/images/crdb-bank-tanzania-logo.png |
+| nmb | nmb.jpg | https://github.com/ClickPesa/developers.docs/blob/main/images/Nmb_logo.jpg |
+| gtbank | gtbank.png | https://github.com/ClickPesa/developers.docs/blob/main/images/GTBank_logo.png |
 
-No generated approximations, favicons, Clearbit, third-party logo APIs, or other providers' artwork are permitted.
+The images were visually checked and mapped to the matching existing provider IDs. Their source project is ClickPesa's public developer documentation; they are not presented as assets supplied directly by each bank or mobile network.
 
-Until an asset is verified, the payment logo component displays a provider-ID-derived initials mark. This is an identity-specific fallback only; it is not represented as the provider's official logo.
+## Adding more logos
 
-The directory currently contains no provider logo assets. Do not mark any provider as logo-verified until its local file and source have both been checked.
+Use the existing provider ID as the filename stem, add the local file here, then update src/lib/payment-providers.ts with its logoPath, logoSource, and verification status. Never map a different institution's artwork to fill a missing logo.

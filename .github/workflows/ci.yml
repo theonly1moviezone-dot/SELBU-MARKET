@@ -38,6 +38,30 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Dependency vulnerability report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-full.json || true
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node <<'NODE'
+          const fs = require("node:fs");
+          for (const [label, path] of [
+            ["Full dependency tree", "npm-audit-full.json"],
+            ["Production dependencies", "npm-audit-production.json"],
+          ]) {
+            const report = JSON.parse(fs.readFileSync(path, "utf8"));
+            const entries = Object.entries(report.vulnerabilities ?? {});
+            console.log(`\n${label}: ${entries.length} vulnerable package(s)`);
+            for (const [name, issue] of entries) {
+              const advisories = (issue.via ?? [])
+                .filter((item) => typeof item === "object")
+                .map((item) => `${item.title} ${item.url ?? ""}`)
+                .join(" | ");
+              console.log(`- ${name}: severity=${issue.severity}; direct=${issue.isDirect}; range=${issue.range}; fix=${JSON.stringify(issue.fixAvailable)}; ${advisories}`);
+            }
+          }
+          NODE
+
       - name: Unit tests
         run: npm test
 

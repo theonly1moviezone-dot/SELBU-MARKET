@@ -50,5 +50,5 @@ test("seller payment selector uses the shared registry and no favicon/logo proxy
   assert.match(sellerPage, /BANK_PROVIDERS/);
   assert.match(sellerPage, /MOBILE_MONEY_PROVIDERS/);
   assert.match(sellerPage, /PaymentProviderLogo/);
-  assert.doesNotMatch(sellerPage, /clearbit|google\\.com\\/s2\\/favicons|icons\\.duckduckgo\\.com/i);
+  assert.doesNotMatch(sellerPage, /clearbit|favicons|duckduckgo/i);
 });

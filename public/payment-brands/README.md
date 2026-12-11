@@ -12,4 +12,6 @@ A logo must not be activated in `src/lib/payment-providers.ts` until:
 
 No generated approximations, favicons, Clearbit, third-party logo APIs, or other providers' artwork are permitted.
 
-The directory is intentionally asset-empty until those source and visual checks are completed. The application will show a neutral pending indicator rather than a false logo.
+Until an asset is verified, the payment logo component displays a provider-ID-derived initials mark. This is an identity-specific fallback only; it is not represented as the provider's official logo.
+
+The directory currently contains no provider logo assets. Do not mark any provider as logo-verified until its local file and source have both been checked.

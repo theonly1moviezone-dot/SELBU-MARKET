@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, Compass, Handshake, Headphones, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, Compass, Handshake, Headphones, Search, ShieldCheck, ShoppingBag, Store } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Kuhusu SELBU MARKET",
@@ -80,15 +80,21 @@ export default function AboutPage() {
           </article>
         </section>
 
-        <section className="mt-6 rounded-3xl border border-[#eee5d8] bg-white p-7 sm:p-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#292622] text-[#f5b942]"><BriefcaseBusiness size={25}/></div>
-          <h2 className="mt-4 text-2xl font-black">Kwa watoa huduma</h2>
-          <p className="mt-3 max-w-3xl leading-7 text-[#665f55]">SELBU MARKET inawahesabu watoa huduma kama sehemu muhimu ya marketplace. Kama unatoa huduma za upigaji picha, urembo, matengenezo, usafiri, ushauri au huduma nyingine, unaweza kuweka tangazo lenye maelezo, eneo, picha na bei ili watu wanaohitaji huduma waweze kukupata.</p>
-          <ul className="mt-4 grid gap-3 text-sm leading-6 text-[#665f55] sm:grid-cols-2">{providerFeatures.map((item)=><li key={item} className="flex gap-2"><BadgeCheck size={18} className="mt-1 shrink-0 text-[#bd7900]"/><span>{item}</span></li>)}</ul>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/services" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#e79508] px-5 font-bold text-[#211f1c]">Tafuta huduma <ArrowRight size={16}/></Link>
-            <Link href="/seller/services" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#292622] px-5 font-bold !text-white [&_svg]:!text-white">Tangaza huduma zako <ArrowRight size={16}/></Link>
-          </div>
+        <section className="mt-6 grid gap-5 md:grid-cols-2">
+          <article className="rounded-3xl border border-[#eee5d8] bg-white p-7 sm:p-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff1d8] text-[#bd7900]"><Search size={25}/></div>
+            <h2 className="mt-4 text-2xl font-black">Kwa wanaotafuta huduma</h2>
+            <p className="mt-3 leading-7 text-[#665f55]">Unahitaji mpiga picha, fundi, mtaalamu wa urembo, usafiri, ushauri au huduma nyingine? Tembelea sehemu ya huduma, tafuta watoa huduma kulingana na aina na eneo, kagua maelezo na bei, kisha tuma ombi la booking pale huduma inapopatikana.</p>
+            <Link href="/services" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#e79508] px-5 font-bold text-[#211f1c] hover:bg-[#d48600] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#292622]">Tafuta huduma <ArrowRight size={16}/></Link>
+          </article>
+          <article className="rounded-3xl border border-[#eee5d8] bg-white p-7 sm:p-8">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#292622] text-[#f5b942]"><BriefcaseBusiness size={25}/></div>
+            <h2 className="mt-4 text-2xl font-black">Kwa watoa huduma</h2>
+            <p className="mt-3 leading-7 text-[#665f55]">Watoa huduma ni sehemu muhimu ya SELBU MARKET, sawa na wauzaji wa bidhaa. Kama unatoa huduma ya upigaji picha, urembo, matengenezo, usafiri, ushauri au huduma nyingine, unaweza kuitangaza ili watu wanaoihitaji wakupate. Una nafasi ya kuweka maelezo, eneo, picha na bei, kisha kusimamia maombi ya booking.</p>
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-[#665f55]">{providerFeatures.map((item)=><li key={item} className="flex gap-2"><BadgeCheck size={18} className="mt-1 shrink-0 text-[#bd7900]"/><span>{item}</span></li>)}</ul>
+            <Link href="/seller/services" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#292622] px-5 font-bold !text-white [&_svg]:!text-white hover:bg-[#403b34] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e79508]">Tangaza huduma zako <ArrowRight size={16}/></Link>
+            <p className="mt-3 text-xs leading-5 text-[#665f55]">Ingia kwenye akaunti yako ili kuweka na kusimamia matangazo ya huduma.</p>
+          </article>
         </section>
 
         <section className="mt-14 rounded-3xl bg-[#f2eadf] p-7 sm:p-9">

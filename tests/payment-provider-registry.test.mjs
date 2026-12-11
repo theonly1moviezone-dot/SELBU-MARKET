@@ -17,8 +17,8 @@ test("payment provider IDs remain unique and persisted IDs are present", () => {
 
 test("unverified artwork cannot be presented as an official logo", () => {
   assert.match(registry, /logoVerificationStatus: "pending"/);
-  assert.match(logoComponent, /provider\.logoPath !== null/);
-  assert.match(logoComponent, /provider\.logoVerificationStatus === "verified"/);
+  assert.match(logoComponent, /provider\\.logoPath !== null/);
+  assert.match(logoComponent, /provider\\.logoVerificationStatus === "verified"/);
   assert.match(logoComponent, /fallbackMark/);
 });
 
@@ -27,8 +27,14 @@ test("downloaded provider logo assets are local and mapped to the matching provi
     ["mpesa", "/payment-brands/mpesa.png"],
     ["airtel_money", "/payment-brands/airtel_money.png"],
     ["mixx_by_yas", "/payment-brands/mixx_by_yas.png"],
-    ["halopesa", "/payment-brands/halopesa.png"],\n    ["t_pesa", "/payment-brands/t_pesa.png"],\n    ["azam_pesa", "/payment-brands/azam_pesa.png"],
-    ["absa", "/payment-brands/absa.png"],\n    ["dtb", "/payment-brands/dtb.png"],\n    ["stanbic", "/payment-brands/stanbic.png"],\n    ["scb", "/payment-brands/standard_chartered.png"],\n    ["crdb", "/payment-brands/crdb.png"],
+    ["halopesa", "/payment-brands/halopesa.png"],
+    ["t_pesa", "/payment-brands/t_pesa.png"],
+    ["azam_pesa", "/payment-brands/azam_pesa.png"],
+    ["absa", "/payment-brands/absa.png"],
+    ["dtb", "/payment-brands/dtb.png"],
+    ["stanbic", "/payment-brands/stanbic.png"],
+    ["scb", "/payment-brands/standard_chartered.png"],
+    ["crdb", "/payment-brands/crdb.png"],
     ["nmb", "/payment-brands/nmb.jpg"],
     ["gtbank", "/payment-brands/gtbank.png"],
   ];
@@ -44,5 +50,5 @@ test("seller payment selector uses the shared registry and no favicon/logo proxy
   assert.match(sellerPage, /BANK_PROVIDERS/);
   assert.match(sellerPage, /MOBILE_MONEY_PROVIDERS/);
   assert.match(sellerPage, /PaymentProviderLogo/);
-  assert.doesNotMatch(sellerPage, /clearbit|google\.com\/s2\/favicons|icons\.duckduckgo\.com/i);
+  assert.doesNotMatch(sellerPage, /clearbit|google\\.com\\/s2\\/favicons|icons\\.duckduckgo\\.com/i);
 });

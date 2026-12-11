@@ -612,7 +612,7 @@ export default function Home() {
           className="absolute inset-0 -z-20 bg-cover bg-center"
           style={{
             backgroundImage:
-              "url('https://images.unsplash.com/photo-1607082349566-187342175e2f?w=2000&q=90&fit=crop')",
+              "url('https://static.wixstatic.com/media/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg/v1/fill/w_1920,h_900,al_c,q_90/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg')",
             backgroundPosition: "center 50%",
           }}
         />

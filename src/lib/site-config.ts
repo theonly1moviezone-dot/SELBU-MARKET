@@ -43,6 +43,7 @@ export const defaultSiteMetadata: Metadata = {
   description: "Nunua na uza bidhaa kwa urahisi kupitia SELBU MARKET. Gundua bidhaa, maduka na huduma kutoka kwa wauzaji mbalimbali.",
   applicationName: "SELBU MARKET",
   category: "shopping",
+  robots: { index: false, follow: true },
   metadataBase: getSiteUrl(),
   openGraph: { type: "website", siteName: "SELBU MARKET", title: "SELBU MARKET | Soko lako la mtandaoni", description: "Gundua bidhaa na maduka mbalimbali, nunua kwa urahisi kupitia SELBU MARKET.", locale: "sw_TZ" },
   twitter: { card: "summary_large_image", title: "SELBU MARKET | Soko lako la mtandaoni", description: "Gundua bidhaa na maduka mbalimbali kupitia SELBU MARKET." },

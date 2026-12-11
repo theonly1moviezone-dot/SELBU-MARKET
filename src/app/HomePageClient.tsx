@@ -136,6 +136,16 @@ export default function Home() {
   const router = useRouter();
   const sw = language === "sw";
 
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const slideTimer = window.setInterval(() => {
+      setHeroSlideIndex((current) => (current + 1) % 8);
+    }, 4500);
+    return () => window.clearInterval(slideTimer);
+  }, []);
+
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
   const [premiumProductIds, setPremiumProductIds] = useState<Set<number>>(new Set());
@@ -601,34 +611,44 @@ export default function Home() {
         )}
       </header>
 
-      {/* RESPONSIVE HERO */}
+      {/* RESPONSIVE HERO — automatic visual slideshow */}
       <section
         id="home"
         className="relative isolate w-full overflow-hidden bg-[#f2dfca]"
+        aria-label={sw ? "Karibu SELBU MARKET" : "Welcome to SELBU MARKET"}
       >
-        {/* HERO PHOTO: keep the image fully visible; readability comes from the content panel. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-20 bg-cover bg-center"
-          style={{
-            backgroundImage:
-              "url('https://static.wixstatic.com/media/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg/v1/fill/w_980%2Ch_469%2Cal_c%2Cq_85%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/1a35c9_31a82b9e814040fca3f9be17d9e70344~mv2.jpg')",
-            backgroundPosition: "center 50%",
-          }}
-        />
+        {/* Background slides. The left-side cream fade keeps the message readable. */}
+        <div className="absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
+          {[
+            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2000&q=88&fit=crop",
+            "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=2000&q=88&fit=crop",
+          ].map((image, index) => (
+            <div
+              key={image}
+              className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none ${heroSlideIndex === index ? "opacity-100" : "opacity-0"}`}
+              style={{ backgroundImage: `url("${image}")` }}
+            />
+          ))}
+        </div>
 
-        {/* Gentle wash preserves photo detail instead of hiding it behind an opaque layer. */}
+        {/* Fade the photo from left to right so the copy stays clear while the photo remains vivid on the right. */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.18) 0%, rgba(248,232,216,0.08) 58%, rgba(41,38,34,0.08) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,0.98) 0%, rgba(248,232,216,0.94) 34%, rgba(248,232,216,0.76) 56%, rgba(248,232,216,0.18) 82%, rgba(248,232,216,0.04) 100%)",
           }}
         />
 
-        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-4 py-10 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
-          <div className="w-full max-w-[650px] rounded-[1.75rem] border border-white/70 bg-[rgba(255,250,244,0.92)] p-5 shadow-[0_18px_60px_rgba(41,38,34,0.16)] backdrop-blur-[3px] sm:p-8 lg:p-10">
+        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
+          <div className="relative z-10 w-full max-w-[650px]">
             <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>
@@ -637,16 +657,12 @@ export default function Home() {
               {sw ? (
                 <>
                   <span className="block">Nunua na Uza</span>
-                  <span className="block italic text-[#c17b00]">
-                    kwa Urahisi.
-                  </span>
+                  <span className="block italic text-[#c17b00]">kwa Urahisi.</span>
                 </>
               ) : (
                 <>
                   <span className="block">Buy and Sell</span>
-                  <span className="block italic text-[#c17b00]">
-                    with Ease.
-                  </span>
+                  <span className="block italic text-[#c17b00]">with Ease.</span>
                 </>
               )}
             </h1>
@@ -657,22 +673,20 @@ export default function Home() {
                 : "Find the products you need, compare prices and shop with ease."}
             </p>
 
-            {/* HERO BUTTONS */}
+            {/* Keep the primary actions in front of the image, never underneath it. */}
             <div className="mt-7 flex w-full flex-col gap-3 min-[380px]:flex-row min-[380px]:flex-wrap">
               <a
                 href="#products"
                 style={whiteButtonText}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#211e1a] px-6 text-[12px] font-bold !text-white transition hover:bg-[#e79508] min-[380px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#211e1a] px-6 text-[12px] font-bold !text-white shadow-lg transition hover:bg-[#e79508] min-[380px]:w-auto"
               >
-                <span style={whiteButtonText}>
-                  {sw ? "NUNUA SASA" : "BUY NOW"}
-                </span>
+                <span style={whiteButtonText}>{sw ? "NUNUA SASA" : "BUY NOW"}</span>
                 <ArrowIcon />
               </a>
 
               <a
                 href="/sell"
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-[#292622] bg-white/30 px-6 text-[12px] font-bold text-[#211e1a] transition hover:bg-[#f1dfca] min-[380px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-[#292622] bg-[#fffaf4]/85 px-6 text-[12px] font-bold text-[#211e1a] shadow-sm transition hover:bg-white min-[380px]:w-auto"
               >
                 {sw ? "UZA BIDHAA" : "SELL PRODUCT"}
                 <ArrowIcon />

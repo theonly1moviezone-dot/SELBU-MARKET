@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Compass, Handshake, Headphones, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, Compass, Handshake, Headphones, ShieldCheck, ShoppingBag, Store } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Kuhusu SELBU MARKET",
@@ -20,6 +20,12 @@ const sellerFeatures = [
   "Kusimamia oda, taarifa za mauzo na mipangilio ya biashara.",
   "Kuweka njia za malipo zinazopatikana kwenye mipangilio ya akaunti.",
 ];
+const providerFeatures = [
+  "Kutangaza huduma zako ili wateja waweze kuzigundua kwenye SELBU MARKET.",
+  "Kuweka aina ya huduma, maelezo, eneo, picha, bei na muda wa huduma.",
+  "Kupokea na kusimamia maombi ya booking kupitia eneo la mtoa huduma.",
+  "Kujenga mwonekano wa biashara yako kwa wateja wanaotafuta huduma.",
+];
 
 export default function AboutPage() {
   return (
@@ -28,7 +34,7 @@ export default function AboutPage() {
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-black uppercase tracking-[.2em] text-[#f5b942]">Kuhusu sisi</p>
           <h1 className="mt-3 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">SELBU MARKET — soko lako la mtandaoni.</h1>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-white/75">Jukwaa la kidijitali linalowasaidia wanunuzi kugundua bidhaa na huduma, na kuwapa wauzaji nafasi ya kuonyesha na kusimamia biashara zao mtandaoni.</p>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-white/75">Jukwaa la kidijitali linalowaunganisha wanunuzi, wauzaji wa bidhaa na watoa huduma. Wateja wanaweza kutafuta bidhaa au huduma, huku wafanyabiashara na watoa huduma wakipata nafasi ya kujitangaza na kusimamia shughuli zao mtandaoni.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/shop" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#e79508] px-6 font-bold text-[#211f1c]">Gundua bidhaa <ArrowRight size={17}/></Link>
             <Link href="/sell" className="inline-flex min-h-12 items-center rounded-full border border-white/30 px-6 font-bold text-white hover:bg-white/10">Anza kuuza</Link>
@@ -41,7 +47,7 @@ export default function AboutPage() {
           <div>
             <p className="text-xs font-black uppercase tracking-[.18em] text-[#b87913]">Utambulisho wetu</p>
             <h2 className="mt-3 text-3xl font-black">SELBU MARKET ni nini?</h2>
-            <p className="mt-4 leading-7 text-[#665f55]">SELBU MARKET ni marketplace inayounganisha wanunuzi na wauzaji katika sehemu moja ya mtandaoni. Wageni wanaweza kugundua bidhaa na huduma zinazowekwa hadharani, huku wanunuzi na wauzaji walioingia kwenye akaunti wakitumia maeneo yao ya kusimamia shughuli zinazohusiana na akaunti.</p>
+            <p className="mt-4 leading-7 text-[#665f55]">SELBU MARKET ni marketplace inayounganisha wanunuzi, wauzaji wa bidhaa na watoa huduma katika sehemu moja ya mtandaoni. Wageni wanaweza kugundua bidhaa na huduma zinazowekwa hadharani. Wauzaji huonyesha bidhaa zao, na watoa huduma huweka matangazo ya huduma ili wateja waweze kuyatafuta na kuomba booking.</p>
             <p className="mt-4 leading-7 text-[#665f55]">Lengo ni kurahisisha ugunduzi wa bidhaa, mawasiliano ya huduma kwa wateja na usimamizi wa shughuli za biashara kupitia uzoefu mmoja unaoweza kutumika kwenye simu, tablet na kompyuta.</p>
           </div>
           <div className="rounded-3xl border border-[#eee5d8] bg-white p-7 shadow-sm">
@@ -56,7 +62,7 @@ export default function AboutPage() {
 
         <section className="mt-14">
           <h2 className="text-2xl font-black">Inatatua changamoto gani?</h2>
-          <p className="mt-3 max-w-3xl leading-7 text-[#665f55]">Wanunuzi wanahitaji sehemu moja ya kutafuta na kuchunguza bidhaa; wauzaji wanahitaji njia ya kuonyesha bidhaa na kusimamia oda zao. SELBU MARKET inalenga kuwakutanisha kwenye jukwaa moja, badala ya kutegemea mawasiliano yaliyotawanyika kwenye sehemu nyingi.</p>
+          <p className="mt-3 max-w-3xl leading-7 text-[#665f55]">Wanunuzi wanahitaji sehemu moja ya kutafuta bidhaa na huduma; wauzaji wanahitaji njia ya kuonyesha bidhaa na kusimamia oda; na watoa huduma wanahitaji nafasi ya kutangaza huduma zao na kupokea maombi ya booking. SELBU MARKET inalenga kuyaunganisha makundi haya kwenye jukwaa moja.</p>
         </section>
 
         <section className="mt-12 grid gap-5 md:grid-cols-2">
@@ -74,6 +80,17 @@ export default function AboutPage() {
           </article>
         </section>
 
+        <section className="mt-6 rounded-3xl border border-[#eee5d8] bg-white p-7 sm:p-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#292622] text-[#f5b942]"><BriefcaseBusiness size={25}/></div>
+          <h2 className="mt-4 text-2xl font-black">Kwa watoa huduma</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-[#665f55]">SELBU MARKET inawahesabu watoa huduma kama sehemu muhimu ya marketplace. Kama unatoa huduma za upigaji picha, urembo, matengenezo, usafiri, ushauri au huduma nyingine, unaweza kuweka tangazo lenye maelezo, eneo, picha na bei ili watu wanaohitaji huduma waweze kukupata.</p>
+          <ul className="mt-4 grid gap-3 text-sm leading-6 text-[#665f55] sm:grid-cols-2">{providerFeatures.map((item)=><li key={item} className="flex gap-2"><BadgeCheck size={18} className="mt-1 shrink-0 text-[#bd7900]"/><span>{item}</span></li>)}</ul>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/services" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#e79508] px-5 font-bold text-[#211f1c]">Tafuta huduma <ArrowRight size={16}/></Link>
+            <Link href="/seller/services" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#292622] px-5 font-bold !text-white [&_svg]:!text-white">Tangaza huduma zako <ArrowRight size={16}/></Link>
+          </div>
+        </section>
+
         <section className="mt-14 rounded-3xl bg-[#f2eadf] p-7 sm:p-9">
           <div className="flex items-center gap-3"><ShieldCheck className="text-[#a66a00]" size={27}/><h2 className="text-2xl font-black">Uwazi, faragha na mchakato wa oda</h2></div>
           <p className="mt-4 leading-7 text-[#665f55]">Taarifa za oda na akaunti zinapatikana kupitia maeneo yaliyolindwa ya akaunti husika. Wageni wanaweza kuona taarifa za umma pekee. Mchakato wa malipo, uthibitisho na hatua za oda hutegemea chaguo na hali zinazoonyeshwa kwenye checkout na akaunti; usichukulie ukurasa huu kama uthibitisho kwamba kila njia ya malipo au huduma ya malipo ya moja kwa moja imewezeshwa.</p>
@@ -85,7 +102,7 @@ export default function AboutPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff1d8] text-[#bd7900]"><Headphones size={25}/></div>
           <h2 className="mt-4 text-2xl font-black">Tunahitaji kukusaidia?</h2>
           <p className="mx-auto mt-2 max-w-xl leading-7 text-[#665f55]">Angalia njia za mawasiliano ya Customer Care au fungua akaunti yako ili kupata msaada unaohusiana na oda na taarifa zako binafsi.</p>
-          <Link href="/help" className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#292622] px-6 font-bold text-white">Pata msaada <ArrowRight size={17}/></Link>
+          <Link href="/help" className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-full bg-[#292622] px-6 font-bold !text-white [&_svg]:!text-white">Pata msaada <ArrowRight size={17}/></Link>
         </section>
       </div>
     </main>

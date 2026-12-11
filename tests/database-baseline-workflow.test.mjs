@@ -18,7 +18,8 @@ test("schema export helper, local runbook and CI agree on the same baseline path
   }
 
   assert.match(helper, /db dump --linked --schema public/);
-  assert.doesNotMatch(helper, /--data-only|--role-only/);\n  assert.doesNotMatch(helper, /& npm\\.cmd exec supabase -- db pull/);
+  assert.doesNotMatch(helper, /--data-only|--role-only/);
+  assert.doesNotMatch(helper, /& npm\\.cmd exec supabase -- db pull/);
   assert.match(workflow, /db reset/);
   assert.match(localGuide, /db reset/);
 });

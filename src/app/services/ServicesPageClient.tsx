@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Search, MapPin, CalendarDays, ArrowRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 
 type Service = {
   id: string;
@@ -42,7 +42,7 @@ export default function ServicesMarketplacePage() {
         const rows = (data ?? []) as Service[];
         setServices(rows);
         if (rows.length) {
-          const { data: mediaRows } = await supabase.from("marketplace_service_media")
+          const { data: mediaRows } = await publicSupabase.from("marketplace_service_media")
             .select("service_id, media_url, sort_order").in("service_id", rows.map(row => row.id)).order("sort_order", { ascending: true });
           const firstImages: Record<string, string> = {};
           for (const item of mediaRows ?? []) if (!firstImages[item.service_id]) firstImages[item.service_id] = item.media_url;

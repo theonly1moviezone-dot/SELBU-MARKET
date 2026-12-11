@@ -10,6 +10,8 @@ test("SEO routes keep local/test environments out of search indexes", async () =
   assert.match(config, /NEXT_PUBLIC_SITE_URL/);
   assert.match(config, /export function isPublicIndexingEnabled/);
   assert.match(config, /url\.hostname !== "localhost"/);
+  assert.match(config, /export function publicIndexingRobots/);
+  assert.match(config, /index: false, follow: true/);
   assert.match(robots, /disallow: "\/"/);
 });
 
@@ -29,6 +31,21 @@ test("product SEO only reads active, approved, in-stock public products", async 
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(source, /get_selbu_product_customer_prices/);
   assert.doesNotMatch(source, /effective_seller_price/);
+});
+
+test("all public routes use the shared domain-gated robots policy", async () => {
+  const [home, shop, services, product, config] = await Promise.all([
+    read("../src/app/page.tsx"),
+    read("../src/app/shop/page.tsx"),
+    read("../src/app/services/page.tsx"),
+    read("../src/app/products/[id]/page.tsx"),
+    read("../src/lib/site-config.ts"),
+  ]);
+  for (const [name, source] of [["home", home], ["shop", shop], ["services", services], ["product", product]]) {
+    assert.match(source, /publicIndexingRobots\(\)/, `${name} must use the shared domain gate`);
+    assert.doesNotMatch(source, /robots:\s*\{\s*index:\s*true/, `${name} must not bypass the domain gate`);
+  }
+  assert.match(config, /if \(!isPublicIndexingEnabled\(\)\) return \{ index: false, follow: true \}/);
 });
 
 test("product pages publish server metadata and customer-facing Product offers only", async () => {

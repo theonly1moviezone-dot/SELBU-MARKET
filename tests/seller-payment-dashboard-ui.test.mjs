@@ -18,7 +18,7 @@ test("Seller payout page uses the shared provider registry and secure payout RPC
   assert.match(paymentPage, /PaymentProviderLogo/);
   assert.match(paymentPage, /supabase\.auth\.getUser/);
   assert.match(sellerLayout, /requireApprovedSeller/);
-  assert.match(accessControl, /seller_applications/);
+  assert.match(accessControl, /context\.sellerStatus !== "approved"/);
   for (const rpc of ["get_seller_payment_methods", "save_seller_payment_method", "set_seller_payment_method_state", "delete_seller_payment_method"]) {
     assert.ok(paymentPage.includes(rpc), "Missing RPC: " + rpc);
   }

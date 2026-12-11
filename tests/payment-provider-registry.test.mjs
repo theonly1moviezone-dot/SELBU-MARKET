@@ -28,7 +28,7 @@ test("downloaded provider logo assets are local and mapped to the matching provi
     ["airtel_money", "/payment-brands/airtel_money.png"],
     ["mixx_by_yas", "/payment-brands/mixx_by_yas.png"],
     ["halopesa", "/payment-brands/halopesa.png"],\n    ["t_pesa", "/payment-brands/t_pesa.png"],\n    ["azam_pesa", "/payment-brands/azam_pesa.png"],
-    ["crdb", "/payment-brands/crdb.png"],
+    ["absa", "/payment-brands/absa.png"],\n    ["dtb", "/payment-brands/dtb.png"],\n    ["stanbic", "/payment-brands/stanbic.png"],\n    ["scb", "/payment-brands/standard_chartered.png"],\n    ["crdb", "/payment-brands/crdb.png"],
     ["nmb", "/payment-brands/nmb.jpg"],
     ["gtbank", "/payment-brands/gtbank.png"],
   ];

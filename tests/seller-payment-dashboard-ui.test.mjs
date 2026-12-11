@@ -13,6 +13,18 @@ test("Seller Dashboard and settings expose the persistent Payment Methods route"
   assert.match(settings, /href="\/seller\/settings\/payment-methods"/);
 });
 
+test("Seller Dashboard exposes Add Payment Method in sidebar and directly after welcome", () => {
+  const welcomeIndex = dashboard.indexOf("Welcome back, {sellerDisplayName}");
+  const paymentSectionIndex = dashboard.indexOf("seller-payment-methods-title");
+  const statsIndex = dashboard.indexOf("{/* STATS */}");
+  assert.match(dashboard, /name: "Payment Methods".*href: "\/seller\/settings\/payment-methods"/);
+  assert.ok(welcomeIndex >= 0, "Welcome heading must exist");
+  assert.ok(paymentSectionIndex > welcomeIndex, "Payment section must follow the welcome section");
+  assert.ok(statsIndex > paymentSectionIndex, "Payment section must appear before dashboard stats");
+  assert.match(dashboard, /href="\/seller\/settings\/payment-methods"/);
+  assert.match(dashboard, /Add Payment Method/);
+});
+
 test("Seller payout page uses the shared provider registry and secure payout RPCs", () => {
   assert.match(paymentPage, /@\/lib\/payment-providers/);
   assert.match(paymentPage, /PaymentProviderLogo/);

@@ -79,7 +79,11 @@ export default function ProductDetailsClient({
         .is("archived_at", null)
         .maybeSingle();
       if (!active) return;
-      if (queryError || !data) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
+      if (queryError || !data) {
+        if (!initialProduct) setError("Bidhaa haipo, haijaidhinishwa au haipatikani kwa sasa.");
+        setLoading(false);
+        return;
+      }
       else {
         setProduct(data as Product);
         const [pricingResult, offerResult, premiumResult, mediaResult] = await Promise.all([

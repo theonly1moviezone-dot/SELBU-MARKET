@@ -23,10 +23,28 @@ type Product = {
 
 const money = (amount: number) => `TSh ${Number(amount).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 
-export default function ProductDetailsClient({ productId }: { productId: number }) {
+type InitialProduct = {
+  id: number;
+  name: string;
+  description: string | null;
+  category: string | null;
+  image_url: string | null;
+  stock: number;
+  created_at: string | null;
+};
+
+export default function ProductDetailsClient({
+  productId,
+  initialProduct,
+  initialCustomerPrice,
+}: {
+  productId: number;
+  initialProduct: InitialProduct | null;
+  initialCustomerPrice: number | null;
+}) {
   const { addItem } = useCart();
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<Product | null>(initialProduct ? { ...initialProduct, price: 0, created_at: initialProduct.created_at ?? "" } : null);
+  const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState("");
   const [added, setAdded] = useState(false);
   const [premiumSeller, setPremiumSeller] = useState(false);
@@ -35,12 +53,16 @@ export default function ProductDetailsClient({ productId }: { productId: number 
   const [galleryImages, setGalleryImages] = useState<{ id: string; url: string }[]>([]);
   const [selectedImage, setSelectedImage] = useState("");
   const [productVideo, setProductVideo] = useState<{ id: string; url: string } | null>(null);
+  const displayCustomerPrice = pricing?.customer_price ?? initialCustomerPrice;
 
   useEffect(() => {
     let active = true;
     async function load() {
       setOffer(null);
       setPricing(null);
+      setProduct(initialProduct ? { ...initialProduct, price: 0, created_at: initialProduct.created_at ?? "" } : null);
+      setLoading(!initialProduct);
+      setError("");
       if (!Number.isSafeInteger(productId) || productId <= 0) {
         setError("Bidhaa haijapatikana.");
         setLoading(false);
@@ -119,7 +141,7 @@ export default function ProductDetailsClient({ productId }: { productId: number 
     }
     void load();
     return () => { active = false; };
-  }, [productId]);
+  }, [productId, initialProduct, initialCustomerPrice]);
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#fffaf4] text-[#746b61]"><LoaderCircle className="animate-spin" /></main>;
 
@@ -168,7 +190,7 @@ export default function ProductDetailsClient({ productId }: { productId: number 
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-black uppercase tracking-widest text-[#bd7807]">{product.category ?? "Bidhaa"}</p>{premiumSeller && <PremiumSellerBadge />}</div>
             <h1 className="mt-3 text-3xl font-black sm:text-4xl">{product.name}</h1>
-            {offer && pricing ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - offer.offer_price / offer.original_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(pricing.original_customer_price ?? product.price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(pricing.customer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{pricing ? money(pricing.customer_price) : "Bei haijathibitishwa"}</p>}
+            {offer && pricing ? <div className="mt-5"><span className="inline-flex rounded-full bg-red-600 px-3 py-1 text-xs font-black text-white">PUNGUZO -{Math.round((1 - offer.offer_price / offer.original_price) * 100)}%</span><p className="mt-3 text-sm font-bold text-[#928779] line-through">{money(pricing.original_customer_price ?? product.price)}</p><p className="mt-0.5 text-3xl font-black text-[#d17a00]">{money(pricing.customer_price)}</p></div> : <p className="mt-5 text-2xl font-black text-[#a66a00]">{displayCustomerPrice ? money(displayCustomerPrice) : "Bei haijathibitishwa"}</p>}
             <p className="mt-2 text-xs text-[#8a8175]">Bei inajumuisha commission ya SELBU MARKET.</p>
             <div className="mt-6 rounded-xl bg-[#fffaf4] p-4">
               <p className="text-sm font-semibold">Upatikanaji</p>

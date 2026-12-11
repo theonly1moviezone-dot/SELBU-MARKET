@@ -14,9 +14,13 @@ test("OAuth callback uses registration intent only for self-service Buyer activa
   assert.doesNotMatch(source, /user_account_roles/);
 });
 
-test("seller layout uses server-side approved application guard without development bypass", async () => {
+test("seller layout permits a Super Admin read-only preview without granting Seller permissions", async () => {
   const source = await read("../src/app/seller/layout.tsx");
+  const access = await read("../src/lib/access-control.ts");
   assert.match(source, /requireApprovedSeller/);
+  assert.match(source, /isPlatformSuperAdmin/);
+  assert.match(source, /read-only/i);
+  assert.match(access, /if \(context\.isPlatformSuperAdmin\) return context/);
   assert.doesNotMatch(source, /NODE_ENV/);
   assert.doesNotMatch(source, /useEffect/);
 });

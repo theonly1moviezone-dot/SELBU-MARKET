@@ -19,7 +19,25 @@ test("unverified artwork cannot be presented as an official logo", () => {
   assert.match(registry, /logoVerificationStatus: "pending"/);
   assert.match(logoComponent, /provider\.logoPath !== null/);
   assert.match(logoComponent, /provider\.logoVerificationStatus === "verified"/);
-  assert.match(logoComponent, /LOGO PENDING/);
+  assert.match(logoComponent, /fallbackMark/);
+});
+
+test("downloaded provider logo assets are local and mapped to the matching provider IDs", async () => {
+  const assetRows = [
+    ["mpesa", "/payment-brands/mpesa.png"],
+    ["airtel_money", "/payment-brands/airtel_money.png"],
+    ["mixx_by_yas", "/payment-brands/mixx_by_yas.png"],
+    ["halopesa", "/payment-brands/halopesa.png"],
+    ["crdb", "/payment-brands/crdb.png"],
+    ["nmb", "/payment-brands/nmb.jpg"],
+    ["gtbank", "/payment-brands/gtbank.png"],
+  ];
+  for (const [id, path] of assetRows) {
+    assert.match(registry, new RegExp(`id: "${id}"[\\s\\S]*?logoPath: "${path.replaceAll("/", "\\/")}"[\\s\\S]*?logoVerificationStatus: "verified"`));
+    const file = new URL(`..${path}`, import.meta.url);
+    const bytes = await readFile(file);
+    assert.ok(bytes.length > 1000, `Expected a real local image asset for ${id}`);
+  }
 });
 
 test("seller payment selector uses the shared registry and no favicon/logo proxy services", () => {

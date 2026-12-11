@@ -12,6 +12,12 @@ type Props = {
 export default function PaymentProviderLogo({ provider, size = "md" }: Props) {
   const [failed, setFailed] = useState(false);
   const dimensions = size === "sm" ? "h-9 w-9" : "h-11 w-11";
+  const fallbackMark = provider.id
+    .split("_")
+    .map((part) => part.slice(0, 1))
+    .join("")
+    .toUpperCase()
+    .slice(0, 4);
   const verifiedLocalAsset =
     provider.logoPath !== null &&
     provider.logoVerificationStatus === "verified" &&
@@ -35,8 +41,11 @@ export default function PaymentProviderLogo({ provider, size = "md" }: Props) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <span className="flex h-full w-full items-center justify-center rounded-lg bg-[#f5f1e9] px-1 text-center text-[8px] font-bold leading-tight text-[#82796b]">
-          LOGO PENDING
+        <span
+          aria-hidden="true"
+          className="flex h-full w-full items-center justify-center rounded-lg bg-[#f5f1e9] px-1 text-center text-[10px] font-black tracking-tight text-[#6f6250]"
+        >
+          {fallbackMark || "BANK"}
         </span>
       )}
     </span>

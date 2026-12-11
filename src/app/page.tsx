@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { defaultSiteMetadata, safeJsonLd, absoluteSiteUrl } from "@/lib/site-config";
+import { defaultSiteMetadata, safeJsonLd, absoluteSiteUrl, publicIndexingRobots } from "@/lib/site-config";
 import HomePageClient from "./HomePageClient";
 
 export const metadata: Metadata = {
   ...defaultSiteMetadata,
   alternates: { canonical: "/" },
-  robots: { index: true, follow: true },
+  robots: publicIndexingRobots(),
   openGraph: {
     ...defaultSiteMetadata.openGraph,
     title: "SELBU MARKET | Soko lako la mtandaoni",

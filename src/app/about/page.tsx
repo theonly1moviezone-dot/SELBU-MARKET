@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, BadgeCheck, Compass, Handshake, Headphones, Search, ShieldCheck, ShoppingBag, Store } from "lucide-react";
+import { ArrowRight, BadgeCheck, Compass, Handshake, Headphones, ShieldCheck, ShoppingBag, Store } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Kuhusu SELBU MARKET",

@@ -1,4 +1,7 @@
 import Link from "next/link";
+
+// This authenticated route intentionally waits for the request cookie/session.
+export const instant = false;
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { redirect } from "next/navigation";
 

@@ -26,6 +26,16 @@ export function isPublicIndexingEnabled(): boolean {
   } catch { return false; }
 }
 
+/** Public pages may be indexed only after the owner configures the real domain. */
+export function publicIndexingRobots(): NonNullable<Metadata["robots"]> {
+  if (!isPublicIndexingEnabled()) return { index: false, follow: true };
+  return {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  };
+}
+
 export function absoluteSiteUrl(path = "/"): string { return new URL(path, getSiteUrl()).toString(); }
 
 export function cleanSeoText(value: string | null | undefined, maxLength = 300): string {

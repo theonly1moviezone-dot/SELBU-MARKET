@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ShoppingCart, LoaderCircle } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { publicSupabase } from "@/lib/supabase-public";
 import { useCart } from "@/components/cart/CartProvider";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { quantityUnitLabel } from "@/lib/product-quantity";
@@ -83,7 +83,7 @@ export default function ProductDetailsClient({
       else {
         setProduct(data as Product);
         const [pricingResult, offerResult, premiumResult, mediaResult] = await Promise.all([
-          supabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
+          publicSupabase.rpc("get_selbu_product_customer_prices", { p_product_ids: [data.id] }),
           supabase
             .from("product_price_offers")
             .select("original_price, offer_price")
@@ -92,7 +92,7 @@ export default function ProductDetailsClient({
             .lte("starts_at", new Date().toISOString())
             .or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`)
             .maybeSingle(),
-          supabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
+          publicSupabase.rpc("get_premium_product_badge_status", { p_product_ids: [data.id] }),
           supabase
             .from("product_media")
             .select("id, media_url, media_type, sort_order")

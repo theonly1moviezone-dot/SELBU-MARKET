@@ -27,10 +27,10 @@ test("Seller Dashboard exposes Add Payment Method in sidebar and directly after 
 });
 
 test("Missing provider logos use an identity-specific fallback, never another provider logo", () => {
-  assert.match(logo.result.content, /provider\.id[\s\S]*split\("_"\)/);
-  assert.match(logo.result.content, /\{fallbackMark \|\| "BANK"\}/);
-  assert.match(logo.result.content, /provider\.logoVerificationStatus === "verified"/);
-  assert.doesNotMatch(logo.result.content, /clearbit|duckduckgo|google\.com\/s2\/favicons/i);
+  assert.match(logo, /provider\.id[\s\S]*split\("_"\)/);
+  assert.match(logo, /\{fallbackMark \|\| "BANK"\}/);
+  assert.match(logo, /provider\.logoVerificationStatus === "verified"/);
+  assert.doesNotMatch(logo, /clearbit|duckduckgo|google\.com\/s2\/favicons/i);
 });
 
 test("Seller payout page uses the shared provider registry and secure payout RPCs", () => {

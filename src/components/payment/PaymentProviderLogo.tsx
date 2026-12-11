@@ -28,7 +28,7 @@ export default function PaymentProviderLogo({ provider, size = "md" }: Props) {
       className={`flex ${dimensions} shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#eee7dc] bg-white p-1`}
       role="img"
       aria-label={`${provider.name} logo`}
-      title={verifiedLocalAsset ? provider.name : `${provider.name}: nembo rasmi inasubiri uthibitisho`}
+      title={verifiedLocalAsset ? provider.name : `${provider.name}: nembo yake inasubiri kupatikana`}
     >
       {verifiedLocalAsset ? (
         <Image

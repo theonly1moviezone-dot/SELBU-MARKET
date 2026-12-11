@@ -13,7 +13,8 @@ test("schema export helper, local runbook and CI agree on the same baseline path
     read("../docs/audit/COMBINED-RELEASE-READINESS-2026-12-10.md"),
   ]);
 
-  for (const [name, source] of [["CI workflow", workflow], ["PowerShell helper", helper], ["local guide", localGuide], ["release audit", audit]]) {
+  const normalizedHelper = helper.replaceAll("\\", "/");
+  for (const [name, source] of [["CI workflow", workflow], ["PowerShell helper", normalizedHelper], ["local guide", localGuide], ["release audit", audit]]) {
     assert.ok(source.includes(baseline), `${name} must reference the canonical baseline path`);
   }
 

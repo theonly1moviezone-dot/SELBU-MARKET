@@ -5,6 +5,7 @@ import HomePageClient from "./HomePageClient";
 export const metadata: Metadata = {
   ...defaultSiteMetadata,
   alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
   openGraph: {
     ...defaultSiteMetadata.openGraph,
     title: "SELBU MARKET | Soko lako la mtandaoni",

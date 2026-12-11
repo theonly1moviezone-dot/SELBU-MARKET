@@ -29,7 +29,7 @@ export default function ServicesMarketplacePage() {
     let active = true;
     async function loadServices() {
       setLoading(true);
-      const { data, error: queryError } = await supabase
+      const { data, error: queryError } = await publicSupabase
         .from("marketplace_services")
         .select("id, title, service_category, description, location, price, advance_amount, duration_minutes, created_at")
         .eq("status", "approved")

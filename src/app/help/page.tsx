@@ -43,7 +43,7 @@ export default function PublicHelpPage() {
         <section className="mt-8 rounded-3xl bg-[#f2eadf] p-6 sm:p-8">
           <div className="flex items-center gap-3"><ShieldCheck className="text-[#a66a00]" size={25}/><h2 className="text-xl font-black">Msaada unaohusiana na akaunti</h2></div>
           <p className="mt-3 text-sm leading-6 text-[#665f55]">Taarifa za oda, miamala, historia ya malalamiko na maelezo binafsi ni za akaunti husika. Kwa usalama, vipengele hivyo havionyeshwi kwa wageni. Ingia kwenye akaunti yako ili kupata msaada unaohusiana na shughuli zako.</p>
-          <Link href="/login?next=%2Faccount%2Fsupport" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#292622] px-5 font-bold text-white"><UserRound size={17}/> Ingia kupata msaada wa akaunti <ArrowRight size={16}/></Link>
+          <Link href="/login?next=%2Faccount%2Fsupport" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#292622] px-5 font-bold !text-white [&_svg]:!text-white hover:bg-[#403b34] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e79508]"><UserRound size={17}/> Ingia kupata msaada wa akaunti <ArrowRight size={16}/></Link>
         </section>
         <p className="mt-8 text-center text-xs leading-5 text-[#8b8174]">SELBU MARKET haitakuomba ushiriki nenosiri lako kupitia simu, email au WhatsApp.</p>
         <div className="mt-6 text-center"><Link href="/about" className="text-sm font-bold text-[#a66a00] hover:underline">Kuhusu SELBU MARKET</Link></div>

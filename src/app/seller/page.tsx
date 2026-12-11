@@ -52,6 +52,7 @@ const menuItems = [
   { name: "Business Analytics", icon: Activity, href: "/seller/analytics" },
   { name: "Premium Membership", icon: Crown, href: "/seller/premium" },
   { name: "Payouts", icon: Wallet, href: "/seller/payouts" },
+  { name: "Payment Methods", icon: CreditCard, href: "/seller/settings/payment-methods" },
 ];
 
 type SellerNotification = { id: string; title: string; message: string; is_read: boolean; created_at: string; };

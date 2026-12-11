@@ -1,35 +1,46 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 type Language = "sw" | "en";
 type LanguageContextType = { language: Language; setLanguage: (language: Language) => void };
 
+const LANGUAGE_STORAGE_KEY = "celeb-market-language";
+const LANGUAGE_CHANGE_EVENT = "selbu-language-change";
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  // Render immediately in Swahili so public pages are server-renderable and
-  // do not disappear while browser preferences are being restored.
-  const [language, setLanguageState] = useState<Language>("sw");
+function getStoredLanguage(): Language {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return saved === "en" ? "en" : "sw";
+  } catch { return "sw"; }
+}
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("celeb-market-language");
-      if (saved === "sw" || saved === "en") setLanguageState(saved);
-    } catch {
-      // Storage may be unavailable in private browsing; keep the default.
-    }
-  }, []);
+function subscribeToLanguage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(LANGUAGE_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(LANGUAGE_CHANGE_EVENT, callback);
+  };
+}
+
+function getServerLanguage(): Language { return "sw"; }
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  // useSyncExternalStore keeps the server snapshot deterministic (Swahili)
+  // then restores the browser preference after hydration without blanking UI.
+  const language = useSyncExternalStore(subscribeToLanguage, getStoredLanguage, getServerLanguage);
 
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
   function setLanguage(nextLanguage: Language) {
-    setLanguageState(nextLanguage);
-    try { localStorage.setItem("celeb-market-language", nextLanguage); } catch {
-      // The language still changes for this session if storage is blocked.
+    try { localStorage.setItem(LANGUAGE_STORAGE_KEY, nextLanguage); } catch {
+      // The language change is still broadcast for the current session.
     }
+    window.dispatchEvent(new Event(LANGUAGE_CHANGE_EVENT));
   }
 
   return <LanguageContext.Provider value={{ language, setLanguage }}>{children}</LanguageContext.Provider>;

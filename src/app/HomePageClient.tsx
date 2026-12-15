@@ -1096,11 +1096,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
                 {sw ? "AKAUNTI YANGU" : "MY ACCOUNT"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
                 <Link href="/account" className="hover:text-[#e8b879]">
                   {sw ? "Akaunti yangu" : "My account"}
                 </Link>
@@ -1114,11 +1114,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
                 {sw ? "UZA NASI" : "SELL WITH US"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
                 <a href="/sell" className="hover:text-[#e8b879]">
                   {sw ? "Uza bidhaa yako" : "Sell your product"}
                 </a>

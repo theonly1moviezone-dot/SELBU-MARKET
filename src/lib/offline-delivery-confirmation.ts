@@ -45,7 +45,7 @@ function transact<T>(
   return openDatabase().then((db) => new Promise<T>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, mode);
     const request = operation(tx.objectStore(STORE_NAME));
-    let result: T;
+    let result!: T;
     request.onsuccess = () => { result = request.result; };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed."));
     tx.oncomplete = () => { db.close(); resolve(result); };
@@ -67,8 +67,15 @@ export async function enqueueDeliveryIntent(orderItemId: string): Promise<Delive
     state: navigator.onLine ? "saved_locally" : "waiting_for_network",
     attempts: 0,
   };
-  await transact<IDBValidKey>("readwrite", (store) => store.add(intent));
-  return intent;
+  try {
+    await transact<IDBValidKey>("readwrite", (store) => store.add(intent));
+    return intent;
+  } catch {
+    // A second tab may win the unique-key insert; return its committed intent.
+    const concurrent = await transact<DeliveryIntent | undefined>("readonly", (store) => store.get(orderItemId));
+    if (concurrent) return concurrent;
+    throw new Error("Imeshindikana kuhifadhi ombi la offline.");
+  }
 }
 
 export async function listDeliveryIntents(): Promise<DeliveryIntent[]> {

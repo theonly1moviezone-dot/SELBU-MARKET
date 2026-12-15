@@ -2,12 +2,14 @@ import Image from "next/image";
 
 type BrandLogoProps = {
   size?: "small" | "medium" | "large";
-  showTagline?: boolean;\n  tone?: "dark" | "light";
+  showTagline?: boolean;
+  tone?: "dark" | "light";
 };
 
 export default function BrandLogo({
   size = "medium",
   showTagline = true,
+  tone = "dark",
 }: BrandLogoProps) {
   const sizes = {
     small: {

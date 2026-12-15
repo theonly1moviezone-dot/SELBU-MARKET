@@ -195,7 +195,7 @@ export default function OrderDetailsPage() {
   const setDeliveryPin = async () => {
     const pin = window.prompt("Weka PIN mpya ya uthibitisho (tarakimu 6). Usitumie PIN ya akaunti yako.");
     if (!pin) return;
-    if (!/^\\d{6}$/.test(pin)) {
+    if (!/^[0-9]{6}$/.test(pin)) {
       setActionError("PIN lazima iwe na tarakimu sita.");
       return;
     }
@@ -220,7 +220,7 @@ export default function OrderDetailsPage() {
     if (!confirmed) return;
     const pin = window.prompt("Weka PIN yako ya uthibitisho yenye tarakimu sita.");
     if (!pin) return;
-    if (!/^\\d{6}$/.test(pin)) {
+    if (!/^[0-9]{6}$/.test(pin)) {
       setActionError("PIN lazima iwe na tarakimu sita.");
       return;
     }

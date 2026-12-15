@@ -30,6 +30,7 @@ export async function POST(request: Request) {
 
     const { data, error } = await supabase.rpc("buyer_set_delivery_confirmation_pin_v1", {
       p_pin: payload.pin,
+      p_current_pin: typeof payload.currentPin === "string" ? payload.currentPin : null,
     });
     if (error || !data || data.success !== true) {
       return NextResponse.json({ error: "Imeshindikana kuhifadhi PIN. Hakiki PIN yako ya sasa au jaribu tena." }, { status: 400 });

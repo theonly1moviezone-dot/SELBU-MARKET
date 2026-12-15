@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase-server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function POST(request: Request) {
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !auth.user) {
+    return NextResponse.json({ error: "Ingia kwenye akaunti yako kwanza." }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Ombi si sahihi." }, { status: 400 });
+  }
+
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Ombi si sahihi." }, { status: 400 });
+  }
+
+  const payload = body as Record<string, unknown>;
+  if (payload.action === "set_pin") {
+    if (typeof payload.pin !== "string" || !/^\d{6}$/.test(payload.pin)) {
+      return NextResponse.json({ error: "PIN lazima iwe na tarakimu sita." }, { status: 400 });
+    }
+
+    const { data, error } = await supabase.rpc("buyer_set_delivery_confirmation_pin_v1", {
+      p_pin: payload.pin,
+    });
+    if (error) {
+      return NextResponse.json({ error: "Imeshindikana kuhifadhi PIN. Jaribu tena." }, { status: 400 });
+    }
+    return NextResponse.json({ success: true, data });
+  }
+
+  if (payload.action === "confirm_delivery") {
+    if (
+      typeof payload.orderItemId !== "string" ||
+      !UUID_PATTERN.test(payload.orderItemId) ||
+      typeof payload.pin !== "string" ||
+      !/^\d{6}$/.test(payload.pin) ||
+      typeof payload.idempotencyKey !== "string" ||
+      !UUID_PATTERN.test(payload.idempotencyKey)
+    ) {
+      return NextResponse.json({ error: "Taarifa za uthibitisho hazijakamilika." }, { status: 400 });
+    }
+
+    const { data, error } = await supabase.rpc("buyer_confirm_order_item_delivery_with_pin_v1", {
+      p_order_item_id: payload.orderItemId,
+      p_pin: payload.pin,
+      p_idempotency_key: payload.idempotencyKey,
+    });
+
+    if (error) {
+      return NextResponse.json({ error: error.message || "Uthibitisho haujafanikiwa." }, { status: 400 });
+    }
+    return NextResponse.json({ success: true, serverVerified: true, data });
+  }
+
+  return NextResponse.json({ error: "Kitendo hakitambuliki." }, { status: 400 });
+}

@@ -13,6 +13,7 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { quantityUnitLabel } from "@/lib/product-quantity";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
+import BrandLogo from "@/components/BrandLogo";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
@@ -777,11 +778,11 @@ export default function Home() {
                 />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
-                <h3 className="break-words text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[#171614] sm:text-[17px]">
+              <div className="flex min-w-0 flex-1 flex-col justify-center rounded-lg bg-white/55 px-2 py-2 sm:bg-transparent sm:px-0 sm:py-0">
+                <h3 className="break-words text-[16px] font-extrabold leading-[1.25] tracking-[-0.02em] text-[#171614] [overflow-wrap:anywhere] sm:text-[18px]">
                   {category.swahili}
                 </h3>
-                <p className="mt-1 text-[11px] font-medium leading-relaxed text-[#51483f] sm:text-[12px]">
+                <p className="mt-1 break-words text-[12px] font-medium leading-5 text-[#40372f] [overflow-wrap:anywhere] sm:text-[13px]">
                   {category.label}
                 </p>
                 <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">
@@ -974,7 +975,7 @@ export default function Home() {
       {/* OFFERS */}
       <section
         id="offers"
-        className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20"
+        className="mx-auto w-full max-w-[1500px] px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20"
       >
         <div className="grid overflow-hidden rounded-2xl bg-[#f5e4d1] md:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
@@ -1056,17 +1057,17 @@ export default function Home() {
       {/* FOOTER */}
       <footer className="bg-[#25221f] text-white">
         <div className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-          <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-12">
             <div>
               <p className="text-2xl font-black tracking-[-0.06em] text-white">
                 <span className="text-[#e79508]">SELBU</span> MARKET
               </p>
 
-              <p className="mt-2 text-[10px] font-medium tracking-[0.2em] text-[#e8b879]">
+              <p className="mt-2 text-xs font-bold tracking-[0.16em] text-[#e8b879]">
                 BUY • SELL • SHOP
               </p>
 
-              <p className="mt-5 max-w-[280px] text-[12px] leading-7 text-white">
+              <p className="mt-5 max-w-[300px] text-sm leading-7 text-white/90">
                 {sw
                   ? "Jukwaa la kununua na kuuza bidhaa mbalimbali kwa urahisi."
                   : "Your marketplace for buying and selling different products with ease."}
@@ -1074,11 +1075,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
                 {sw ? "UNUNUZI" : "SHOP"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
                 <a href="#products" className="hover:text-[#e8b879]">
                   {sw ? "Bidhaa zote" : "All products"}
                 </a>
@@ -1131,13 +1132,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-16 flex flex-col justify-between gap-4 border-t border-white/20 pt-7 text-[10px] text-white sm:flex-row">
+          <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/20 pt-7 text-xs leading-6 text-white/90 sm:flex-row sm:items-center">
             <p>
               © {new Date().getFullYear()} SELBU MARKET.{" "}
               {sw ? "Haki zote zimehifadhiwa." : "All rights reserved."}
             </p>
 
-            <div className="flex flex-wrap gap-6">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
               <a href="/privacy" className="hover:text-[#e8b879]">
                 {sw ? "Sera ya faragha" : "Privacy policy"}
               </a>

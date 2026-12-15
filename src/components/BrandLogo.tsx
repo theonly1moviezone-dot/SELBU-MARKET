@@ -2,7 +2,7 @@ import Image from "next/image";
 
 type BrandLogoProps = {
   size?: "small" | "medium" | "large";
-  showTagline?: boolean;
+  showTagline?: boolean;\n  tone?: "dark" | "light";
 };
 
 export default function BrandLogo({
@@ -48,7 +48,7 @@ export default function BrandLogo({
           className={`${current.name} whitespace-nowrap font-black leading-[0.95] tracking-[-0.065em]`}
         >
           <span className="text-[#e79508]">SELBU</span>
-          <span className="ml-1 text-[#171614]">MARKET</span>
+          <span className={`ml-1 ${tone === "light" ? "text-white" : "text-[#171614]"}`}>MARKET</span>
         </div>
 
         {showTagline && (

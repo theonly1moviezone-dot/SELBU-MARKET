@@ -193,9 +193,10 @@ export default function OrderDetailsPage() {
   }, [user, authLoading, loadOrder]);
 
   const setDeliveryPin = async () => {
-    const pin = window.prompt("Weka PIN mpya ya uthibitisho (tarakimu 6). Usitumie PIN ya akaunti yako.");
+    const pin = window.prompt("Weka PIN mpya ya uthibitisho yenye tarakimu sita.");
     if (!pin) return;
-    if (!/^[0-9]{6}$/.test(pin)) {
+    const currentPin = window.prompt("Ikiwa tayari una PIN, weka PIN yako ya sasa. Acha wazi kwa PIN ya kwanza.") || "";
+    if (!/^[0-9]{6}$/.test(pin) || (currentPin && !/^[0-9]{6}$/.test(currentPin))) {
       setActionError("PIN lazima iwe na tarakimu sita.");
       return;
     }
@@ -204,7 +205,7 @@ export default function OrderDetailsPage() {
       const response = await fetch("/api/orders/delivery-confirmation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_pin", pin }),
+        body: JSON.stringify({ action: "set_pin", pin, currentPin: currentPin || null }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Imeshindikana kuhifadhi PIN.");

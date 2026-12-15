@@ -85,7 +85,10 @@ BEGIN
         locked_until=CASE WHEN failed_attempts + 1 >= 5 THEN now() + interval '15 minutes' ELSE locked_until END,
         updated_at=now()
     WHERE user_id=v_user;
-    RAISE EXCEPTION 'PIN si sahihi.';
+    -- Return normally so PostgreSQL commits the failed-attempt counter.
+    RETURN jsonb_build_object('success',false,'code','invalid_pin',
+      'message','PIN si sahihi.');
+
   END IF;
 
   -- Existing lifecycle function retains ownership, paid/shipped state checks,

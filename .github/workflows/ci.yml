@@ -38,9 +38,6 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Install pinned Playwright type definitions for TypeScript and build
-        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
-
       - name: Dependency vulnerability report
         shell: bash
         run: |

@@ -643,17 +643,17 @@ export default function Home() {
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.98) 0%, rgba(248,232,216,0.94) 34%, rgba(248,232,216,0.76) 56%, rgba(248,232,216,0.18) 82%, rgba(248,232,216,0.04) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,0.99) 0%, rgba(248,232,216,0.96) 36%, rgba(248,232,216,0.84) 58%, rgba(248,232,216,0.38) 82%, rgba(248,232,216,0.18) 100%)",
           }}
         />
 
-        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
-          <div className="relative z-10 w-full max-w-[650px]">
+        <div className="mx-auto flex min-h-[500px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
+          <div className="relative z-10 w-full max-w-[680px] rounded-3xl border border-white/45 bg-[#fffaf4]/35 p-4 shadow-[0_18px_55px_rgba(45,31,18,0.12)] backdrop-blur-[2px] sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
             <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>
 
-            <h1 className="max-w-full break-words font-serif text-[clamp(2.25rem,10vw,5.5rem)] font-black leading-[1.04] tracking-[-0.055em] text-[#100f0e] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
+            <h1 className="max-w-full break-words font-serif text-[clamp(2.35rem,9.5vw,5.5rem)] font-black leading-[1.02] tracking-[-0.055em] text-[#100f0e] [text-shadow:0_2px_18px_rgba(255,250,244,0.42)] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
               {sw ? (
                 <>
                   <span className="block">Nunua na Uza</span>
@@ -766,11 +766,11 @@ export default function Home() {
             <a
               href={`/shop?category=${encodeURIComponent(category.value)}`}
               key={category.value}
-              className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="group flex min-h-[168px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#e79508] hover:shadow-[0_16px_34px_rgba(80,53,25,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c17b00] focus-visible:ring-offset-2"
             >
-              <div className="h-[140px] w-[48%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3]">
+              <div className="h-[148px] w-[46%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3] sm:w-[48%]">
                 <div
-                  className="h-full w-full bg-cover bg-center transition duration-500 group-hover:scale-110"
+                  className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-110"
                   style={{ backgroundImage: `url('${categoryImages[category.value]}')` }}
                   role="img"
                   aria-label={category.swahili}
@@ -778,10 +778,10 @@ export default function Home() {
               </div>
 
               <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
-                <h3 className="text-[15px] font-semibold text-[#171614] sm:text-[16px]">
+                <h3 className="break-words text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[#171614] sm:text-[17px]">
                   {category.swahili}
                 </h3>
-                <p className="mt-1 text-[12px] text-[#5d554c]">
+                <p className="mt-1 text-[11px] font-medium leading-relaxed text-[#51483f] sm:text-[12px]">
                   {category.label}
                 </p>
                 <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">

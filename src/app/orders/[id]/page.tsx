@@ -98,6 +98,8 @@ export default function OrderDetailsPage() {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [isOnline, setIsOnline] = useState(true);
+  const [offlineIntents, setOfflineIntents] = useState<DeliveryIntent[]>([]);
 
   useEffect(() => {
     if (order?.status !== "pending" || !order.payment_expires_at) return;

@@ -62,4 +62,3 @@ $$;
 
 REVOKE ALL ON FUNCTION public.buyer_set_delivery_confirmation_pin_v1(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.buyer_set_delivery_confirmation_pin_v1(text, text) TO authenticated;
-REVOKE ALL ON FUNCTION public.buyer_set_delivery_confirmation_pin_v1(text) FROM PUBLIC, anon, authenticated;

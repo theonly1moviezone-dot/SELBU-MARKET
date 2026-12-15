@@ -21,6 +21,6 @@ test("buyer PIN is configured and checked through server RPCs, not a browser-sid
 });
 
 test("delivery PIN UI never presents local or offline state as server confirmation", () => {
+  assert.match(page, /serverVerified !== true/);
   assert.match(page, /SELBU imethibitisha kupokea bidhaa/);
-  assert.match(page, /uthibitisho utatumwa kwa SELBU/);
 });

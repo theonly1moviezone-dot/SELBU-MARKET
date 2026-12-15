@@ -1062,11 +1062,11 @@ export default function Home() {
                 <BrandLogo size="medium" showTagline={false} tone="light" />
               </Link>
 
-              <p className="mt-2 text-xs font-bold tracking-[0.16em] text-[#e8b879]">
+              <p className="mt-3 text-sm font-extrabold tracking-[0.14em] text-[#e8b879] sm:text-[15px]">
                 BUY • SELL • SHOP
               </p>
 
-              <p className="mt-5 max-w-[300px] text-sm leading-7 text-white/90">
+              <p className="mt-5 max-w-[340px] text-[15px] leading-7 text-white/90 sm:text-base sm:leading-8">
                 {sw
                   ? "Jukwaa la kununua na kuuza bidhaa mbalimbali kwa urahisi."
                   : "Your marketplace for buying and selling different products with ease."}
@@ -1074,11 +1074,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "UNUNUZI" : "SHOP"}
               </h4>
 
-              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <a href="#products" className="hover:text-[#e8b879]">
                   {sw ? "Bidhaa zote" : "All products"}
                 </a>
@@ -1095,11 +1095,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "AKAUNTI YANGU" : "MY ACCOUNT"}
               </h4>
 
-              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <Link href="/account" className="hover:text-[#e8b879]">
                   {sw ? "Akaunti yangu" : "My account"}
                 </Link>
@@ -1113,11 +1113,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-xs font-bold tracking-[0.14em] text-[#f5c36a]">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "UZA NASI" : "SELL WITH US"}
               </h4>
 
-              <div className="flex flex-col gap-4 text-sm leading-6 text-white/90">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <a href="/sell" className="hover:text-[#e8b879]">
                   {sw ? "Uza bidhaa yako" : "Sell your product"}
                 </a>
@@ -1131,7 +1131,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/20 pt-7 text-xs leading-6 text-white/90 sm:flex-row sm:items-center">
+          <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/20 pt-7 text-sm leading-7 text-white/90 sm:flex-row sm:items-center">
             <p>
               © {new Date().getFullYear()} SELBU MARKET.{" "}
               {sw ? "Haki zote zimehifadhiwa." : "All rights reserved."}

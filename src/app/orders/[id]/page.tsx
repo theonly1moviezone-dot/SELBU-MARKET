@@ -10,6 +10,7 @@ import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
 import { Copy, Check } from "lucide-react";
+import { enqueueDeliveryIntent, listDeliveryIntents, removeDeliveryIntent, updateDeliveryIntent, type DeliveryIntent } from "@/lib/offline-delivery-confirmation";
 
 type OrderItem = {
   id: string;
@@ -192,6 +193,86 @@ export default function OrderDetailsPage() {
     };
   }, [user, authLoading, loadOrder]);
 
+  useEffect(() => {
+    const refreshOfflineState = async () => {
+      setIsOnline(navigator.onLine);
+      try { setOfflineIntents(await listDeliveryIntents()); } catch { /* IndexedDB unavailable; online confirmation remains usable. */ }
+    };
+    const onOnline = () => { void refreshOfflineState(); };
+    const onOffline = () => { setIsOnline(false); };
+    void refreshOfflineState();
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  const queueOfflineConfirmation = async (itemId: string) => {
+    try {
+      const intent = await enqueueDeliveryIntent(itemId);
+      setOfflineIntents(await listDeliveryIntents());
+      setActionMessage(intent.state === "waiting_for_network"
+        ? "Ombi la uthibitisho limehifadhiwa kwenye kifaa. Halijathibitishwa na SELBU; subiri mtandao kisha weka PIN."
+        : "Ombi limehifadhiwa. Halijathibitishwa na SELBU.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Imeshindikana kuhifadhi ombi la offline.");
+    }
+  };
+
+  const syncOfflineConfirmation = async (intent: DeliveryIntent) => {
+    const pin = window.prompt("Mtandao umerudi. Weka PIN yako ili SELBU ithibitishe kupokea bidhaa.");
+    if (!pin) {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "PIN haijaingizwa." });
+      setOfflineIntents(await listDeliveryIntents());
+      return;
+    }
+    if (!/^[0-9]{6}$/.test(pin)) {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "PIN si sahihi." });
+      setActionError("PIN lazima iwe na tarakimu sita.");
+      setOfflineIntents(await listDeliveryIntents());
+      return;
+    }
+    await updateDeliveryIntent(intent.orderItemId, { state: "synchronizing", attempts: intent.attempts + 1 });
+    setOfflineIntents(await listDeliveryIntents());
+    try {
+      const response = await fetch("/api/orders/delivery-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm_delivery", orderItemId: intent.orderItemId, pin, idempotencyKey: intent.idempotencyKey }),
+      });
+      const result = await response.json();
+      if (response.status === 401) {
+        await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Session expired." });
+        setActionError("Session imeisha. Ingia tena, kisha jaribu kusawazisha ombi.");
+      } else if (response.ok && result.serverVerified === true && result.data?.success === true) {
+        await removeDeliveryIntent(intent.orderItemId);
+        setActionMessage("SELBU imethibitisha ombi la offline baada ya kuhakiki PIN na oda.");
+        await loadOrder(false);
+      } else if (response.status >= 500) {
+        await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Server temporarily unavailable." });
+        setActionError("Server haipatikani kwa sasa. Ombi limehifadhiwa kwa jaribio jingine.");
+      } else {
+        await updateDeliveryIntent(intent.orderItemId, { state: "rejected", lastError: result.error || "Request rejected." });
+        setActionError(result.error || "Ombi limekataliwa na server. Angalia hali ya oda au PIN.");
+      }
+    } catch {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Network unavailable." });
+      setActionError("Mtandao umekatika. Ombi limehifadhiwa; jaribu tena ukiwa online.");
+    }
+    setOfflineIntents(await listDeliveryIntents());
+  };
+
+  const retryOfflineConfirmations = async () => {
+    if (!navigator.onLine) return;
+    const pending = await listDeliveryIntents();
+    for (const intent of pending) {
+      if (intent.state === "rejected") continue;
+      await syncOfflineConfirmation(intent);
+    }
+  };
+
   const setDeliveryPin = async () => {
     const pin = window.prompt("Weka PIN mpya ya uthibitisho yenye tarakimu sita.");
     if (!pin) return;
@@ -219,6 +300,7 @@ export default function OrderDetailsPage() {
     if (confirmingItemId) return;
     const confirmed = window.confirm("Je, umepokea bidhaa hii? Uthibitisho utatumwa kwa SELBU na kuhakikiwa na mfumo.");
     if (!confirmed) return;
+    if (!navigator.onLine) { await queueOfflineConfirmation(itemId); return; }
     const pin = window.prompt("Weka PIN yako ya uthibitisho yenye tarakimu sita.");
     if (!pin) return;
     if (!/^[0-9]{6}$/.test(pin)) {
@@ -423,6 +505,16 @@ export default function OrderDetailsPage() {
           </div>
         </section>
 
+        {offlineIntents.length > 0 && (
+          <section className="rounded-xl border border-amber-200 bg-amber-50 p-4" aria-live="polite">
+            <p className="font-bold text-amber-950">Uthibitisho unaosubiri kusawazishwa</p>
+            <p className="mt-1 text-sm text-amber-900">{isOnline ? "Mtandao upo. Weka PIN ili server ihakiki maombi." : "Huna mtandao. Maombi yamehifadhiwa kwenye kifaa pekee."} Hayajahesabiwa kama bidhaa zilizopokelewa.</p>
+            <ul className="mt-2 space-y-1 text-xs text-amber-900">
+              {offlineIntents.map((intent) => <li key={intent.orderItemId}>{intent.orderItemId.slice(0, 8)}… — {intent.state} ({intent.attempts} majaribio)</li>)}
+            </ul>
+            <button type="button" disabled={!isOnline} onClick={() => void retryOfflineConfirmations()} className="mt-3 rounded-lg bg-[#292622] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Jaribu kusawazisha</button>
+          </section>
+        )}
         <section className="mb-5 flex flex-wrap items-center gap-3">
           <OrderReceiptLink orderId={order.id} />
         </section>

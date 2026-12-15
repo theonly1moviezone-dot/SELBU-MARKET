@@ -13,7 +13,6 @@ import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 import { quantityUnitLabel } from "@/lib/product-quantity";
 import PremiumShowcase from "@/components/seller/PremiumShowcase";
 import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
-import BrandLogo from "@/components/BrandLogo";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {

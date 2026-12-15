@@ -9,7 +9,9 @@ const api = fs.readFileSync("src/app/api/orders/delivery-confirmation/route.ts",
 test("offline intent persistence contains only non-secret retry metadata", () => {
   assert.match(offline, /orderItemId: string/);
   assert.match(offline, /idempotencyKey: string/);
-  const persistedType = offline.match(/export type DeliveryIntent = \{([\s\S]*?)\n\};/)?.[1] ?? "";\n  assert.ok(persistedType, "DeliveryIntent persistence type must remain explicit");\n  assert.doesNotMatch(persistedType, /\\bpin\\??\\s*:|pinHash|accessToken|refreshToken/i);
+  const persistedType = offline.match(/export type DeliveryIntent = \{([\s\S]*?)\n\};/)?.[1] ?? "";
+  assert.ok(persistedType, "DeliveryIntent persistence type must remain explicit");
+  assert.doesNotMatch(persistedType, /\bpin\??\s*:|pinHash|accessToken|refreshToken/i);
   assert.match(offline, /crypto\.randomUUID\(\)/);
 });
 

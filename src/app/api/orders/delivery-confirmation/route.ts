@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
@@ -34,8 +31,8 @@ export async function POST(request: Request) {
     const { data, error } = await supabase.rpc("buyer_set_delivery_confirmation_pin_v1", {
       p_pin: payload.pin,
     });
-    if (error) {
-      return NextResponse.json({ error: "Imeshindikana kuhifadhi PIN. Jaribu tena." }, { status: 400 });
+    if (error || !data || data.success !== true) {
+      return NextResponse.json({ error: "Imeshindikana kuhifadhi PIN. Hakiki PIN yako ya sasa au jaribu tena." }, { status: 400 });
     }
     return NextResponse.json({ success: true, data });
   }

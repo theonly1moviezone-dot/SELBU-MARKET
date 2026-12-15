@@ -25,7 +25,7 @@ REVOKE ALL ON TABLE public.buyer_delivery_confirmation_requests FROM PUBLIC, ano
 
 CREATE OR REPLACE FUNCTION public.buyer_set_delivery_confirmation_pin_v1(p_pin text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'pg_temp'
+SET search_path TO 'pg_catalog', 'public', 'extensions', 'pg_temp'
 AS $$
 DECLARE v_user uuid := auth.uid();
 BEGIN

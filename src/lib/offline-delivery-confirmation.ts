@@ -19,7 +19,9 @@ export type DeliveryIntent = {
 
 const DB_NAME = "selbu-delivery-intents";
 const STORE_NAME = "intents";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+const LOCK_STORE = "locks";
+const LOCK_NAME = "delivery-confirmation-sync";
 
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
@@ -31,6 +33,9 @@ function openDatabase(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME, { keyPath: "orderItemId" });
+      }
+      if (!db.objectStoreNames.contains(LOCK_STORE)) {
+        db.createObjectStore(LOCK_STORE, { keyPath: "name" });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -54,6 +59,45 @@ function transact<T>(
   }));
 }
 
+/** Cross-tab lock fallback; server idempotency remains authoritative. */
+export async function withDeliverySyncLock<T>(work: () => Promise<T>): Promise<T | null> {
+  if (typeof navigator === "undefined") return null;
+  if (navigator.locks?.request) return navigator.locks.request("selbu-delivery-intent-sync", { mode: "exclusive" }, work);
+  const owner = crypto.randomUUID();
+  const db = await openDatabase();
+  const acquired = await new Promise<boolean>((resolve, reject) => {
+    const tx = db.transaction(LOCK_STORE, "readwrite");
+    const store = tx.objectStore(LOCK_STORE);
+    const get = store.get(LOCK_NAME);
+    let ok = false;
+    get.onsuccess = () => {
+      const current = get.result as { name: string; owner: string; expiresAt: number } | undefined;
+      if (!current || current.expiresAt <= Date.now()) {
+        store.put({ name: LOCK_NAME, owner, expiresAt: Date.now() + 45000 });
+        ok = true;
+      }
+    };
+    tx.oncomplete = () => resolve(ok);
+    tx.onerror = () => reject(tx.error ?? new Error("Sync lock failed."));
+    tx.onabort = () => reject(tx.error ?? new Error("Sync lock aborted."));
+  });
+  db.close();
+  if (!acquired) return null;
+  try { return await work(); }
+  finally {
+    const releaseDb = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = releaseDb.transaction(LOCK_STORE, "readwrite");
+      const store = tx.objectStore(LOCK_STORE);
+      const get = store.get(LOCK_NAME);
+      get.onsuccess = () => { if (get.result?.owner === owner) store.delete(LOCK_NAME); };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Sync unlock failed."));
+      tx.onabort = () => reject(tx.error ?? new Error("Sync unlock aborted."));
+    });
+    releaseDb.close();
+  }
+}
 export async function enqueueDeliveryIntent(orderItemId: string): Promise<DeliveryIntent> {
   if (!/^[0-9a-f-]{36}$/i.test(orderItemId)) throw new Error("Oda item ID si sahihi.");
   const existing = await transact<DeliveryIntent | undefined>("readonly", (store) => store.get(orderItemId));

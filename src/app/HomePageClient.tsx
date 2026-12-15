@@ -1056,12 +1056,12 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="bg-[#25221f] text-white">
-        <div className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
+        <div className="mx-auto w-full max-w-[1500px] px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
           <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-12">
             <div>
-              <p className="text-2xl font-black tracking-[-0.06em] text-white">
-                <span className="text-[#e79508]">SELBU</span> MARKET
-              </p>
+              <Link href="/" aria-label="SELBU MARKET home" className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8b879]">
+                <BrandLogo size="medium" showTagline={false} tone="light" />
+              </Link>
 
               <p className="mt-2 text-xs font-bold tracking-[0.16em] text-[#e8b879]">
                 BUY • SELL • SHOP

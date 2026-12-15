@@ -10,7 +10,7 @@ import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
 import { Copy, Check } from "lucide-react";
-import { enqueueDeliveryIntent, listDeliveryIntents, removeDeliveryIntent, updateDeliveryIntent, type DeliveryIntent } from "@/lib/offline-delivery-confirmation";
+import { enqueueDeliveryIntent, listDeliveryIntents, removeDeliveryIntent, updateDeliveryIntent, withDeliverySyncLock, type DeliveryIntent } from "@/lib/offline-delivery-confirmation";
 
 type OrderItem = {
   id: string;
@@ -268,11 +268,14 @@ export default function OrderDetailsPage() {
 
   const retryOfflineConfirmations = async () => {
     if (!navigator.onLine) return;
-    const pending = await listDeliveryIntents();
-    for (const intent of pending) {
-      if (intent.state === "rejected") continue;
-      await syncOfflineConfirmation(intent);
-    }
+    await withDeliverySyncLock(async () => {
+      const pending = await listDeliveryIntents();
+      for (const intent of pending) {
+        if (intent.state === "rejected") continue;
+        await syncOfflineConfirmation(intent);
+      }
+    });
+    setOfflineIntents(await listDeliveryIntents());
   };
 
   const setDeliveryPin = async () => {

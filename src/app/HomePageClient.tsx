@@ -16,17 +16,17 @@ import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
-  "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&q=85",
-  "Phones & Tablets": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85",
-  "Fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
-  "Shoes": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=85",
-  "Bags & Accessories": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700&q=85",
-  "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
-  "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
-  "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
-  "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
-  "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=85",
-  "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
+  "Electronics": "/category-showcase/electronics.png",
+  "Phones & Tablets": "/category-showcase/phones-tablets.png",
+  "Fashion": "/category-showcase/fashion.png",
+  "Shoes": "/category-showcase/shoes.png",
+  "Bags & Accessories": "/category-showcase/bags-accessories.png",
+  "Home & Furniture": "/category-showcase/home-furniture.png",
+  "Beauty & Health": "/category-showcase/beauty-health.png",
+  "Sports & Fitness": "/category-showcase/sports-fitness.png",
+  "Animals & Plants": "/category-showcase/animals-plants.png",
+  "Food & Drinks": "/category-showcase/food-drinks.png",
+  "Other": "/category-showcase/other.png",
 };
 
 type Product = {

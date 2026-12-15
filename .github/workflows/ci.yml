@@ -38,7 +38,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Install pinned Playwright type definitions for TypeScript and build\n        run: npm install --no-save --package-lock=false @playwright/test@1.58.2\n\n      - name: Dependency vulnerability report
+      - name: Install pinned Playwright type definitions for TypeScript and build
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+
+      - name: Dependency vulnerability report
         shell: bash
         run: |
           npm audit --json > npm-audit-full.json || true
@@ -51,7 +54,8 @@ jobs:
           ]) {
             const report = JSON.parse(fs.readFileSync(path, "utf8"));
             const entries = Object.entries(report.vulnerabilities ?? {});
-            console.log(`\n${label}: ${entries.length} vulnerable package(s)`);
+            console.log(`
+${label}: ${entries.length} vulnerable package(s)`);
             for (const [name, issue] of entries) {
               const advisories = (issue.via ?? [])
                 .filter((item) => typeof item === "object")

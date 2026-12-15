@@ -96,30 +96,25 @@ jobs:
           fi
 
       - name: Set up Node.js
-        if: steps.baseline.outputs.available == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
       - name: Install locked dependencies
-        if: steps.baseline.outputs.available == 'true'
         run: npm ci
 
       - name: Verify Supabase CLI and reviewed schema baseline
-        if: steps.baseline.outputs.available == 'true'
         run: |
           npx supabase --version
           test -s supabase/migrations/20261209110000_selbu_market_schema_baseline.sql
 
       - name: Start disposable local Supabase stack
-        if: steps.baseline.outputs.available == 'true'
         run: npx supabase start
 
       - name: Replay all migrations from a fresh local database
-        if: steps.baseline.outputs.available == 'true'
         run: npx supabase db reset
 
       - name: Stop disposable local Supabase stack
-        if: always() && steps.baseline.outputs.available == 'true'
+        if: always()
         run: npx supabase stop

@@ -156,7 +156,8 @@ export async function getPostLoginDestination() {
   if (!context) return "/login";
   if (context.accountStatus === "suspended") return "/account-suspended";
 
-  if (context.isPlatformSuperAdmin || context.isMarketplaceAdmin) return "/admin";
+  // Only the platform owner/super-admin enters the platform control panel.
+  if (context.isPlatformSuperAdmin) return "/admin";
 
   if (context.staffRole) {
     const supabase = await createSupabaseServerClient();

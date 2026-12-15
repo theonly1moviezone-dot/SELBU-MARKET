@@ -58,8 +58,11 @@ export async function POST(request: Request) {
       p_idempotency_key: payload.idempotencyKey,
     });
 
-    if (error) {
-      return NextResponse.json({ error: error.message || "Uthibitisho haujafanikiwa." }, { status: 400 });
+    if (error || !data || data.success !== true) {
+      return NextResponse.json(
+        { error: error ? "Uthibitisho haujafanikiwa." : (data?.message || "Uthibitisho haujafanikiwa.") },
+        { status: 400 }
+      );
     }
     return NextResponse.json({ success: true, serverVerified: true, data });
   }

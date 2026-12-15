@@ -192,47 +192,61 @@ export default function OrderDetailsPage() {
     };
   }, [user, authLoading, loadOrder]);
 
+  const setDeliveryPin = async () => {
+    const pin = window.prompt("Weka PIN mpya ya uthibitisho (tarakimu 6). Usitumie PIN ya akaunti yako.");
+    if (!pin) return;
+    if (!/^\\d{6}$/.test(pin)) {
+      setActionError("PIN lazima iwe na tarakimu sita.");
+      return;
+    }
+    setActionError("");
+    try {
+      const response = await fetch("/api/orders/delivery-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set_pin", pin }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Imeshindikana kuhifadhi PIN.");
+      setActionMessage("PIN yako ya uthibitisho imehifadhiwa kwa usalama.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Imeshindikana kuhifadhi PIN.");
+    }
+  };
+
   const confirmDelivery = async (itemId: string) => {
     if (confirmingItemId) return;
-
-    const confirmed = window.confirm(
-      "Je, una uhakika kuwa umepokea bidhaa hii? Baada ya kuthibitisha, hali ya bidhaa itabadilika kuwa Imepokelewa."
-    );
-
+    const confirmed = window.confirm("Je, umepokea bidhaa hii? Uthibitisho utatumwa kwa SELBU na kuhakikiwa na mfumo.");
     if (!confirmed) return;
+    const pin = window.prompt("Weka PIN yako ya uthibitisho yenye tarakimu sita.");
+    if (!pin) return;
+    if (!/^\\d{6}$/.test(pin)) {
+      setActionError("PIN lazima iwe na tarakimu sita.");
+      return;
+    }
 
     setConfirmingItemId(itemId);
     setActionMessage("");
     setActionError("");
-
     try {
-      const { data, error: rpcError } = await supabase.rpc(
-        "buyer_confirm_order_item_delivery",
-        {
-          p_order_item_id: itemId,
-        }
-      );
-
-      if (rpcError) {
-        throw rpcError;
+      const response = await fetch("/api/orders/delivery-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "confirm_delivery",
+          orderItemId: itemId,
+          pin,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.serverVerified !== true || result.data?.success !== true) {
+        throw new Error(result.error || "Uthibitisho haujathibitishwa na server.");
       }
-
-      if (!data || data.success !== true) {
-        throw new Error("Imeshindikana kuthibitisha kupokea bidhaa.");
-      }
-
-      setActionMessage(
-        "Umefanikiwa kuthibitisha kuwa umepokea bidhaa."
-      );
-
+      setActionMessage("SELBU imethibitisha kupokea bidhaa. Rekodi ya oda imesasishwa.");
       await loadOrder(false);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Hitilafu imetokea. Tafadhali jaribu tena.";
-
-      setActionError(message);
+      setActionError(err instanceof Error ? err.message : "Hitilafu imetokea. Jaribu tena.");
     } finally {
       setConfirmingItemId(null);
     }
@@ -523,6 +537,9 @@ export default function OrderDetailsPage() {
                     <h4 className="font-semibold">
                       Umepokea bidhaa yako?
                     </h4>
+                    <button type="button" onClick={setDeliveryPin} className="mt-3 rounded-lg border border-[#d7b879] px-3 py-2 text-xs font-bold text-[#78500a] hover:bg-[#fff1d4]">
+                      Weka au badilisha PIN ya uthibitisho
+                    </button>
 
                     <p className="mt-2 text-sm text-[#625d55]">
                       Ikiwa bidhaa imekufikia na umeipokea,

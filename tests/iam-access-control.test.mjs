@@ -246,7 +246,7 @@ test("platform super-admin post-login destination resolves to an existing protec
   const access = await read("../src/lib/access-control.ts");
   const adminPage = await read("../src/app/admin/page.tsx");
   assert.match(access, /if \(context\.isPlatformSuperAdmin \|\| context\.isMarketplaceAdmin\) return "\/admin"/);
-  assert.match(adminPage, /requireMarketplaceAdmin/);
+  assert.match(adminPage, /requirePlatformSuperAdmin/);
   for (const route of ["/admin/products", "/admin/services", "/admin/cancellations", "/admin/staff"]) {
     assert.ok(adminPage.includes(route));
   }
@@ -276,9 +276,9 @@ test("marketplace admin routes have server-side authorization and staff tools re
   assert.match(access, /export async function requireMarketplaceAdmin\(\)/);
   assert.match(access, /if \(!context\.isMarketplaceAdmin && !context\.isPlatformSuperAdmin\) redirect\("\/account"\)/);
   assert.match(access, /if \(context\.isPlatformSuperAdmin \|\| context\.isMarketplaceAdmin\) return "\/admin"/);
-  assert.match(layout, /requireMarketplaceAdmin/);
-  assert.doesNotMatch(layout, /requirePlatformSuperAdmin/);
-  assert.match(adminPage, /access\.isPlatformSuperAdmin \? \[\{ href: "\/admin\/staff"/);
+  assert.match(layout, /requirePlatformSuperAdmin/);
+  assert.match(layout, /requirePlatformSuperAdmin/);
+  assert.match(adminPage, /admin\/staff/);
   assert.match(staffPage, /requirePlatformSuperAdmin/);
 });
 

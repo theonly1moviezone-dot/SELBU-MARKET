@@ -21,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
-      GROQ_API_KEY: ci-placeholder-key
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_invalid_local_only
+      GROQ_API_KEY: ""
       GROQ_MODEL: openai/gpt-oss-120b
     steps:
       - name: Checkout
@@ -73,6 +73,53 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  browser-e2e:
+    name: Chromium responsive browser E2E (isolated, no Auth)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_invalid_local_only
+      GROQ_API_KEY: ""
+      GROQ_MODEL: openai/gpt-oss-120b
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned Playwright runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Build with isolated loopback Supabase configuration
+        run: npm run build
+
+      - name: Run responsive and public-auth UI browser tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright screenshots, traces and HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selbu-playwright-results-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
 
   database-migrations:
     name: Replay Supabase migrations on a disposable local database

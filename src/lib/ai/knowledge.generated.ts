@@ -1,7 +1,62 @@
 // Generated automatically. Do not edit manually.
 const KNOWLEDGE = {
-  "generatedAt": "2026-12-08T17:04:51.997Z",
+  "generatedAt": "2026-12-15T18:53:15.971Z",
   "public": [
+    {
+      "file": "src/app/about/page.tsx",
+      "headings": [
+        "SELBU MARKET — soko lako la mtandaoni.",
+        "SELBU MARKET ni nini?",
+        "Dhamira yetu",
+        "Mwelekeo wetu",
+        "Inatatua changamoto gani?",
+        "Kwa wanunuzi",
+        "Kwa wauzaji",
+        "Kwa wanaotafuta huduma",
+        "Kwa watoa huduma",
+        "Uwazi, faragha na mchakato wa oda",
+        "Tunahitaji kukusaidia?",
+        "Jifunze kuhusu SELBU MARKET, soko la mtandaoni linalowaunganisha wanunuzi na wauzaji Tanzania."
+      ],
+      "labels": [
+        "Kuhusu sisi",
+        "SELBU MARKET — soko lako la mtandaoni.",
+        "Jukwaa la kidijitali linalowaunganisha wanunuzi, wauzaji wa bidhaa na watoa huduma. Wateja wanaweza kutafuta bidhaa au huduma, huku wafanyabiashara na watoa huduma wakipata nafasi ya kujitangaza na kusimamia shughuli zao mtandaoni.",
+        "Gundua bidhaa",
+        "Anza kuuza",
+        "Utambulisho wetu",
+        "SELBU MARKET ni nini?",
+        "Lengo ni kurahisisha ugunduzi wa bidhaa, mawasiliano ya huduma kwa wateja na usimamizi wa shughuli za biashara kupitia uzoefu mmoja unaoweza kutumika kwenye simu, tablet na kompyuta.",
+        "Dhamira yetu",
+        "Kujenga mazingira rahisi na yanayoeleweka ya kugundua bidhaa na kusimamia biashara mtandaoni.",
+        "Mwelekeo wetu",
+        "Kuendelea kuboresha upatikanaji wa soko, taarifa zilizo wazi na huduma kwa watumiaji.",
+        "Inatatua changamoto gani?",
+        "Kwa wanunuzi",
+        "Tazama bidhaa",
+        "Kwa wauzaji",
+        "Jifunze kuuza",
+        "Kwa wanaotafuta huduma",
+        "Unahitaji mpiga picha, fundi, mtaalamu wa urembo, usafiri, ushauri au huduma nyingine? Tembelea sehemu ya huduma, tafuta watoa huduma kulingana na aina na eneo, kagua maelezo na bei, kisha tuma ombi la booking pale huduma inapopatikana.",
+        "Tafuta huduma",
+        "Kwa watoa huduma",
+        "Tangaza huduma zako",
+        "Ingia kwenye akaunti yako ili kuweka na kusimamia matangazo ya huduma.",
+        "Uwazi, faragha na mchakato wa oda",
+        "Kwa msaada au maelezo kuhusu matumizi ya jukwaa, tembelea Help. Soma masharti na maelekezo yanayoonyeshwa kwenye huduma husika kabla ya kufanya muamala.",
+        "Tembelea Help",
+        "Tunahitaji kukusaidia?",
+        "Angalia njia za mawasiliano ya Customer Care au fungua akaunti yako ili kupata msaada unaohusiana na oda na taarifa zako binafsi.",
+        "Pata msaada"
+      ],
+      "links": [
+        "/shop",
+        "/sell",
+        "/services",
+        "/seller/services",
+        "/help"
+      ]
+    },
     {
       "file": "src/app/account-suspended/page.tsx",
       "headings": [
@@ -18,66 +73,24 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/account-test/page.tsx",
+      "file": "src/app/become-buyer/BecomeBuyerClient.tsx",
       "headings": [
-        "Account Diagnostics",
-        "Current Session",
-        "Test Results",
-        "Route Tests",
-        "Kukagua mtumiaji aliyeingia",
-        "Kukagua oda za mnunuzi",
-        "Kukagua bidhaa zilizohifadhiwa",
-        "Kukagua notifications",
-        "Kukagua maombi ya kuwa seller"
+        "Washa uwezo wa kununua"
       ],
       "labels": [
-        "Angalia sample data",
-        "SELBU MARKET",
-        "Account Diagnostics",
-        "Account",
-        "Orders",
-        "Current Session",
-        "Hali ya akaunti iliyoingia",
-        "Login:",
-        "Authenticated",
-        "User ID:",
-        "Role:",
-        "Hakuna user aliyeingia. Ingia kwenye account kisha jaribu tena.",
-        "Passed",
-        "Failed",
-        "Warnings",
-        "Test Results",
-        "Matokeo ya ukaguzi wa account yako",
-        "Route Tests",
-        "Fungua kila route ili kutambua kama Next.js inaitambua.",
-        "Diagnostic Information",
-        "Ukaguzi huu unasoma data tu. Haufanyi mabadiliko kwenye orders, products, commission, payments au seller records."
+        "SELBU MARKET · BUYER ACTIVATION",
+        "Washa uwezo wa kununua",
+        "Utaongeza Buyer role kwenye akaunti hii hii. Seller profile, bidhaa, historia ya biashara na taarifa zako hazitafutwa. Hutahitaji email au akaunti nyingine.",
+        "Go to Marketplace"
       ],
       "links": [
-        "/account",
-        "/orders"
+        "/"
       ]
     },
     {
-      "file": "src/app/commission-test/page.tsx",
-      "headings": [
-        "Commission Test Center",
-        "Automatic commission tests"
-      ],
-      "labels": [
-        "SELBU MARKET",
-        "Commission Test Center",
-        "Test commission calculations without logging in.",
-        "Ingiza bei ya seller (TSh)",
-        "Commission rate",
-        "Seller price",
-        "Commission amount",
-        "Customer final price",
-        "CUSTOMER WILL PAY",
-        "Automatic commission tests",
-        "This page tests frontend commission calculations only. It does not create orders or modify database records.",
-        "100000"
-      ],
+      "file": "src/app/become-buyer/page.tsx",
+      "headings": [],
+      "labels": [],
       "links": []
     },
     {
@@ -96,11 +109,75 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/layout.tsx",
+      "file": "src/app/help/page.tsx",
       "headings": [
-        "SELBU MARKET ni jukwaa la kununua na kuuza bidhaa mbalimbali kwa urahisi. Nunua bidhaa unazohitaji au uza bidhaa zako nasi."
+        "Tuko hapa kukusaidia.",
+        "Wasiliana nasi",
+        "Muda wa huduma",
+        "Msaada unaohusiana na akaunti",
+        "Pata maelekezo na njia rasmi za kuwasiliana na SELBU MARKET Customer Care."
       ],
-      "labels": [],
+      "labels": [
+        "Rudi mwanzo",
+        "SELBU MARKET CUSTOMER CARE",
+        "Tuko hapa kukusaidia.",
+        "Ukurasa huu uko wazi kwa wageni wote. Unaweza kupata maelekezo ya jumla na kuchagua njia ya mawasiliano bila kuingia kwenye akaunti.",
+        "Wasiliana nasi",
+        "Chagua njia inayokufaa. Maelezo ya mawasiliano yanaonyeshwa pale tu yanapowekwa rasmi kwenye configuration ya tovuti.",
+        "Njia hii bado haijawezeshwa.",
+        "Muda wa huduma",
+        "Msaada unaohusiana na akaunti",
+        "Taarifa za oda, miamala, historia ya malalamiko na maelezo binafsi ni za akaunti husika. Kwa usalama, vipengele hivyo havionyeshwi kwa wageni. Ingia kwenye akaunti yako ili kupata msaada unaohusiana na shughuli zako.",
+        "Ingia kupata msaada wa akaunti",
+        "SELBU MARKET haitakuomba ushiriki nenosiri lako kupitia simu, email au WhatsApp.",
+        "Kuhusu SELBU MARKET"
+      ],
+      "links": [
+        "/",
+        "/login?next=%2Faccount%2Fsupport",
+        "/about"
+      ]
+    },
+    {
+      "file": "src/app/HomePageClient.tsx",
+      "headings": [],
+      "labels": [
+        "KARIBU",
+        "SELBU MARKET",
+        "BIDHAA MTANDAONI",
+        "WELCOME TO",
+        "PRODUCTS ONLINE",
+        "Nunua na Uza",
+        "kwa Urahisi.",
+        "Buy and Sell",
+        "with Ease.",
+        "OFa",
+        "BUY • SELL • SHOP",
+        "SELBU MARKET Home",
+        "SELBU MARKET home"
+      ],
+      "links": [
+        "/",
+        "/sell",
+        "/services",
+        "/cart",
+        "/shop",
+        "/offers",
+        "/account",
+        "/orders",
+        "/help",
+        "/seller",
+        "/about",
+        "/privacy",
+        "/terms"
+      ]
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "headings": [],
+      "labels": [
+        "Inafungua SELBU MARKET…"
+      ],
       "links": []
     },
     {
@@ -115,7 +192,6 @@ const KNOWLEDGE = {
         "Email Address",
         "Kuingia kwa Email kumezimwa kwa sasa.",
         "AU ENDELEA NA",
-        "Continue with Apple",
         "Continue with Phone",
         "Jisajili hapa",
         "© 2026 SELBU MARKET. All rights reserved.",
@@ -152,84 +228,43 @@ const KNOWLEDGE = {
     },
     {
       "file": "src/app/page.tsx",
-      "headings": [],
+      "headings": [
+        "Nunua na uza bidhaa kwa urahisi. Gundua maduka na bidhaa kutoka kwa wauzaji mbalimbali Tanzania."
+      ],
+      "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/app/privacy/page.tsx",
+      "headings": [
+        "Sera ya Faragha",
+        "Tumia taarifa zako kwa uangalifu",
+        "Una swali kuhusu faragha yako?",
+        "Sera ya faragha ya SELBU MARKET: namna taarifa zinavyotumika, kulindwa na kusimamiwa."
+      ],
       "labels": [
-        "KARIBU",
-        "SELBU MARKET",
-        "BIDHAA MTANDAONI",
-        "WELCOME TO",
-        "PRODUCTS ONLINE",
-        "Nunua na Uza",
-        "kwa Urahisi.",
-        "Buy and Sell",
-        "with Ease.",
-        "OFa",
-        "SELBU",
-        "MARKET",
-        "BUY • SELL • SHOP",
-        "SELBU MARKET Home"
+        "Rudi mwanzo",
+        "SELBU MARKET · FARAGHA",
+        "Sera ya Faragha",
+        "Tunathamini faragha yako. Ukurasa huu unaeleza kwa lugha rahisi aina za taarifa zinazoweza kutumika unapovinjari, kununua, kuuza au kutafuta huduma kupitia SELBU MARKET.",
+        "Tumia taarifa zako kwa uangalifu",
+        "Taarifa unazoweka kwenye matangazo zinaweza kuonekana hadharani. Tumia sehemu za akaunti kwa taarifa binafsi na usiwahi kushiriki nenosiri au misimbo ya uthibitisho.",
+        "Una swali kuhusu faragha yako?",
+        "Wasiliana na timu ya SELBU MARKET kupitia ukurasa rasmi wa msaada. Kwa masuala yanayohusu akaunti yako, ingia kwanza ili tuweze kukuelekeza kwenye njia salama ya msaada.",
+        "Tembelea Help"
       ],
       "links": [
         "/",
-        "/sell",
-        "/services",
-        "/cart",
-        "/shop",
-        "/offers",
-        "/account",
-        "/orders",
-        "/help",
-        "/seller",
-        "/about",
-        "/privacy",
-        "/terms"
-      ]
-    },
-    {
-      "file": "src/app/payment-countdown-test/page.tsx",
-      "headings": [
-        "Payment Countdown Test",
-        "Tunachokagua"
-      ],
-      "labels": [
-        "← Rudi SELBU MARKET",
-        "DEMO MODE — MAJARIBIO TU",
-        "Payment Countdown Test",
-        "Huu ni ukurasa wa majaribio pekee. Si oda halisi na hauunganishwi na malipo, bidhaa, stock au database ya SELBU MARKET.",
-        "Muda wa majaribio wa kulipia",
-        "Muda wa majaribio umeisha. Hii ni demo tu; hakuna oda iliyofutwa.",
-        "Anza upya dakika 30",
-        "Tunachokagua",
-        "Muda unapungua kila sekunde.",
-        "Kitufe cha kusitisha na kuendeleza kinafanya kazi.",
-        "Muda ukiisha, ujumbe wa mwisho unaonekana.",
-        "Kuanza upya kunarudisha dakika 30."
-      ],
-      "links": [
-        "/"
+        "/help"
       ]
     },
     {
       "file": "src/app/products/[id]/page.tsx",
       "headings": [
-        "Bidhaa haipatikani",
-        "Maelezo ya bidhaa"
+        "Bidhaa hii haipatikani kwa sasa kwenye SELBU MARKET."
       ],
-      "labels": [
-        "Bidhaa haipatikani",
-        "Rudi sokoni",
-        "Rudi kwenye bidhaa",
-        "📦",
-        "Video ya bidhaa · Sauti imeondolewa",
-        "Bei inajumuisha commission ya SELBU MARKET.",
-        "Upatikanaji",
-        "Maelezo ya bidhaa",
-        "Nenda kwenye kikapu"
-      ],
-      "links": [
-        "/shop",
-        "/cart"
-      ]
+      "labels": [],
+      "links": []
     },
     {
       "file": "src/app/register/page.tsx",
@@ -258,7 +293,6 @@ const KNOWLEDGE = {
         "Email address",
         "Usajili kwa Email umezimwa kwa sasa.",
         "AU JISAJILI KWA",
-        "Continue with Apple",
         "Continue with Phone",
         "Tayari una akaunti?",
         "Ingia hapa",
@@ -284,6 +318,80 @@ const KNOWLEDGE = {
       "links": [
         "/",
         "/login"
+      ]
+    },
+    {
+      "file": "src/app/sell/page.tsx",
+      "headings": [
+        "Duka lako, biashara yako",
+        "Jiunge kama muuzaji",
+        "Seller access imezimwa",
+        "Ombi lako limeidhinishwa",
+        "Ombi lako linasubiri ukaguzi",
+        "Ombi halijaidhinishwa",
+        "Una biashara unayotaka kuhamishia SELBU MARKET?",
+        "Wewe ni mnunuzi tu?",
+        "Ongeza bidhaa, picha, bei na idadi ya bidhaa ulizonazo.",
+        "Fuatilia oda za bidhaa zako kupitia eneo lako la muuzaji.",
+        "Pata taarifa za mauzo na mwenendo wa biashara yako.",
+        "Fuatilia hatua za usafirishaji wa bidhaa kwa wateja."
+      ],
+      "labels": [
+        "Become a Buyer",
+        "Rudi dukani",
+        "SELBU MARKET SELLER CENTER",
+        "SELBU MARKET.",
+        "Unaweza kuuza kama mtu binafsi au kujiunga na mfumo maalumu wa biashara yako. Huhitaji kuwa na kampuni iliyosajiliwa ili kuanza safari yako ya kuuza bidhaa.",
+        "Nataka kuuza bidhaa",
+        "Tayari nina akaunti",
+        "Kila mtu anaweza kuomba kuuza. Uidhinishaji wa muuzaji ni hatua tofauti na verification maalumu ya biashara.",
+        "SELLER CENTER",
+        "Duka lako, biashara yako",
+        "Anza safari yako ya biashara leo.",
+        "Jisajili, tuma ombi la kuwa muuzaji na fuatilia hatua za kujiunga na mfumo wetu.",
+        "SELLER APPLICATION",
+        "Jiunge kama muuzaji",
+        "Jaza taarifa zako ili kuomba kujiunga na mfumo wa wauzaji. Unaweza kutumia jina lako binafsi au jina la duka lako.",
+        "Inatafuta taarifa zako...",
+        "Ili kutuma ombi la kuwa muuzaji, unatakiwa kwanza kuwa na akaunti ya SELBU MARKET.",
+        "Tengeneza akaunti",
+        "Ingia kwenye akaunti",
+        "Seller access imezimwa",
+        "Unaweza kuomba tena kujiunga bila kutengeneza akaunti mpya. Taarifa za biashara na historia yako zitaendelea kuhifadhiwa. Ombi jipya litahitaji kuidhinishwa kabla ya kufungua Seller Dashboard.",
+        "Jina la biashara",
+        "Namba ya simu",
+        "Maelezo ya biashara",
+        "Ombi lako limeidhinishwa",
+        "Hongera! Ombi lako la kujiunga kama muuzaji limeidhinishwa.",
+        "Fungua Seller Dashboard",
+        "Ombi lako linasubiri ukaguzi",
+        "Tumepokea ombi lako. Tafadhali subiri mpaka likaguliwe na kuidhinishwa.",
+        "Jina la muuzaji:",
+        "Hali:",
+        "Pending",
+        "Ombi halijaidhinishwa",
+        "Ombi lako halijaidhinishwa kwa sasa. Tafadhali wasiliana na timu ya SELBU MARKET kwa maelezo zaidi.",
+        "Jina lako au jina la duka",
+        "Huhitaji kuwa na kampuni au cheti cha usajili wa biashara ili kujaza sehemu hii.",
+        "Eleza bidhaa unazotaka kuuza",
+        "Inatuma ombi...",
+        "Tuma ombi la kuwa muuzaji",
+        "Una biashara unayotaka kuhamishia SELBU MARKET?",
+        "Huduma hii ni tofauti na ombi la kawaida la kuuza kama mtu binafsi. Mfumo wake maalumu utaongezwa katika hatua inayofuata ya maendeleo.",
+        "Wewe ni mnunuzi tu?",
+        "Hakuna tatizo. Huhitaji kufungua duka ili kununua bidhaa kwenye SELBU MARKET.",
+        "Endelea kununua",
+        "© 2026 SELBU MARKET. Haki zote zimehifadhiwa.",
+        "Mfano: Juma au Juma Fashion",
+        "Mfano: 07XXXXXXXX",
+        "Eleza kwa kifupi aina ya bidhaa unazopanga kuuza..."
+      ],
+      "links": [
+        "/",
+        "/become-buyer",
+        "/register",
+        "/login",
+        "/seller"
       ]
     },
     {
@@ -316,6 +424,15 @@ const KNOWLEDGE = {
     },
     {
       "file": "src/app/services/page.tsx",
+      "headings": [
+        "Tafuta watoa huduma, linganisha maelezo na bei, na omba huduma kupitia SELBU MARKET.",
+        "Tafuta watoa huduma na omba huduma kupitia SELBU MARKET."
+      ],
+      "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/app/services/ServicesPageClient.tsx",
       "headings": [
         "Huduma unazohitaji, sehemu moja",
         "Hakuna huduma zilizopatikana bado"
@@ -368,6 +485,15 @@ const KNOWLEDGE = {
     {
       "file": "src/app/shop/page.tsx",
       "headings": [
+        "Gundua na linganisha bidhaa kutoka kwa wauzaji mbalimbali kwenye SELBU MARKET. Tafuta bidhaa kwa category na bei.",
+        "Gundua bidhaa na wauzaji mbalimbali kwenye SELBU MARKET."
+      ],
+      "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/app/shop/ShopPageClient.tsx",
+      "headings": [
         "Gundua bidhaa"
       ],
       "labels": [
@@ -386,7 +512,8 @@ const KNOWLEDGE = {
         "Bei: kubwa hadi ndogo",
         "Bidhaa zinazoonekana ni zilizoidhinishwa, zinazopatikana na zenye stock.",
         "Zote",
-        "— Bidhaa zinazopatikana",
+        "SELBU MARKET CATEGORY",
+        "Gundua bidhaa mbalimbali katika category hii.",
         "Inapakia bidhaa...",
         "Hakuna bidhaa katika category hii kwa sasa.",
         "Jaribu category nyingine au tembelea tena baadaye.",
@@ -454,6 +581,34 @@ const KNOWLEDGE = {
       "links": []
     },
     {
+      "file": "src/components/payment/PaymentProviderLogo.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/components/products/ProductDetailsClient.tsx",
+      "headings": [
+        "Bidhaa haipatikani",
+        "Maelezo ya bidhaa"
+      ],
+      "labels": [
+        "Bidhaa haipatikani",
+        "Rudi sokoni",
+        "Rudi kwenye bidhaa",
+        "📦",
+        "Video ya bidhaa · Sauti imeondolewa",
+        "Bei inajumuisha commission ya SELBU MARKET.",
+        "Upatikanaji",
+        "Maelezo ya bidhaa",
+        "Nenda kwenye kikapu"
+      ],
+      "links": [
+        "/shop",
+        "/cart"
+      ]
+    },
+    {
       "file": "src/components/shared/AuthProvider.tsx",
       "headings": [],
       "labels": [
@@ -477,14 +632,11 @@ const KNOWLEDGE = {
         "Ingia kwanza",
         "Ingia kwenye akaunti yako ili kuendelea.",
         "Ingia kwenye akaunti",
-        "SELBU",
-        "MARKET",
         "Oda Zangu",
         "Kikapu",
         "ACCOUNT CENTER",
         "Karibu,",
         "Hapa ndipo unasimamia akaunti yako ya SELBU MARKET. Chagua kipengele unachotaka kufungua.",
-        "Endelea Kununua",
         "Jaribu tena",
         "ACCOUNT SUMMARY",
         "Muhtasari wa shughuli",
@@ -499,7 +651,7 @@ const KNOWLEDGE = {
         "Ombi halikuidhinishwa",
         "Unataka kutoka?",
         "Unaweza kutoka kwenye akaunti yako kwa usalama.",
-        "SELBU MARKET · Buyer Account Center",
+        "SELBU MARKET · Account Center",
         "SELBU MARKET home",
         "Oda Zote",
         "Zinasubiri",
@@ -512,8 +664,15 @@ const KNOWLEDGE = {
         "/",
         "/orders",
         "/cart",
-        "/account/service-bookings"
+        "/account/service-bookings",
+        "/seller"
       ]
+    },
+    {
+      "file": "src/app/account/addresses/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
     },
     {
       "file": "src/app/account/addresses/page.tsx",
@@ -609,6 +768,12 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/account/overview/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
+    },
+    {
       "file": "src/app/account/overview/page.tsx",
       "headings": [
         "Muhtasari wa Akaunti",
@@ -640,6 +805,12 @@ const KNOWLEDGE = {
     },
     {
       "file": "src/app/account/page.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/app/account/payments/layout.tsx",
       "headings": [],
       "labels": [],
       "links": []
@@ -773,6 +944,12 @@ const KNOWLEDGE = {
       "links": [
         "/account"
       ]
+    },
+    {
+      "file": "src/app/account/service-bookings/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
     },
     {
       "file": "src/app/account/service-bookings/page.tsx",
@@ -927,6 +1104,12 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/account/wishlist/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
+    },
+    {
       "file": "src/app/account/wishlist/page.tsx",
       "headings": [],
       "labels": [
@@ -972,6 +1155,12 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/checkout/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
+    },
+    {
       "file": "src/app/checkout/page.tsx",
       "headings": [
         "Kikapu chako hakina bidhaa",
@@ -1010,6 +1199,12 @@ const KNOWLEDGE = {
         "/cart",
         "/account/addresses"
       ]
+    },
+    {
+      "file": "src/app/orders/layout.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
     },
     {
       "file": "src/app/orders/page.tsx",
@@ -1063,6 +1258,8 @@ const KNOWLEDGE = {
         "Muda huu ni wa kuonyesha tu. Database ndiyo inayoamua muda wa mwisho na hali halisi ya oda.",
         "Anwani ya delivery",
         "Namba ya simu",
+        "Uthibitisho unaosubiri kusawazishwa",
+        "Jaribu kusawazisha",
         "Bidhaa na ufuatiliaji",
         "Hakuna bidhaa zilizopatikana kwenye oda hii.",
         "Bei ya bidhaa",
@@ -1070,6 +1267,7 @@ const KNOWLEDGE = {
         "Jumla inayolipwa",
         "Taarifa za usafirishaji",
         "Umepokea bidhaa yako?",
+        "Weka au badilisha PIN ya uthibitisho",
         "Ikiwa bidhaa imekufikia na umeipokea, thibitisha hapa.",
         "✓ Umethibitisha kupokea bidhaa hii.",
         "Historia ya bidhaa",
@@ -1082,6 +1280,12 @@ const KNOWLEDGE = {
         "/orders",
         "/account/support/request"
       ]
+    },
+    {
+      "file": "src/components/account/AccountModeButton.tsx",
+      "headings": [],
+      "labels": [],
+      "links": []
     },
     {
       "file": "src/components/cart/CartProvider.tsx",
@@ -1157,72 +1361,6 @@ const KNOWLEDGE = {
     }
   ],
   "seller": [
-    {
-      "file": "src/app/sell/page.tsx",
-      "headings": [
-        "Duka lako, biashara yako",
-        "Jiunge kama muuzaji",
-        "Ombi lako limeidhinishwa",
-        "Ombi lako linasubiri ukaguzi",
-        "Ombi halijaidhinishwa",
-        "Una biashara unayotaka kuhamishia SELBU MARKET?",
-        "Wewe ni mnunuzi tu?",
-        "Ongeza bidhaa, picha, bei na idadi ya bidhaa ulizonazo.",
-        "Fuatilia oda za bidhaa zako kupitia eneo lako la muuzaji.",
-        "Pata taarifa za mauzo na mwenendo wa biashara yako.",
-        "Fuatilia hatua za usafirishaji wa bidhaa kwa wateja."
-      ],
-      "labels": [
-        "Rudi dukani",
-        "SELBU MARKET SELLER CENTER",
-        "SELBU MARKET.",
-        "Unaweza kuuza kama mtu binafsi au kujiunga na mfumo maalumu wa biashara yako. Huhitaji kuwa na kampuni iliyosajiliwa ili kuanza safari yako ya kuuza bidhaa.",
-        "Nataka kuuza bidhaa",
-        "Tayari nina akaunti",
-        "Kila mtu anaweza kuomba kuuza. Uidhinishaji wa muuzaji ni hatua tofauti na verification maalumu ya biashara.",
-        "SELLER CENTER",
-        "Duka lako, biashara yako",
-        "Anza safari yako ya biashara leo.",
-        "Jisajili, tuma ombi la kuwa muuzaji na fuatilia hatua za kujiunga na mfumo wetu.",
-        "SELLER APPLICATION",
-        "Jiunge kama muuzaji",
-        "Jaza taarifa zako ili kuomba kujiunga na mfumo wa wauzaji. Unaweza kutumia jina lako binafsi au jina la duka lako.",
-        "Inatafuta taarifa zako...",
-        "Ili kutuma ombi la kuwa muuzaji, unatakiwa kwanza kuwa na akaunti ya SELBU MARKET.",
-        "Tengeneza akaunti",
-        "Ingia kwenye akaunti",
-        "Ombi lako limeidhinishwa",
-        "Hongera! Ombi lako la kujiunga kama muuzaji limeidhinishwa.",
-        "Fungua Seller Dashboard",
-        "Ombi lako linasubiri ukaguzi",
-        "Tumepokea ombi lako. Tafadhali subiri mpaka likaguliwe na kuidhinishwa.",
-        "Jina la muuzaji:",
-        "Hali:",
-        "Pending",
-        "Ombi halijaidhinishwa",
-        "Ombi lako halijaidhinishwa kwa sasa. Tafadhali wasiliana na timu ya SELBU MARKET kwa maelezo zaidi.",
-        "Jina lako au jina la duka",
-        "Huhitaji kuwa na kampuni au cheti cha usajili wa biashara ili kujaza sehemu hii.",
-        "Namba ya simu",
-        "Eleza bidhaa unazotaka kuuza",
-        "Inatuma ombi...",
-        "Tuma ombi la kuwa muuzaji",
-        "Una biashara unayotaka kuhamishia SELBU MARKET?",
-        "Huduma hii ni tofauti na ombi la kawaida la kuuza kama mtu binafsi. Mfumo wake maalumu utaongezwa katika hatua inayofuata ya maendeleo.",
-        "Wewe ni mnunuzi tu?",
-        "Hakuna tatizo. Huhitaji kufungua duka ili kununua bidhaa kwenye SELBU MARKET.",
-        "Endelea kununua",
-        "Mfano: Juma au Juma Fashion",
-        "Mfano: 07XXXXXXXX",
-        "Eleza kwa kifupi aina ya bidhaa unazopanga kuuza..."
-      ],
-      "links": [
-        "/",
-        "/register",
-        "/login",
-        "/seller"
-      ]
-    },
     {
       "file": "src/app/seller/analytics/page.tsx",
       "headings": [
@@ -1312,7 +1450,9 @@ const KNOWLEDGE = {
     {
       "file": "src/app/seller/layout.tsx",
       "headings": [],
-      "labels": [],
+      "labels": [
+        "Super Admin preview — read-only. Unaweza kukagua Seller Centre, lakini vitendo vya Seller bado vinahitaji akaunti ya Seller iliyoidhinishwa."
+      ],
       "links": []
     },
     {
@@ -1401,6 +1541,7 @@ const KNOWLEDGE = {
       "file": "src/app/seller/page.tsx",
       "headings": [
         "Notifications",
+        "Add Payment Method",
         "Sales Overview",
         "Build your business with confidence.",
         "Recent Orders",
@@ -1421,6 +1562,9 @@ const KNOWLEDGE = {
         "Seller Support",
         "Need assistance managing your business?",
         "Visit Help Center",
+        "Go to Marketplace",
+        "Buyer Dashboard",
+        "Become a Buyer",
         "SELBU MARKET © 2026",
         "Dashboard",
         "⌘ K",
@@ -1432,6 +1576,8 @@ const KNOWLEDGE = {
         "👋",
         "Here&apos;s what&apos;s happening with your business today.",
         "Add New Product",
+        "Add Payment Method",
+        "Weka au simamia akaunti yako ya benki na Mobile Money kwa ajili ya kupokea malipo ya biashara yako.",
         "Sales Overview",
         "Monitor your revenue performance",
         "Orders",
@@ -1473,6 +1619,7 @@ const KNOWLEDGE = {
         "Payouts hazijaanzishwa hadi provider aunganishwe",
         "© 2026 SELBU MARKET · Seller Center",
         "Help Center",
+        "Seller navigation",
         "Toggle menu",
         "Search dashboard sections...",
         "Delivered Earnings",
@@ -1485,7 +1632,11 @@ const KNOWLEDGE = {
       "links": [
         "/seller/settings",
         "/account/support",
+        "/",
+        "/account",
+        "/become-buyer",
         "/seller/products/new",
+        "/seller/settings/payment-methods",
         "/seller/analytics",
         "/seller/orders",
         "/seller/products",
@@ -1859,12 +2010,16 @@ const KNOWLEDGE = {
       "file": "src/app/seller/settings/page.tsx",
       "headings": [
         "Taarifa za duka",
-        "Akaunti ya kuingia"
+        "Akaunti ya kuingia",
+        "Delete Seller Account",
+        "Thibitisha kuzima Seller Account"
       ],
       "labels": [
         "← Rudi Dashboard",
+        "Go to Marketplace",
         "SELLER CENTER",
         "Taarifa za akaunti na ombi lako la kuwa muuzaji.",
+        "Payment Methods",
         "Inapakia taarifa...",
         "Taarifa za duka",
         "Jina la biashara",
@@ -1875,11 +2030,60 @@ const KNOWLEDGE = {
         "Akaunti ya kuingia",
         "Email",
         "Mipangilio ya taarifa binafsi na usalama inasimamiwa kwenye Account Center.",
-        "Fungua wasifu wangu"
+        "Fungua wasifu wangu",
+        "Delete Seller Account",
+        "Hii itazima seller role na kuficha listings zako bila kufuta historia ya bidhaa, oda au fedha. Akaunti yako itabaki kama Buyer na utaelekezwa Buyer Dashboard.",
+        "Mfumo utakagua oda ambazo hazijakamilika, refund/cancellation, payout zinazohitaji ukaguzi, bookings na Premium membership. Ikiwa kuna wajibu unaosubiri, hautazima akaunti na utakuonyesha sababu.",
+        "Thibitisha kuzima Seller Account",
+        "Seller dashboard na uwezo wa kusimamia listings utazimwa. Bidhaa zako zitafichwa, lakini rekodi za oda, malipo na historia vitahifadhiwa. Buyer role itawashwa ili uendelee kutumia akaunti hii kununua.",
+        "Huwezi kuendelea ikiwa kuna oda, payout, dispute, booking au subscription ambayo haijatatuliwa.",
+        "Cancel"
       ],
       "links": [
         "/seller",
+        "/",
+        "/seller/settings/payment-methods",
         "/account/profile"
+      ]
+    },
+    {
+      "file": "src/app/seller/settings/payment-methods/page.tsx",
+      "headings": [
+        "Njia za malipo zinapatikana kwa sellers wote",
+        "Usalama wa taarifa zako",
+        "Kuhusu kutumwa kwa fedha"
+      ],
+      "labels": [
+        "Inapatikana kwa sellers wote walioidhinishwa.",
+        "PREMIUM",
+        "NOT CONFIGURED",
+        "Chagua benki (kila benki ina alama yake)",
+        "Chagua mtandao",
+        "Akaunti iliyohifadhiwa",
+        "PRIMARY",
+        "Weka Primary",
+        "Futa",
+        "Premium pekee",
+        "Lipa usajili wa Premium ili kufungua njia hii. Taarifa zilizohifadhiwa hazifutwi subscription ikiisha.",
+        "Angalia Premium",
+        "Futa taarifa zilizohifadhiwa",
+        "Rudi Seller Dashboard",
+        "SELLER CENTER",
+        "Chagua njia ambazo SELBU itatumia kukutambua unapostahili kulipwa. Unaweza kuhifadhi njia tofauti na kuchagua moja kuwa Primary.",
+        "Njia za malipo zinapatikana kwa sellers wote",
+        "Seller yeyote aliyeidhinishwa anaweza kuchagua Mobile Money, Lipa Namba au akaunti ya benki, kisha kuweka njia moja kuwa Primary.",
+        "Inapakia taarifa za malipo...",
+        "Usalama wa taarifa zako",
+        "Kuhusu kutumwa kwa fedha",
+        "Angalia Payouts",
+        "Refresh",
+        "Andika jina lililosajiliwa"
+      ],
+      "links": [
+        "/seller/premium",
+        "/seller",
+        "/seller/payouts",
+        "/seller/settings"
       ]
     },
     {
@@ -1943,6 +2147,47 @@ const KNOWLEDGE = {
   ],
   "admin": [
     {
+      "file": "src/app/account-test/page.tsx",
+      "headings": [
+        "Account Diagnostics",
+        "Current Session",
+        "Test Results",
+        "Route Tests",
+        "Kukagua mtumiaji aliyeingia",
+        "Kukagua oda za mnunuzi",
+        "Kukagua bidhaa zilizohifadhiwa",
+        "Kukagua notifications",
+        "Kukagua maombi ya kuwa seller"
+      ],
+      "labels": [
+        "Angalia sample data",
+        "SELBU MARKET",
+        "Account Diagnostics",
+        "Account",
+        "Orders",
+        "Current Session",
+        "Hali ya akaunti iliyoingia",
+        "Login:",
+        "Authenticated",
+        "User ID:",
+        "Role:",
+        "Hakuna user aliyeingia. Ingia kwenye account kisha jaribu tena.",
+        "Passed",
+        "Failed",
+        "Warnings",
+        "Test Results",
+        "Matokeo ya ukaguzi wa account yako",
+        "Route Tests",
+        "Fungua kila route ili kutambua kama Next.js inaitambua.",
+        "Diagnostic Information",
+        "Ukaguzi huu unasoma data tu. Haufanyi mabadiliko kwenye orders, products, commission, payments au seller records."
+      ],
+      "links": [
+        "/account",
+        "/orders"
+      ]
+    },
+    {
       "file": "src/app/admin/cancellations/page.tsx",
       "headings": [
         "Cancellation & Refund Review",
@@ -1974,6 +2219,24 @@ const KNOWLEDGE = {
       "file": "src/app/admin/layout.tsx",
       "headings": [],
       "labels": [],
+      "links": []
+    },
+    {
+      "file": "src/app/admin/page.tsx",
+      "headings": [
+        "Administrator Dashboard",
+        "Kagua listings, moderation na uhalali wa bidhaa.",
+        "Simamia huduma zilizowasilishwa kwenye marketplace.",
+        "Kagua maombi ya cancellation na hatua za refund.",
+        "Simamia Customer Care staff na ruhusa zao."
+      ],
+      "labels": [
+        "SELBU MARKET · PLATFORM CONTROL",
+        "Administrator Dashboard",
+        "Karibu kwenye usimamizi wa SELBU MARKET. Chagua eneo la kazi unaloruhusiwa kusimamia. Mabadiliko yote yenye athari za kiutendaji yanathibitishwa na ruhusa za database.",
+        "Fungua sehemu",
+        "Huu ni ukurasa wa kuanzia tu. Ufikiaji wa kila sehemu na kila kitendo bado unadhibitiwa na server-side authorization na database permissions."
+      ],
       "links": []
     },
     {
@@ -2080,6 +2343,28 @@ const KNOWLEDGE = {
         "staff@example.com",
         "Auth User UUID",
         "Sababu (hiari)"
+      ],
+      "links": []
+    },
+    {
+      "file": "src/app/commission-test/page.tsx",
+      "headings": [
+        "Commission Test Center",
+        "Automatic commission tests"
+      ],
+      "labels": [
+        "SELBU MARKET",
+        "Commission Test Center",
+        "Test commission calculations without logging in.",
+        "Ingiza bei ya seller (TSh)",
+        "Commission rate",
+        "Seller price",
+        "Commission amount",
+        "Customer final price",
+        "CUSTOMER WILL PAY",
+        "Automatic commission tests",
+        "This page tests frontend commission calculations only. It does not create orders or modify database records.",
+        "100000"
       ],
       "links": []
     },
@@ -2240,6 +2525,30 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/payment-countdown-test/page.tsx",
+      "headings": [
+        "Payment Countdown Test",
+        "Tunachokagua"
+      ],
+      "labels": [
+        "← Rudi SELBU MARKET",
+        "DEMO MODE — MAJARIBIO TU",
+        "Payment Countdown Test",
+        "Huu ni ukurasa wa majaribio pekee. Si oda halisi na hauunganishwi na malipo, bidhaa, stock au database ya SELBU MARKET.",
+        "Muda wa majaribio wa kulipia",
+        "Muda wa majaribio umeisha. Hii ni demo tu; hakuna oda iliyofutwa.",
+        "Anza upya dakika 30",
+        "Tunachokagua",
+        "Muda unapungua kila sekunde.",
+        "Kitufe cha kusitisha na kuendeleza kinafanya kazi.",
+        "Muda ukiisha, ujumbe wa mwisho unaonekana.",
+        "Kuanza upya kunarudisha dakika 30."
+      ],
+      "links": [
+        "/"
+      ]
+    },
+    {
       "file": "src/app/staff/invite/accept/page.tsx",
       "headings": [
         "Kubali mwaliko wa staff"
@@ -2289,10 +2598,42 @@ function normalize(value: string) {
     .replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
 
+const QUERY_ALIASES: Record<string, readonly string[]> = {
+  "kikapu": ["cart", "basket"],
+  "cart": ["kikapu", "basket"],
+  "oda": ["order", "orders", "tracking", "delivery"],
+  "maagizo": ["order", "orders", "tracking", "delivery"],
+  "muuzaji": ["seller", "store", "business"],
+  "wauzaji": ["sellers", "stores"],
+  "mnunuzi": ["buyer", "checkout", "shopping"],
+  "wanunuzi": ["buyers", "customers"],
+  "malipo": ["payment", "payments", "receipt", "wallet"],
+  "risiti": ["receipt", "payment"],
+  "marejesho": ["refund", "refunds"],
+  "rejesho": ["refund", "refunds"],
+  "anwani": ["address", "addresses", "delivery"],
+  "msaada": ["support", "customer", "care"],
+  "malalamiko": ["complaint", "support", "ticket"],
+  "punguzo": ["discount", "offer", "offers"],
+  "huduma": ["service", "services", "booking", "provider"],
+  "bidhaa": ["product", "products", "catalog", "shop"],
+  "stock": ["inventory", "availability"],
+  "hesabu": ["summary", "overview", "count"],
+  "mapato": ["earnings", "sales", "payout"],
+  "kamisheni": ["commission", "payout"],
+  "uanachama": ["membership", "premium", "subscription"],
+  "usafirishaji": ["delivery", "shipping", "tracking"],
+  "kufuta": ["cancel", "cancellation"],
+};
+
 function queryTerms(question: string) {
-  return [...new Set(normalize(question).split(" ").filter(
+  const tokens = [...new Set(normalize(question).split(" ").filter(
     (word) => word.length > 2 && !STOP_WORDS.has(word)
-  ))].slice(0, 12);
+  ))];
+  return [...new Set(tokens.flatMap((term) => [
+    term,
+    ...(QUERY_ALIASES[term] ?? []),
+  ]))].slice(0, 24);
 }
 
 function scoreEntry(entry: KnowledgeEntry, terms: string[]) {

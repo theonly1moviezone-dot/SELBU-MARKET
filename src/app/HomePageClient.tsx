@@ -16,18 +16,35 @@ import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 import { useRouter } from "next/navigation";
 
 const categoryImages: Record<string, string> = {
-  "Electronics": "/category-showcase/electronics.png",
-  "Phones & Tablets": "/category-showcase/phones-tablets.png",
-  "Fashion": "/category-showcase/fashion.png",
-  "Shoes": "/category-showcase/shoes.png",
-  "Bags & Accessories": "/category-showcase/bags-accessories.png",
-  "Home & Furniture": "/category-showcase/home-furniture.png",
-  "Beauty & Health": "/category-showcase/beauty-health.png",
-  "Sports & Fitness": "/category-showcase/sports-fitness.png",
-  "Animals & Plants": "/category-showcase/animals-plants.png",
-  "Food & Drinks": "/category-showcase/food-drinks.png",
-  "Other": "/category-showcase/other.png",
+  "Electronics": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=700&q=85",
+  "Phones & Tablets": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=700&q=85",
+  "Fashion": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&q=85",
+  "Shoes": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=85",
+  "Bags & Accessories": "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=700&q=85",
+  "Home & Furniture": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=700&q=85",
+  "Beauty & Health": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=700&q=85",
+  "Sports & Fitness": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=700&q=85",
+  "Animals & Plants": "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700&q=85",
+  "Food & Drinks": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=85",
+  "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
+
+const heroSlides = [
+  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=2000&q=90&fit=crop&auto=format",
+  "/hero-slides/07-slide-image.jpg",
+  "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1551797802-f2dd1ec0033e?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1552053831-71594a27632d?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=2000&q=90&fit=crop&auto=format"
+];
 
 type Product = {
   id: number;
@@ -136,15 +153,15 @@ export default function Home() {
   const router = useRouter();
   const sw = language === "sw";
 
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const slideTimer = window.setInterval(() => {
-      setHeroSlideIndex((current) => (current + 1) % 8);
-    }, 4500);
+      setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
+    }, 5000);
+
     return () => window.clearInterval(slideTimer);
-  }, []);
+  }, [heroSlides.length]);
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);
@@ -617,36 +634,45 @@ export default function Home() {
         className="relative isolate w-full overflow-hidden bg-[#f2dfca]"
         aria-label={sw ? "Karibu SELBU MARKET" : "Welcome to SELBU MARKET"}
       >
-        {/* Background slides. The left-side cream fade keeps the message readable. */}
+        {/* ORIGINAL SELBU MARKET SLIDESHOW */}
         <div className="absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
-          {[
-            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=2000&q=88&fit=crop",
-          ].map((image, index) => (
+          {heroSlides.map((image, index) => (
             <div
               key={image}
-              className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none ${heroSlideIndex === index ? "opacity-100" : "opacity-0"}`}
-              style={{ backgroundImage: `url("${image}")` }}
+              aria-hidden={activeHeroSlide !== index}
+              className="absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out"
+              style={{
+                backgroundImage: `url('${image}')`,
+                backgroundPosition: [
+                  "72% 46%",
+                  "70% 44%",
+                  "76% 48%",
+                  "72% 50%",
+                  "78% 46%",
+                  "76% 48%",
+                  "72% 45%",
+                  "74% 48%",
+                  "72% 46%",
+                  "76% 48%",
+                  "72% 46%",
+                  "76% 48%",
+                  "76% 46%",
+                ][index] ?? "72% 46%",
+                opacity: activeHeroSlide === index ? 1 : 0,
+              }}
             />
           ))}
         </div>
 
-        {/* Fade the photo from left to right so the copy stays clear while the photo remains vivid on the right. */}
+        {/* ORIGINAL WARM BACKGROUND OVERLAY */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.99) 0%, rgba(248,232,216,0.96) 36%, rgba(248,232,216,0.84) 58%, rgba(248,232,216,0.38) 82%, rgba(248,232,216,0.18) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,1) 0%, rgba(248,232,216,0.98) 24%, rgba(248,232,216,0.90) 40%, rgba(248,232,216,0.58) 56%, rgba(248,232,216,0.16) 74%, rgba(248,232,216,0.02) 100%)",
           }}
         />
-
         <div className="mx-auto flex min-h-[500px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
           <div className="relative z-10 w-full max-w-[680px] rounded-3xl border border-white/45 bg-[#fffaf4]/35 p-4 shadow-[0_18px_55px_rgba(45,31,18,0.12)] backdrop-blur-[2px] sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
             <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
@@ -694,7 +720,48 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+              {/* ORIGINAL SLIDESHOW CONTROLS */}
+        <div className="absolute bottom-4 right-5 z-20 flex items-center gap-2 sm:bottom-6 sm:right-10 lg:right-14">
+          <button
+            type="button"
+            aria-label={sw ? "Picha iliyopita" : "Previous slide"}
+            onClick={() =>
+              setActiveHeroSlide((current) =>
+                (current - 1 + heroSlides.length) % heroSlides.length
+              )
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#a66b0a]/40 bg-white/50 text-lg text-[#292622] backdrop-blur-sm transition hover:bg-white"
+          >
+            ‹
+          </button>
+
+          {heroSlides.map((image, index) => (
+            <button
+              key={image}
+              type="button"
+              aria-label={`${sw ? "Picha" : "Slide"} ${index + 1}`}
+              aria-current={activeHeroSlide === index ? "true" : undefined}
+              onClick={() => setActiveHeroSlide(index)}
+              className={`h-2 rounded-full transition-all ${
+                activeHeroSlide === index
+                  ? "w-6 bg-[#c17b00]"
+                  : "w-2 bg-[#a66b0a]/40 hover:bg-[#a66b0a]"
+              }`}
+            />
+          ))}
+
+          <button
+            type="button"
+            aria-label={sw ? "Picha inayofuata" : "Next slide"}
+            onClick={() =>
+              setActiveHeroSlide((current) => (current + 1) % heroSlides.length)
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#a66b0a]/40 bg-white/50 text-lg text-[#292622] backdrop-blur-sm transition hover:bg-white"
+          >
+            ›
+          </button>
+        </div>
+</section>
 
       {/* RESPONSIVE SEARCH BAR */}
       <section className="relative z-10 w-full bg-[#fffaf4] px-4 py-6 sm:px-8 sm:py-8">

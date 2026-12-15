@@ -91,8 +91,8 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo "Schema baseline found."
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Database replay is skipped until the schema-only baseline is exported from the existing SELBU database and reviewed. See supabase/LOCAL_DATABASE_SETUP.md."
+            echo "::error::Required reviewed schema-only baseline is missing: $baseline_file. Migration replay cannot be skipped or reported as successful. Export and review the existing SELBU schema as documented in supabase/LOCAL_DATABASE_SETUP.md."
+            exit 1
           fi
 
       - name: Set up Node.js

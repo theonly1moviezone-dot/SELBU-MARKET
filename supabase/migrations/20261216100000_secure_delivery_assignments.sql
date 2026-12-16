@@ -89,7 +89,7 @@ AS $f$
 DECLARE v_user uuid:=auth.uid(); v_buyer uuid; v_seller uuid; v_os text; v_is text; v_old public.delivery_assignments%ROWTYPE; v_id uuid; v_token text; v_hash text; v_count integer;
 BEGIN
  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
- IF p_order_item_id IS NULL OR p_expires_in_minutes NOT BETWEEN 15 AND 10080 OR (p_instructions IS NOT NULL AND length(p_instructions)>1000) THEN RAISE EXCEPTION 'Invalid invitation request'; END IF;
+ IF p_order_item_id IS NULL OR p_expires_in_minutes IS NULL OR p_expires_in_minutes NOT BETWEEN 15 AND 10080 OR (p_instructions IS NOT NULL AND length(p_instructions)>1000) THEN RAISE EXCEPTION 'Invalid invitation request'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_user::text,0));
  IF NOT EXISTS(SELECT 1 FROM public.seller_applications sa JOIN public.user_account_roles r ON r.user_id=sa.user_id AND r.role='seller' AND r.is_active=true WHERE sa.user_id=v_user AND sa.status='approved')
  OR EXISTS(SELECT 1 FROM public.platform_account_access a WHERE a.user_id=v_user AND a.status='suspended') THEN RAISE EXCEPTION 'Approved seller access required' USING ERRCODE='42501'; END IF;
@@ -118,7 +118,7 @@ AS $f$
 DECLARE v_user uuid:=auth.uid(); v_assignment public.delivery_assignments%ROWTYPE;
 BEGIN
  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.seller_applications sa JOIN public.user_account_roles r ON r.user_id=sa.user_id AND r.role='seller' AND r.is_active=true WHERE sa.user_id=v_user AND sa.status='approved') THEN RAISE EXCEPTION 'Approved seller access required' USING ERRCODE='42501'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.seller_applications sa JOIN public.user_account_roles r ON r.user_id=sa.user_id AND r.role='seller' AND r.is_active=true WHERE sa.user_id=v_user AND sa.status='approved') OR EXISTS(SELECT 1 FROM public.platform_account_access a WHERE a.user_id=v_user AND a.status='suspended') THEN RAISE EXCEPTION 'Approved seller access required' USING ERRCODE='42501'; END IF;
  SELECT * INTO v_assignment FROM public.delivery_assignments WHERE id=p_assignment_id AND seller_id=v_user FOR UPDATE;
  IF NOT FOUND OR v_assignment.status NOT IN ('pending','accepted','handover_reported') THEN RETURN pg_catalog.jsonb_build_object('success',false); END IF;
  UPDATE public.delivery_assignments SET status='revoked',revoked_at=pg_catalog.now(),invitation_token_hash=NULL,updated_at=pg_catalog.now() WHERE id=p_assignment_id;
@@ -164,7 +164,8 @@ AS $f$
  FROM public.delivery_assignments a JOIN public.order_items oi ON oi.id=a.order_item_id JOIN public.orders o ON o.id=oi.order_id
  LEFT JOIN public.delivery_live_locations l ON l.order_item_id=oi.id AND l.buyer_id=o.buyer_id AND l.seller_id=a.seller_id AND l.stopped_at IS NULL
  WHERE auth.uid() IS NOT NULL AND a.delivery_person_id=auth.uid() AND a.status IN ('accepted','handover_reported')
- AND o.status IN ('paid','processing','shipped') AND oi.status IN ('processing','shipped');
+ AND o.status IN ('paid','processing','shipped') AND oi.status IN ('processing','shipped')
+ AND NOT EXISTS(SELECT 1 FROM public.platform_account_access pa WHERE pa.user_id=auth.uid() AND pa.status='suspended');
 $f$;
 
 CREATE OR REPLACE FUNCTION public.delivery_report_handover_v1(p_assignment_id uuid)
@@ -173,6 +174,7 @@ AS $f$
 DECLARE v_user uuid:=auth.uid(); v_a public.delivery_assignments%ROWTYPE;
 BEGIN
  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='28000'; END IF;
+ IF EXISTS(SELECT 1 FROM public.platform_account_access a WHERE a.user_id=v_user AND a.status='suspended') THEN RAISE EXCEPTION 'Account suspended' USING ERRCODE='42501'; END IF;
  SELECT * INTO v_a FROM public.delivery_assignments WHERE id=p_assignment_id AND delivery_person_id=v_user FOR UPDATE;
  IF NOT FOUND OR v_a.status<>'accepted' THEN RETURN pg_catalog.jsonb_build_object('success',false,'message','Delivery task haipatikani.'); END IF;
  IF NOT EXISTS(SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id=oi.order_id WHERE oi.id=v_a.order_item_id AND oi.status='shipped' AND o.status IN ('paid','processing','shipped')) THEN

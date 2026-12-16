@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 export default function OrderConfirmationPinManager() {
   const [currentPin, setCurrentPin] = useState("");
@@ -9,6 +9,15 @@ export default function OrderConfirmationPinManager() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pinStatus, setPinStatus] = useState<{ is_set: boolean; is_expired: boolean; is_locked: boolean; expires_at?: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/orders/delivery-confirmation", { cache: "no-store", credentials: "same-origin" })
+      .then(async (response) => { const result = await response.json(); if (!response.ok || !result.success) throw new Error("status unavailable"); if (active) setPinStatus(result.status); })
+      .catch(() => { if (active) setPinStatus(null); });
+    return () => { active = false; };
+  }, []);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +56,7 @@ export default function OrderConfirmationPinManager() {
       setCurrentPin("");
       setNewPin("");
       setConfirmPin("");
+      setPinStatus({ is_set: true, is_expired: false, is_locked: false });
       setNotice("PIN ya uthibitisho imehifadhiwa. Itumie wewe mwenyewe unapopokea bidhaa.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Imeshindikana kuhifadhi PIN.");
@@ -65,10 +75,14 @@ export default function OrderConfirmationPinManager() {
           Tengeneza PIN tofauti na nenosiri la kuingia SELBU. PIN inahifadhiwa kama hash salama na haitawahi kuonyeshwa kwa seller au msafirishaji.
         </p>
       </div>
+      <div className="mb-4 rounded-xl bg-[#fffaf0] px-3 py-2 text-xs text-[#76500c]">
+        {pinStatus === null ? "Hali ya PIN haipatikani kwa sasa." : !pinStatus.is_set ? "Hali: Bado hujaweka PIN." : pinStatus.is_locked ? "Hali: Imefungwa kwa muda baada ya majaribio mengi." : pinStatus.is_expired ? "Hali: PIN imeisha muda wake." : "Hali: PIN imewekwa salama."}
+        {pinStatus?.expires_at && <span> · Inaisha: {new Date(pinStatus.expires_at).toLocaleDateString("sw-TZ")}</span>}
+      </div>
       <form onSubmit={save} className="space-y-3">
         <label className="block text-sm font-bold text-[#514b43]">
           PIN ya sasa (ikiwa tayari uliweka PIN)
-          <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" value={currentPin}
+          <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" value={currentPin} required={pinStatus?.is_set === true}
             onChange={(event) => setCurrentPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
             className={field} placeholder="••••••" />
         </label>

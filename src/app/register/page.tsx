@@ -190,6 +190,7 @@ export default function RegisterPage() {
     try {
       const redirectUrl = new URL("/auth/callback", window.location.origin);
       redirectUrl.searchParams.set("account_type", accountType);
+      if (getSafeNext()) redirectUrl.searchParams.set("next", getSafeNext()!);
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "apple",
         options: {

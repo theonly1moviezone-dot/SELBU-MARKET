@@ -282,16 +282,20 @@ export default function SellerOrdersPage() {
                               <div className="space-y-2 text-xs text-[#51463a]">
                                 <p><strong>Anwani ya delivery:</strong><br />{deliveryDetails[item.id].delivery_address || "Haijawekwa"}</p>
                                 <p><strong>Simu ya delivery:</strong><br />{deliveryDetails[item.id].delivery_phone || "Haijawekwa"}</p>
-                                {deliveryDetails[item.id].location ? (
-                                  <div className="rounded-lg border border-[#ead9b8] bg-white p-3">
-                                    <p className="font-bold">GPS ya mnunuzi</p>
-                                    <p className="mt-1 break-all">{deliveryDetails[item.id].location.latitude.toFixed(6)}, {deliveryDetails[item.id].location.longitude.toFixed(6)}</p>
-                                    <p className="mt-1">{deliveryDetails[item.id].location.sharing_stopped ? "Mnunuzi amesimamisha kushiriki eneo." : deliveryDetails[item.id].location.stale ? "Eneo hili halijasasishwa kwa zaidi ya dakika 5." : "Eneo limeshirikiwa hivi karibuni."}</p>
-                                    {deliveryDetails[item.id].location.accuracy_m !== null && <p>Usahihi wa GPS: takriban {Math.round(deliveryDetails[item.id].location.accuracy_m)}m</p>}
-                                    <p>Mara ya mwisho: {new Date(deliveryDetails[item.id].location.updated_at).toLocaleString("sw-TZ")}</p>
-                                    <a className="mt-2 inline-flex font-bold text-[#9a6500] underline" href={`https://www.google.com/maps?q=${deliveryDetails[item.id].location.latitude},${deliveryDetails[item.id].location.longitude}`} target="_blank" rel="noreferrer">Fungua eneo kwenye ramani</a>
-                                  </div>
-                                ) : <p className="text-xs text-[#8a8175]">GPS haijashirikiwa kwa oda hii. Anwani ya maandishi imeonyeshwa hapo juu.</p>}
+                                {(() => {
+                                  const gps = deliveryDetails[item.id].location;
+                                  if (!gps) return <p className="text-xs text-[#8a8175]">GPS haijashirikiwa kwa oda hii. Anwani ya maandishi imeonyeshwa hapo juu.</p>;
+                                  return (
+                                    <div className="rounded-lg border border-[#ead9b8] bg-white p-3">
+                                      <p className="font-bold">GPS ya mnunuzi</p>
+                                      <p className="mt-1 break-all">{gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)}</p>
+                                      <p className="mt-1">{gps.sharing_stopped ? "Mnunuzi amesimamisha kushiriki eneo." : gps.stale ? "Eneo hili halijasasishwa kwa zaidi ya dakika 5." : "Eneo limeshirikiwa hivi karibuni."}</p>
+                                      {gps.accuracy_m !== null && <p>Usahihi wa GPS: takriban {Math.round(gps.accuracy_m)}m</p>}
+                                      <p>Mara ya mwisho: {new Date(gps.updated_at).toLocaleString("sw-TZ")}</p>
+                                      <a className="mt-2 inline-flex font-bold text-[#9a6500] underline" href={`https://www.google.com/maps?q=${gps.latitude},${gps.longitude}`} target="_blank" rel="noreferrer">Fungua eneo kwenye ramani</a>
+                                    </div>
+                                  );
+                                })()}
                                 <p className="text-[10px] text-[#8a8175]">Ufikiaji huu umerekodiwa kwa usalama.</p>
                               </div>
                             ) : (

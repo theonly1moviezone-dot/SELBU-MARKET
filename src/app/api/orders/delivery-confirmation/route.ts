@@ -3,6 +3,19 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export async function GET() {
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) {
+    return NextResponse.json({ error: "Ingia kwenye akaunti yako kwanza." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+  const { data, error } = await supabase.rpc("buyer_get_delivery_confirmation_pin_status_v1");
+  if (error || !data) {
+    return NextResponse.json({ error: "Imeshindikana kupata hali ya PIN." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  return NextResponse.json({ success: true, status: data }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();

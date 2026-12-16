@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/BrandLogo";
@@ -14,8 +14,8 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [safeNextPath, setSafeNextPath] = useState<string | null>(null);
-  const getSafeNext = () => safeNextPath;
+  const safeNextPath = useRef<string | null>(null);
+  const getSafeNext = () => safeNextPath.current;
   const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [email, setEmail] = useState("");
@@ -35,7 +35,7 @@ export default function LoginPage() {
     let active = true;
     const requestedNext = new URLSearchParams(window.location.search).get("next");
     const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
-    setSafeNextPath(safeNext);
+    safeNextPath.current = safeNext;
 
     async function loadSettings() {
       try {

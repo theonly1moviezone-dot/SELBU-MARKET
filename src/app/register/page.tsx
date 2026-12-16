@@ -14,7 +14,8 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const getSafeNext = () => { const value = new URLSearchParams(window.location.search).get("next"); return value && value.startsWith("/") && !value.startsWith("//") ? value : null; };
+  const [safeNextPath, setSafeNextPath] = useState<string | null>(null);
+  const getSafeNext = () => safeNextPath;
   const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [fullName, setFullName] = useState("");
@@ -40,12 +41,15 @@ export default function RegisterPage() {
 
   useEffect(() => {
     let active = true;
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
+    setSafeNextPath(safeNext);
 
     async function loadSettings() {
       try {
         const { data: authData } = await supabase.auth.getUser();
         if (active && authData.user) {
-          router.replace(getSafeNext() || "/auth/continue");
+          router.replace(safeNext || "/auth/continue");
           return;
         }
         const data = await getAuthProviderSettings();

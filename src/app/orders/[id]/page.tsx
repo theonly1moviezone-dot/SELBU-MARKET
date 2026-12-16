@@ -100,6 +100,7 @@ export default function OrderDetailsPage() {
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [isOnline, setIsOnline] = useState(true);
   const [offlineIntents, setOfflineIntents] = useState<DeliveryIntent[]>([]);
+  const [sharingLocationId, setSharingLocationId] = useState<string | null>(null);
 
   useEffect(() => {
     if (order?.status !== "pending" || !order.payment_expires_at) return;
@@ -276,6 +277,49 @@ export default function OrderDetailsPage() {
       }
     });
     setOfflineIntents(await listDeliveryIntents());
+  };
+
+  const shareDeliveryLocation = (itemId: string) => {
+    if (!navigator.geolocation) {
+      setActionError("Kivinjari hiki hakiungi mkono GPS. Tumia anwani uliyoihifadhi.");
+      return;
+    }
+    setSharingLocationId(itemId);
+    setActionError("");
+    setActionMessage("");
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const { error: locationError } = await supabase.rpc("buyer_set_delivery_live_location_v1", {
+          p_order_item_id: itemId,
+          p_latitude: position.coords.latitude,
+          p_longitude: position.coords.longitude,
+          p_accuracy_m: position.coords.accuracy,
+        });
+        if (locationError) throw locationError;
+        setActionMessage("GPS yako imeshirikiwa kwa seller wa oda hii pekee. Unaweza kusimamisha kushiriki wakati wowote.");
+      } catch (cause) {
+        setActionError(cause instanceof Error ? cause.message : "Imeshindikana kushiriki GPS. Hakikisha oda inaruhusu location sharing.");
+      } finally {
+        setSharingLocationId(null);
+      }
+    }, (geoError) => {
+      setActionError(geoError.code === geoError.PERMISSION_DENIED
+        ? "Hujaruhusu GPS. Unaweza kutumia anwani ya kawaida."
+        : "GPS haipatikani kwa sasa. Jaribu tena au tumia anwani ya kawaida.");
+      setSharingLocationId(null);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  const stopDeliveryLocationSharing = async (itemId: string) => {
+    setActionError("");
+    setActionMessage("");
+    try {
+      const { error: stopError } = await supabase.rpc("buyer_stop_delivery_live_location_v1", { p_order_item_id: itemId });
+      if (stopError) throw stopError;
+      setActionMessage("Kushiriki GPS kumesimamishwa kwa oda hii.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusimamisha GPS.");
+    }
   };
 
   const setDeliveryPin = async () => {
@@ -628,6 +672,21 @@ export default function OrderDetailsPage() {
                     </p>
                   )}
                 </div>
+
+                {order && ["paid", "processing", "shipped"].includes(order.status) && ["processing", "shipped"].includes(item.status) && (
+                  <div className="rounded-xl border border-[#e9e1d4] bg-white p-4">
+                    <h4 className="font-semibold text-[#292622]">Mahali pa kupokea bidhaa (GPS)</h4>
+                    <p className="mt-1 text-xs leading-5 text-[#777168]">Ukishiriki GPS, seller wa bidhaa hii pekee ataweza kuona eneo kwa ajili ya delivery. SELBU haitafuatilia mwendo wako mfululizo.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => shareDeliveryLocation(item.id)} disabled={sharingLocationId === item.id} className="rounded-lg bg-[#e79508] px-4 py-2 text-xs font-bold text-white disabled:opacity-60">
+                        {sharingLocationId === item.id ? "Inapata GPS..." : "Shiriki GPS"}
+                      </button>
+                      <button type="button" onClick={() => void stopDeliveryLocationSharing(item.id)} className="rounded-lg border border-[#e9e1d4] px-4 py-2 text-xs font-bold text-[#625d55]">
+                        Simamisha kushiriki
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* BUYER DELIVERY CONFIRMATION */}
                 {item.status === "shipped" && (

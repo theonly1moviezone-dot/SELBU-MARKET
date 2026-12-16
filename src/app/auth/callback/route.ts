@@ -4,6 +4,8 @@ import { createSupabaseServerClient } from "@/lib/supabase-server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const requestedNext = url.searchParams.get("next");
+  const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=oauth", url.origin));
@@ -52,6 +54,8 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL("/login?error=account_setup", url.origin));
     }
   }
+
+  if (safeNext) return NextResponse.redirect(new URL(safeNext, url.origin));
 
   // Seller access is still granted only by the database seller-approval trigger.
   if (requestedMode === "seller" || requestedMode === "both") {

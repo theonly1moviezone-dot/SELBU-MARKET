@@ -322,29 +322,6 @@ export default function OrderDetailsPage() {
     }
   };
 
-  const setDeliveryPin = async () => {
-    const pin = window.prompt("Weka PIN mpya ya uthibitisho yenye tarakimu sita.");
-    if (!pin) return;
-    const currentPin = window.prompt("Ikiwa tayari una PIN, weka PIN yako ya sasa. Acha wazi kwa PIN ya kwanza.") || "";
-    if (!/^[0-9]{6}$/.test(pin) || (currentPin && !/^[0-9]{6}$/.test(currentPin))) {
-      setActionError("PIN lazima iwe na tarakimu sita.");
-      return;
-    }
-    setActionError("");
-    try {
-      const response = await fetch("/api/orders/delivery-confirmation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_pin", pin, currentPin: currentPin || null }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Imeshindikana kuhifadhi PIN.");
-      setActionMessage("PIN yako ya uthibitisho imehifadhiwa kwa usalama.");
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Imeshindikana kuhifadhi PIN.");
-    }
-  };
-
   const confirmDelivery = async (itemId: string) => {
     if (confirmingItemId) return;
     const confirmed = window.confirm("Je, umepokea bidhaa hii? Uthibitisho utatumwa kwa SELBU na kuhakikiwa na mfumo.");
@@ -694,10 +671,6 @@ export default function OrderDetailsPage() {
                     <h4 className="font-semibold">
                       Umepokea bidhaa yako?
                     </h4>
-                    <button type="button" onClick={setDeliveryPin} className="mt-3 rounded-lg border border-[#d7b879] px-3 py-2 text-xs font-bold text-[#78500a] hover:bg-[#fff1d4]">
-                      Weka au badilisha PIN ya uthibitisho
-                    </button>
-
                     <p className="mt-2 text-sm text-[#625d55]">
                       Ikiwa bidhaa imekufikia na umeipokea,
                       thibitisha hapa.

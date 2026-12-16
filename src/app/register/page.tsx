@@ -14,6 +14,8 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const getSafeNext = () => { const value = new URLSearchParams(window.location.search).get("next"); return value && value.startsWith("/") && !value.startsWith("//") ? value : null; };
+  const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -43,7 +45,7 @@ export default function RegisterPage() {
       try {
         const { data: authData } = await supabase.auth.getUser();
         if (active && authData.user) {
-          router.replace("/auth/continue");
+          router.replace(getSafeNext() || "/auth/continue");
           return;
         }
         const data = await getAuthProviderSettings();
@@ -99,7 +101,7 @@ export default function RegisterPage() {
             full_name: fullName.trim(),
             account_type: accountType,
           },
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: getAuthRedirectUrl(),
         },
       });
 
@@ -117,7 +119,7 @@ export default function RegisterPage() {
           }
         }
 
-        router.push(accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue");
+        router.push(getSafeNext() || (accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue"));
         router.refresh();
       } else {
         setMessage(
@@ -150,6 +152,7 @@ export default function RegisterPage() {
       );
 
       redirectUrl.searchParams.set("account_type", accountType);
+      if (getSafeNext()) redirectUrl.searchParams.set("next", getSafeNext()!);
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

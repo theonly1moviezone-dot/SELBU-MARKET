@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import SellerCancellationRequests from "@/components/seller/SellerCancellationRequests";
 import SellerItemRefundRequests from "@/components/seller/SellerItemRefundRequests";
+import DeliveryAssignmentControl from "@/components/seller/DeliveryAssignmentControl";
 
 type DeliveryDetails = { delivery_address: string | null; delivery_phone: string | null; access_logged_at: string; location: { latitude: number; longitude: number; accuracy_m: number | null; updated_at: string; sharing_stopped: boolean; stale: boolean } | null };
 
@@ -274,6 +275,7 @@ export default function SellerOrdersPage() {
                         {new Date(item.created_at).toLocaleDateString("sw-TZ")}
                       </td>
                       <td className="min-w-[260px] px-3 py-4">
+                        <DeliveryAssignmentControl orderItemId={item.id} orderStatus={item.order?.status ?? ""} itemStatus={item.status ?? ""} />
                         {["paid", "processing", "shipped"].includes(item.order?.status ?? "") && ["pending", "processing", "shipped"].includes(item.status ?? "") && (
                           <div className="mb-3 rounded-lg bg-[#fff7e9] p-3">
                             {deliveryDetails[item.id] ? (

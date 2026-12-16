@@ -14,6 +14,8 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
+  const getSafeNext = () => { const value = new URLSearchParams(window.location.search).get("next"); return value && value.startsWith("/") && !value.startsWith("//") ? value : null; };
+  const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,7 +37,7 @@ export default function LoginPage() {
       try {
         const { data: authData } = await supabase.auth.getUser();
         if (active && authData.user) {
-          router.replace("/auth/continue");
+          router.replace(getSafeNext() || "/auth/continue");
           return;
         }
         const data = await getAuthProviderSettings();
@@ -69,7 +71,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.user) {
-        router.push("/auth/continue");
+        router.push(getSafeNext() || "/auth/continue");
         router.refresh();
       }
     } catch (err) {
@@ -92,7 +94,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: getAuthRedirectUrl(),
         },
       });
 
@@ -352,7 +354,7 @@ export default function LoginPage() {
           <div className="mt-6 text-center text-sm text-[#777168]">
             Huna akaunti bado?{" "}
             <Link
-              href="/register"
+              href={getSafeNext() ? "/register?next=" + encodeURIComponent(getSafeNext()!) : "/register"}
               className="font-bold text-[#e79508] hover:underline"
             >
               Jisajili hapa

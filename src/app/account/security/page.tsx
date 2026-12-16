@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
+import OrderConfirmationPinManager from "@/components/orders/OrderConfirmationPinManager";
 
 export default function AccountSecurityPage() {
   const { user, loading } = useAuth();
@@ -53,5 +54,6 @@ export default function AccountSecurityPage() {
       </form>
       <p className="mt-5 text-xs leading-5 text-[#777168]">Nenosiri halihifadhiwi kwenye profile. Mfumo unathibitisha nenosiri la sasa kupitia Supabase Auth kabla ya kubadilisha.</p><Link href="/forgot-password" className="mt-4 inline-block text-sm font-bold text-[#bd7900]">Umesahau nenosiri? Rejesha hapa.</Link>
     </section>
+    <div className="mt-5"><OrderConfirmationPinManager /></div>
   </div></main>;
 }

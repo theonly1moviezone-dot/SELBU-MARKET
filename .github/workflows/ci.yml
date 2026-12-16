@@ -18,12 +18,12 @@ concurrency:
 jobs:
   quality:
     name: Lint, TypeScript and production build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
-      GROQ_API_KEY: ci-placeholder-key
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_invalid_local_only
+      GROQ_API_KEY: ""
       GROQ_MODEL: openai/gpt-oss-120b
     steps:
       - name: Checkout
@@ -51,7 +51,8 @@ jobs:
           ]) {
             const report = JSON.parse(fs.readFileSync(path, "utf8"));
             const entries = Object.entries(report.vulnerabilities ?? {});
-            console.log(`\n${label}: ${entries.length} vulnerable package(s)`);
+            console.log(`
+${label}: ${entries.length} vulnerable package(s)`);
             for (const [name, issue] of entries) {
               const advisories = (issue.via ?? [])
                 .filter((item) => typeof item === "object")
@@ -74,9 +75,56 @@ jobs:
       - name: Production build
         run: npm run build
 
+  browser-e2e:
+    name: Chromium responsive browser E2E (isolated, no Auth)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_invalid_local_only
+      GROQ_API_KEY: ""
+      GROQ_MODEL: openai/gpt-oss-120b
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install application dependencies
+        run: npm ci
+
+      - name: Install pinned Playwright runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Build with isolated loopback Supabase configuration
+        run: npm run build
+
+      - name: Run responsive and public-auth UI browser tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright screenshots, traces and HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selbu-playwright-results-${{ github.run_id }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
   database-migrations:
     name: Replay Supabase migrations on a disposable local database
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -91,35 +139,30 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo "Schema baseline found."
           else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Database replay is skipped until the schema-only baseline is exported from the existing SELBU database and reviewed. See supabase/LOCAL_DATABASE_SETUP.md."
+            echo "::error::Required reviewed schema-only baseline is missing: $baseline_file. Migration replay cannot be skipped or reported as successful. Export and review the existing SELBU schema as documented in supabase/LOCAL_DATABASE_SETUP.md."
+            exit 1
           fi
 
       - name: Set up Node.js
-        if: steps.baseline.outputs.available == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
       - name: Install locked dependencies
-        if: steps.baseline.outputs.available == 'true'
         run: npm ci
 
       - name: Verify Supabase CLI and reviewed schema baseline
-        if: steps.baseline.outputs.available == 'true'
         run: |
           npx supabase --version
           test -s supabase/migrations/20261209110000_selbu_market_schema_baseline.sql
 
       - name: Start disposable local Supabase stack
-        if: steps.baseline.outputs.available == 'true'
         run: npx supabase start
 
       - name: Replay all migrations from a fresh local database
-        if: steps.baseline.outputs.available == 'true'
         run: npx supabase db reset
 
       - name: Stop disposable local Supabase stack
-        if: always() && steps.baseline.outputs.available == 'true'
+        if: always()
         run: npx supabase stop

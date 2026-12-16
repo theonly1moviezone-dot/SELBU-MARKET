@@ -10,7 +10,9 @@
     "start": "next start",
     "lint": "eslint",
     "ai:knowledge": "node scripts/build-ai-knowledge.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

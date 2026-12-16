@@ -7,8 +7,9 @@ import { supabase } from "@/lib/supabase";
 import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import SellerCancellationRequests from "@/components/seller/SellerCancellationRequests";
 import SellerItemRefundRequests from "@/components/seller/SellerItemRefundRequests";
+import DeliveryAssignmentControl from "@/components/seller/DeliveryAssignmentControl";
 
-type DeliveryDetails = { delivery_address: string | null; delivery_phone: string | null; access_logged_at: string };
+type DeliveryDetails = { delivery_address: string | null; delivery_phone: string | null; access_logged_at: string; location: { latitude: number; longitude: number; accuracy_m: number | null; updated_at: string; sharing_stopped: boolean; stale: boolean } | null };
 
 export default function SellerOrdersPage() {
   const [items, setItems] = useState<SellerOrderItem[]>([]);
@@ -101,9 +102,11 @@ export default function SellerOrdersPage() {
       if (detailsError) throw detailsError;
       const details = Array.isArray(data) ? data[0] : data;
       if (!details) throw new Error("Taarifa za delivery hazijapatikana.");
+      const { data: locationResult } = await supabase.rpc("seller_get_delivery_live_location_v1", { p_order_item_id: item.id });
+      const gps = locationResult?.available === true ? locationResult.location : null;
       setDeliveryDetails((current) => ({
         ...current,
-        [item.id]: details as DeliveryDetails,
+        [item.id]: { ...(details as DeliveryDetails), location: gps },
       }));
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : "Imeshindikana kupata taarifa za delivery.");
@@ -272,17 +275,32 @@ export default function SellerOrdersPage() {
                         {new Date(item.created_at).toLocaleDateString("sw-TZ")}
                       </td>
                       <td className="min-w-[260px] px-3 py-4">
+                        <DeliveryAssignmentControl orderItemId={item.id} orderStatus={item.order?.status ?? ""} itemStatus={item.status ?? ""} />
                         {["paid", "processing", "shipped"].includes(item.order?.status ?? "") && ["pending", "processing", "shipped"].includes(item.status ?? "") && (
                           <div className="mb-3 rounded-lg bg-[#fff7e9] p-3">
                             {deliveryDetails[item.id] ? (
                               <div className="space-y-2 text-xs text-[#51463a]">
                                 <p><strong>Anwani ya delivery:</strong><br />{deliveryDetails[item.id].delivery_address || "Haijawekwa"}</p>
                                 <p><strong>Simu ya delivery:</strong><br />{deliveryDetails[item.id].delivery_phone || "Haijawekwa"}</p>
+                                {(() => {
+                                  const gps = deliveryDetails[item.id].location;
+                                  if (!gps) return <p className="text-xs text-[#8a8175]">GPS haijashirikiwa kwa oda hii. Anwani ya maandishi imeonyeshwa hapo juu.</p>;
+                                  return (
+                                    <div className="rounded-lg border border-[#ead9b8] bg-white p-3">
+                                      <p className="font-bold">GPS ya mnunuzi</p>
+                                      <p className="mt-1 break-all">{gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)}</p>
+                                      <p className="mt-1">{gps.sharing_stopped ? "Mnunuzi amesimamisha kushiriki eneo." : gps.stale ? "Eneo hili halijasasishwa kwa zaidi ya dakika 5." : "Eneo limeshirikiwa hivi karibuni."}</p>
+                                      {gps.accuracy_m !== null && <p>Usahihi wa GPS: takriban {Math.round(gps.accuracy_m)}m</p>}
+                                      <p>Mara ya mwisho: {new Date(gps.updated_at).toLocaleString("sw-TZ")}</p>
+                                      <a className="mt-2 inline-flex font-bold text-[#9a6500] underline" href={`https://www.google.com/maps?q=${gps.latitude},${gps.longitude}`} target="_blank" rel="noreferrer">Fungua eneo kwenye ramani</a>
+                                    </div>
+                                  );
+                                })()}
                                 <p className="text-[10px] text-[#8a8175]">Ufikiaji huu umerekodiwa kwa usalama.</p>
                               </div>
                             ) : (
                               <button type="button" disabled={loadingDeliveryId === item.id} onClick={() => void revealDeliveryDetails(item)} className="rounded-lg border border-[#e9d1aa] bg-white px-3 py-2 text-xs font-bold text-[#875500] disabled:opacity-50">
-                                {loadingDeliveryId === item.id ? "Inapakia taarifa..." : "Onyesha taarifa za delivery"}
+                                {loadingDeliveryId === item.id ? "Inapakia taarifa..." : "Location"}
                               </button>
                             )}
                             <p className="mt-2 text-[10px] leading-4 text-[#8a8175]">Taarifa binafsi hufunguliwa kwa oda iliyolipiwa pekee; usizitumie nje ya utekelezaji wa oda.</p>

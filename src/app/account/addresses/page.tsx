@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
+import OrderConfirmationPinManager from "@/components/orders/OrderConfirmationPinManager";
 
 type Address = {
   id: string;
@@ -354,6 +355,8 @@ export default function AccountAddressesPage() {
             Hifadhi na simamia anwani zako za kupokea oda.
           </p>
         </header>
+
+        <div className="mb-5"><OrderConfirmationPinManager /></div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

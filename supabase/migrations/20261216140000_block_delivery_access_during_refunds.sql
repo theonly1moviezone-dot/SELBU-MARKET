@@ -87,6 +87,9 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.selbu_guard_delivery_assignment_refund_v1()
+  FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS selbu_guard_delivery_assignment_refund
   ON public.delivery_assignments;
 CREATE TRIGGER selbu_guard_delivery_assignment_refund
@@ -110,6 +113,9 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.selbu_guard_delivery_live_location_refund_v1()
+  FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS selbu_guard_delivery_live_location_refund
   ON public.delivery_live_locations;

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -14,8 +14,8 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [safeNextPath, setSafeNextPath] = useState<string | null>(null);
-  const getSafeNext = () => safeNextPath;
+  const safeNextPath = useRef<string | null>(null);
+  const getSafeNext = () => safeNextPath.current;
   const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [fullName, setFullName] = useState("");
@@ -43,7 +43,7 @@ export default function RegisterPage() {
     let active = true;
     const requestedNext = new URLSearchParams(window.location.search).get("next");
     const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
-    setSafeNextPath(safeNext);
+    safeNextPath.current = safeNext;
 
     async function loadSettings() {
       try {

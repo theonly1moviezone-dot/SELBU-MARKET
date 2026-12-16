@@ -161,7 +161,7 @@ export default function Home() {
     }, 5000);
 
     return () => window.clearInterval(slideTimer);
-  }, [heroSlides.length]);
+  }, []);
 
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState<Product[]>([]);

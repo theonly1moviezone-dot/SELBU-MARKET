@@ -20,7 +20,7 @@ export default function SellerDeliveryPage() {
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
         if (!user) { router.replace("/login"); return; }
-        const rows = await fetchSellerOrderItems(user.id);
+        const rows = await fetchSellerOrderItems();
         if (active) setItems(rows);
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Imeshindikana kupakia taarifa za usafirishaji.");

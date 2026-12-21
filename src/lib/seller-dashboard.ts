@@ -19,32 +19,52 @@ export type SellerOrderItem = {
   } | null;
 };
 
-export async function fetchSellerOrderItems(sellerId: string): Promise<SellerOrderItem[]> {
-  const { data, error } = await supabase
-    .from("order_items")
-    .select(`
-      id,
-      order_id,
-      product_name,
-      quantity,
-      seller_amount,
-      created_at,
-      status,
-      shipped_at,
-      delivered_at,
-      tracking_number,
-      delivery_provider,
-      order:orders (
-        order_number,
-        status,
-        created_at
-      )
-    `)
-    .eq("seller_id", sellerId)
-    .order("created_at", { ascending: false });
+type SellerOrderRpcRow = {
+  id: string;
+  order_id: string;
+  product_name: string;
+  quantity: number;
+  seller_amount: number | string | null;
+  created_at: string;
+  status: string | null;
+  shipped_at: string | null;
+  delivered_at: string | null;
+  tracking_number: string | null;
+  delivery_provider: string | null;
+  order_number: string;
+  order_status: string;
+  order_created_at: string;
+};
+
+export async function fetchSellerOrderItems(): Promise<SellerOrderItem[]> {
+  // Buyer delivery address and phone are intentionally excluded. Seller order
+  // summaries are returned by a narrowly scoped SECURITY DEFINER RPC.
+  const { data, error } = await supabase.rpc(
+    "seller_get_order_items_with_order_summary"
+  );
 
   if (error) throw error;
-  return (data ?? []) as unknown as SellerOrderItem[];
+
+  const rows = (data ?? []) as SellerOrderRpcRow[];
+
+  return rows.map((row: SellerOrderRpcRow) => ({
+    id: row.id,
+    order_id: row.order_id,
+    product_name: row.product_name,
+    quantity: row.quantity,
+    seller_amount: row.seller_amount,
+    created_at: row.created_at,
+    status: row.status,
+    shipped_at: row.shipped_at,
+    delivered_at: row.delivered_at,
+    tracking_number: row.tracking_number,
+    delivery_provider: row.delivery_provider,
+    order: {
+      order_number: row.order_number,
+      status: row.order_status,
+      created_at: row.order_created_at,
+    },
+  })) as SellerOrderItem[];
 }
 
 export const SELLER_PAID_ORDER_STATUSES = new Set([

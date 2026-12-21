@@ -23,7 +23,7 @@ export default function SellerAnalyticsPage() {
         if (authError) throw authError;
         if (!user) { router.replace("/login"); return; }
         const [orders, productResult] = await Promise.all([
-          fetchSellerOrderItems(user.id),
+          fetchSellerOrderItems(),
           supabase.from("products").select("id, name, stock, is_active, status, moderation_status").eq("seller_id", user.id),
         ]);
         if (productResult.error) throw productResult.error;

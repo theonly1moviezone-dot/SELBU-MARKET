@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
+import { PRODUCT_TRUTHFULNESS_POLICY_VERSION, validateProductListingText } from "@/lib/policy-enforcement";
 
 type Product = {
   id: number;
@@ -33,6 +34,7 @@ export default function EditSellerProductPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [truthfulnessConfirmed, setTruthfulnessConfirmed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -90,6 +92,15 @@ export default function EditSellerProductPage() {
       setError("Stock lazima iwe namba kamili isiyopungua sifuri.");
       return;
     }
+    const policyFindings = validateProductListingText(name, description);
+    if (policyFindings.length > 0) {
+      setError(policyFindings.map((finding) => finding.message).join(" "));
+      return;
+    }
+    if (!truthfulnessConfirmed) {
+      setError("Thibitisha kwanza kuwa taarifa za bidhaa ni za kweli kabla ya kuhifadhi.");
+      return;
+    }
     setSaving(true);
     try {
       let imageUrl = currentImage;
@@ -120,6 +131,8 @@ export default function EditSellerProductPage() {
           is_active: false,
           status: "pending",
           moderation_status: "pending",
+          truthfulness_confirmed: true,
+          truthfulness_policy_version: PRODUCT_TRUTHFULNESS_POLICY_VERSION,
         })
         .eq("id", productId)
         .eq("seller_id", sellerId);
@@ -150,7 +163,7 @@ export default function EditSellerProductPage() {
               <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
             </label>
             <label className="block text-sm font-bold">Maelezo
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={2000} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} minLength={20} maxLength={2000} required className="mt-2 w-full rounded-xl border border-[#e9e1d4] px-4 py-3 font-normal" />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-bold">Bei ya muuzaji (TSh)
@@ -175,6 +188,18 @@ export default function EditSellerProductPage() {
               </label>
               <p className="mt-1 text-xs text-[#8a8175]">Picha moja ndiyo inayoungwa mkono na muundo wa sasa wa products.</p>
             </div>
+            <label className="flex items-start gap-3 rounded-xl border border-[#e9e1d4] bg-white p-4 text-sm leading-6 text-[#51463a]">
+              <input
+                type="checkbox"
+                checked={truthfulnessConfirmed}
+                onChange={(event) => setTruthfulnessConfirmed(event.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 accent-[#e79508]"
+                required
+              />
+              <span>
+                <strong>Uthibitisho wa ukweli wa bidhaa:</strong> Ninathibitisha kuwa taarifa, picha, bei, hali, upatikanaji na sifa nilizoweka ni sahihi na za kweli kadiri ya ufahamu wangu. Ninaelewa kuwa taarifa za kupotosha, bidhaa bandia, stock isiyo ya kweli na maelezo ya uongo vinakiuka sera za SELBU MARKET na vinaweza kusababisha akaunti yangu kuzuiwa.
+              </span>
+            </label>
             <button type="submit" disabled={saving} className="w-full rounded-xl bg-[#e79508] px-6 py-4 font-black text-white disabled:opacity-60">{saving ? "Inahifadhi..." : "Hifadhi mabadiliko"}</button>
           </form>
         )}

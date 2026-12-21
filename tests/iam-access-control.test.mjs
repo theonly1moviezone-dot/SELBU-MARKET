@@ -78,7 +78,7 @@ test("SELBU AI authorization uses server-resolved seller approval and blocks sus
   const source = await read("../src/app/api/ai/chat/route.ts");
   assert.match(source, /getAccessContext/);
   assert.match(source, /accessContext\?\.accountStatus === "suspended"/);
-  assert.match(source, /accessContext\?\.sellerStatus === "approved"/);
+  assert.match(source, /accessContext\.sellerStatus === "approved"/);
   assert.doesNotMatch(source, /authenticatedUser\.user_metadata\?\.account_type/);
 });
 

@@ -59,7 +59,8 @@ export default function DeliveryDashboardPage() {
   }, [router]);
 
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   async function handover(assignmentId: string) {

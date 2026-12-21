@@ -15,6 +15,7 @@ import {
 export default function LoginPage() {
   const router = useRouter();
   const safeNextPath = useRef<string | null>(null);
+  const [registrationNext, setRegistrationNext] = useState<string | null>(null);
   const getSafeNext = () => safeNextPath.current;
   const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
@@ -34,8 +35,9 @@ export default function LoginPage() {
   useEffect(() => {
     let active = true;
     const requestedNext = new URLSearchParams(window.location.search).get("next");
-    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
+    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !/[\\\\\u0000-\u001f]/.test(requestedNext) ? requestedNext : null;
     safeNextPath.current = safeNext;
+    queueMicrotask(() => { if (active) setRegistrationNext(safeNext); });
 
     async function loadSettings() {
       try {
@@ -358,7 +360,7 @@ export default function LoginPage() {
           <div className="mt-6 text-center text-sm text-[#777168]">
             Huna akaunti bado?{" "}
             <Link
-              href={getSafeNext() ? "/register?next=" + encodeURIComponent(getSafeNext()!) : "/register"}
+              href={registrationNext ? "/register?next=" + encodeURIComponent(registrationNext) : "/register"}
               className="font-bold text-[#e79508] hover:underline"
             >
               Jisajili hapa

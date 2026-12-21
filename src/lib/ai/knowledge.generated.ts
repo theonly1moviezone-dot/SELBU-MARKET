@@ -1,7 +1,40 @@
 // Generated automatically. Do not edit manually.
 const KNOWLEDGE = {
-  "generatedAt": "2026-12-15T18:53:15.971Z",
   "public": [
+    {
+      "file": "src/app/HomePageClient.tsx",
+      "headings": [],
+      "labels": [
+        "KARIBU",
+        "SELBU MARKET",
+        "BIDHAA MTANDAONI",
+        "WELCOME TO",
+        "PRODUCTS ONLINE",
+        "Nunua na Uza",
+        "kwa Urahisi.",
+        "Buy and Sell",
+        "with Ease.",
+        "OFa",
+        "BUY • SELL • SHOP",
+        "SELBU MARKET Home",
+        "SELBU MARKET home"
+      ],
+      "links": [
+        "/",
+        "/sell",
+        "/services",
+        "/cart",
+        "/shop",
+        "/offers",
+        "/account",
+        "/orders",
+        "/help",
+        "/seller",
+        "/about",
+        "/privacy",
+        "/terms"
+      ]
+    },
     {
       "file": "src/app/about/page.tsx",
       "headings": [
@@ -94,6 +127,41 @@ const KNOWLEDGE = {
       "links": []
     },
     {
+      "file": "src/app/delivery/accept/page.tsx",
+      "headings": [
+        "SELBU Delivery"
+      ],
+      "labels": [
+        "SELBU Delivery",
+        "Invitation hii inaruhusu kazi moja tu. Haimpi mtu ruhusa ya kuona akaunti au oda nyingine."
+      ],
+      "links": []
+    },
+    {
+      "file": "src/app/delivery/page.tsx",
+      "headings": [
+        "Kazi zangu za delivery"
+      ],
+      "labels": [
+        "← SELBU MARKET",
+        "DELIVERY PERSON",
+        "Kazi zangu za delivery",
+        "Unaona kazi ulizopewa pekee. Huwezi kuona PIN ya buyer, malipo, wallet au oda nyingine.",
+        "Inapakia kazi...",
+        "Huna kazi ya delivery uliyopewa kwa sasa.",
+        "Anwani:",
+        "Simu ya delivery:",
+        "Maelekezo:",
+        "GPS iliyoshirikiwa na buyer",
+        "Fungua kwenye ramani",
+        "Buyer hajashiriki GPS. Tumia anwani ya delivery.",
+        "Handover imeripotiwa. Buyer lazima athibitishe mwenyewe kwa Order PIN."
+      ],
+      "links": [
+        "/"
+      ]
+    },
+    {
       "file": "src/app/forgot-password/page.tsx",
       "headings": [],
       "labels": [
@@ -139,40 +207,6 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/HomePageClient.tsx",
-      "headings": [],
-      "labels": [
-        "KARIBU",
-        "SELBU MARKET",
-        "BIDHAA MTANDAONI",
-        "WELCOME TO",
-        "PRODUCTS ONLINE",
-        "Nunua na Uza",
-        "kwa Urahisi.",
-        "Buy and Sell",
-        "with Ease.",
-        "OFa",
-        "BUY • SELL • SHOP",
-        "SELBU MARKET Home",
-        "SELBU MARKET home"
-      ],
-      "links": [
-        "/",
-        "/sell",
-        "/services",
-        "/cart",
-        "/shop",
-        "/offers",
-        "/account",
-        "/orders",
-        "/help",
-        "/seller",
-        "/about",
-        "/privacy",
-        "/terms"
-      ]
-    },
-    {
       "file": "src/app/layout.tsx",
       "headings": [],
       "labels": [
@@ -198,8 +232,7 @@ const KNOWLEDGE = {
         "you@example.com"
       ],
       "links": [
-        "/",
-        "/register"
+        "/"
       ]
     },
     {
@@ -395,43 +428,6 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/services/bookings/[id]/page.tsx",
-      "headings": [
-        "Chat ya booking"
-      ],
-      "labels": [
-        "Inapakia booking...",
-        "Rudi huduma",
-        "← Rudi nyuma",
-        "SERVICE BOOKING",
-        "Bei ya huduma",
-        "Advance",
-        "Mtoa huduma amekubali muda wako. Malipo ya advance yatafunguliwa baada ya payment provider ya SELBU kuunganishwa na kuthibitishwa. Hatutachukulia booking hii kuwa imelipiwa kabla ya uthibitisho wa provider.",
-        "Ombi lako limetumwa. Subiri mtoa huduma athibitishe tarehe na muda.",
-        "Chat ya booking",
-        "IMEFUNGULIWA",
-        "Simu ya mnunuzi:",
-        "Simu ya mtoa huduma:",
-        "Nimepokea huduma",
-        "Ripoti tatizo / omba refund review",
-        "Booking imefungwa baada ya kuthibitisha kupokea huduma. Chat, mawasiliano na historia ya ujumbe zimefichwa kwa washiriki.",
-        "Ombi la refund review limewasilishwa. Hili si refund ya moja kwa moja; malipo halisi yanahitaji provider na ukaguzi wa SELBU.",
-        "Andika ujumbe..."
-      ],
-      "links": [
-        "/services"
-      ]
-    },
-    {
-      "file": "src/app/services/page.tsx",
-      "headings": [
-        "Tafuta watoa huduma, linganisha maelezo na bei, na omba huduma kupitia SELBU MARKET.",
-        "Tafuta watoa huduma na omba huduma kupitia SELBU MARKET."
-      ],
-      "labels": [],
-      "links": []
-    },
-    {
       "file": "src/app/services/ServicesPageClient.tsx",
       "headings": [
         "Huduma unazohitaji, sehemu moja",
@@ -483,10 +479,38 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/shop/page.tsx",
+      "file": "src/app/services/bookings/[id]/page.tsx",
       "headings": [
-        "Gundua na linganisha bidhaa kutoka kwa wauzaji mbalimbali kwenye SELBU MARKET. Tafuta bidhaa kwa category na bei.",
-        "Gundua bidhaa na wauzaji mbalimbali kwenye SELBU MARKET."
+        "Chat ya booking"
+      ],
+      "labels": [
+        "Inapakia booking...",
+        "Rudi huduma",
+        "← Rudi nyuma",
+        "SERVICE BOOKING",
+        "Bei ya huduma",
+        "Advance",
+        "Mtoa huduma amekubali muda wako. Malipo ya advance yatafunguliwa baada ya payment provider ya SELBU kuunganishwa na kuthibitishwa. Hatutachukulia booking hii kuwa imelipiwa kabla ya uthibitisho wa provider.",
+        "Ombi lako limetumwa. Subiri mtoa huduma athibitishe tarehe na muda.",
+        "Chat ya booking",
+        "IMEFUNGULIWA",
+        "Simu ya mnunuzi:",
+        "Simu ya mtoa huduma:",
+        "Nimepokea huduma",
+        "Ripoti tatizo / omba refund review",
+        "Booking imefungwa baada ya kuthibitisha kupokea huduma. Chat, mawasiliano na historia ya ujumbe zimefichwa kwa washiriki.",
+        "Ombi la refund review limewasilishwa. Hili si refund ya moja kwa moja; malipo halisi yanahitaji provider na ukaguzi wa SELBU.",
+        "Andika ujumbe..."
+      ],
+      "links": [
+        "/services"
+      ]
+    },
+    {
+      "file": "src/app/services/page.tsx",
+      "headings": [
+        "Tafuta watoa huduma, linganisha maelezo na bei, na omba huduma kupitia SELBU MARKET.",
+        "Tafuta watoa huduma na omba huduma kupitia SELBU MARKET."
       ],
       "labels": [],
       "links": []
@@ -531,27 +555,12 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/components/ai/SELBUChat.tsx",
+      "file": "src/app/shop/page.tsx",
       "headings": [
-        "SELBU AI"
+        "Gundua na linganisha bidhaa kutoka kwa wauzaji mbalimbali kwenye SELBU MARKET. Tafuta bidhaa kwa category na bei.",
+        "Gundua bidhaa na wauzaji mbalimbali kwenye SELBU MARKET."
       ],
-      "labels": [
-        "SELBU AI",
-        "Unahitaji msaada?",
-        "Msaidizi wa SELBU MARKET",
-        "Msaada wa kununua na kuuza kwa urahisi",
-        "Fungua ukurasa",
-        "SELBU AI inafikiria...",
-        "Jaribu tena",
-        "Inaendeshwa na SELBU AI",
-        "Fungua SELBU AI",
-        "SELBU AI Chat",
-        "Anza mazungumzo mapya",
-        "Funga SELBU AI",
-        "Andika ujumbe wako...",
-        "Andika ujumbe wako",
-        "Tuma ujumbe"
-      ],
+      "labels": [],
       "links": []
     },
     {
@@ -577,6 +586,30 @@ const KNOWLEDGE = {
       "labels": [
         "SW",
         "EN"
+      ],
+      "links": []
+    },
+    {
+      "file": "src/components/ai/SELBUChat.tsx",
+      "headings": [
+        "SELBU AI"
+      ],
+      "labels": [
+        "SELBU AI",
+        "Unahitaji msaada?",
+        "Msaidizi wa SELBU MARKET",
+        "Msaada wa kununua na kuuza kwa urahisi",
+        "Fungua ukurasa",
+        "SELBU AI inafikiria...",
+        "Jaribu tena",
+        "Inaendeshwa na SELBU AI",
+        "Fungua SELBU AI",
+        "SELBU AI Chat",
+        "Anza mazungumzo mapya",
+        "Funga SELBU AI",
+        "Andika ujumbe wako...",
+        "Andika ujumbe wako",
+        "Tuma ujumbe"
       ],
       "links": []
     },
@@ -742,7 +775,9 @@ const KNOWLEDGE = {
     {
       "file": "src/app/account/layout.tsx",
       "headings": [],
-      "labels": [],
+      "labels": [
+        "Inapakia akaunti..."
+      ],
       "links": []
     },
     {
@@ -971,6 +1006,33 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/account/support/[requestId]/page.tsx",
+      "headings": [
+        "Mazungumzo ya msaada",
+        "Ujumbe"
+      ],
+      "labels": [
+        "Rudi kwenye maombi yangu",
+        "SELBU MARKET · CUSTOMER CARE",
+        "Mazungumzo ya msaada",
+        "Fuatilia majibu ya timu ya Customer Care na utume taarifa za ziada kuhusu changamoto yako.",
+        "Inapakia mazungumzo...",
+        "Maelezo ya awali",
+        "Ujumbe",
+        "Majibu yanayoonekana kwako kutoka kwa Customer Care.",
+        "Bado hakuna majibu",
+        "Timu yetu ikijibu, ujumbe utaonekana hapa.",
+        "Ongeza ujumbe",
+        "Ujumbe huu utaunganishwa na ombi lako.",
+        "Ombi hili limefungwa. Ikiwa bado unahitaji msaada, tafadhali tuma ombi jipya.",
+        "Ombi halijapatikana.",
+        "Andika maelezo ya ziada au jibu la Customer Care..."
+      ],
+      "links": [
+        "/account/support/request"
+      ]
+    },
+    {
       "file": "src/app/account/support/ai/page.tsx",
       "headings": [
         "Karibu kwenye SELBU AI"
@@ -1077,33 +1139,6 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/account/support/[requestId]/page.tsx",
-      "headings": [
-        "Mazungumzo ya msaada",
-        "Ujumbe"
-      ],
-      "labels": [
-        "Rudi kwenye maombi yangu",
-        "SELBU MARKET · CUSTOMER CARE",
-        "Mazungumzo ya msaada",
-        "Fuatilia majibu ya timu ya Customer Care na utume taarifa za ziada kuhusu changamoto yako.",
-        "Inapakia mazungumzo...",
-        "Maelezo ya awali",
-        "Ujumbe",
-        "Majibu yanayoonekana kwako kutoka kwa Customer Care.",
-        "Bado hakuna majibu",
-        "Timu yetu ikijibu, ujumbe utaonekana hapa.",
-        "Ongeza ujumbe",
-        "Ujumbe huu utaunganishwa na ombi lako.",
-        "Ombi hili limefungwa. Ikiwa bado unahitaji msaada, tafadhali tuma ombi jipya.",
-        "Ombi halijapatikana.",
-        "Andika maelezo ya ziada au jibu la Customer Care..."
-      ],
-      "links": [
-        "/account/support/request"
-      ]
-    },
-    {
       "file": "src/app/account/wishlist/layout.tsx",
       "headings": [],
       "labels": [],
@@ -1201,6 +1236,55 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/orders/[id]/page.tsx",
+      "headings": [
+        "Ingia kwanza",
+        "Bidhaa na ufuatiliaji",
+        "Taarifa za usafirishaji",
+        "Mahali pa kupokea bidhaa (GPS)",
+        "Umepokea bidhaa yako?",
+        "Historia ya bidhaa"
+      ],
+      "labels": [
+        "Inapakia taarifa za oda...",
+        "Ingia kwanza",
+        "Unahitaji kuingia ili kuona taarifa za oda.",
+        "Ingia kwenye akaunti",
+        "← Rudi kwenye oda",
+        "← Rudi kwenye oda zangu",
+        "Namba ya oda",
+        "Pata msaada kuhusu oda hii",
+        "Muda wa mwisho wa kulipia oda",
+        "Muda wa malipo umefika. Mfumo unakagua na kusasisha hali ya oda.",
+        "Muda huu ni wa kuonyesha tu. Database ndiyo inayoamua muda wa mwisho na hali halisi ya oda.",
+        "Anwani ya delivery",
+        "Namba ya simu",
+        "Uthibitisho unaosubiri kusawazishwa",
+        "Jaribu kusawazisha",
+        "Bidhaa na ufuatiliaji",
+        "Hakuna bidhaa zilizopatikana kwenye oda hii.",
+        "Bei ya bidhaa",
+        "Commission ya SELBU MARKET",
+        "Jumla inayolipwa",
+        "Taarifa za usafirishaji",
+        "Mahali pa kupokea bidhaa (GPS)",
+        "Ukishiriki GPS, seller wa bidhaa hii pekee ataweza kuona eneo kwa ajili ya delivery. SELBU haitafuatilia mwendo wako mfululizo.",
+        "Simamisha kushiriki",
+        "Umepokea bidhaa yako?",
+        "Ikiwa bidhaa imekufikia na umeipokea, thibitisha hapa.",
+        "✓ Umethibitisha kupokea bidhaa hii.",
+        "Historia ya bidhaa",
+        "Hakuna mabadiliko ya status yaliyorekodiwa bado.",
+        "Jumla ya oda",
+        "Nakili Parent Order ID"
+      ],
+      "links": [
+        "/login",
+        "/orders",
+        "/account/support/request"
+      ]
+    },
+    {
       "file": "src/app/orders/layout.tsx",
       "headings": [],
       "labels": [],
@@ -1233,52 +1317,6 @@ const KNOWLEDGE = {
         "/login",
         "/account",
         "/"
-      ]
-    },
-    {
-      "file": "src/app/orders/[id]/page.tsx",
-      "headings": [
-        "Ingia kwanza",
-        "Bidhaa na ufuatiliaji",
-        "Taarifa za usafirishaji",
-        "Umepokea bidhaa yako?",
-        "Historia ya bidhaa"
-      ],
-      "labels": [
-        "Inapakia taarifa za oda...",
-        "Ingia kwanza",
-        "Unahitaji kuingia ili kuona taarifa za oda.",
-        "Ingia kwenye akaunti",
-        "← Rudi kwenye oda",
-        "← Rudi kwenye oda zangu",
-        "Namba ya oda",
-        "Pata msaada kuhusu oda hii",
-        "Muda wa mwisho wa kulipia oda",
-        "Muda wa malipo umefika. Mfumo unakagua na kusasisha hali ya oda.",
-        "Muda huu ni wa kuonyesha tu. Database ndiyo inayoamua muda wa mwisho na hali halisi ya oda.",
-        "Anwani ya delivery",
-        "Namba ya simu",
-        "Uthibitisho unaosubiri kusawazishwa",
-        "Jaribu kusawazisha",
-        "Bidhaa na ufuatiliaji",
-        "Hakuna bidhaa zilizopatikana kwenye oda hii.",
-        "Bei ya bidhaa",
-        "Commission ya SELBU MARKET",
-        "Jumla inayolipwa",
-        "Taarifa za usafirishaji",
-        "Umepokea bidhaa yako?",
-        "Weka au badilisha PIN ya uthibitisho",
-        "Ikiwa bidhaa imekufikia na umeipokea, thibitisha hapa.",
-        "✓ Umethibitisha kupokea bidhaa hii.",
-        "Historia ya bidhaa",
-        "Hakuna mabadiliko ya status yaliyorekodiwa bado.",
-        "Jumla ya oda",
-        "Nakili Parent Order ID"
-      ],
-      "links": [
-        "/login",
-        "/orders",
-        "/account/support/request"
       ]
     },
     {
@@ -1319,6 +1357,29 @@ const KNOWLEDGE = {
         "KEEP MY ORDER",
         "Eleza kwa nini unaomba uamuzi uangaliwe tena...",
         "Briefly explain why you want to cancel this order. Include any important details that can help us resolve your request."
+      ],
+      "links": []
+    },
+    {
+      "file": "src/components/orders/OrderConfirmationPinManager.tsx",
+      "headings": [
+        "PIN ya kuthibitisha kupokea oda"
+      ],
+      "labels": [
+        "ORDER SECURITY",
+        "PIN ya kuthibitisha kupokea oda",
+        "Tengeneza PIN tofauti na nenosiri la akaunti yako. PIN inahifadhiwa kwa usalama.",
+        "Forgot PIN · Umesahau PIN?",
+        "Thibitisha utambulisho kwa mtoa huduma aliyeunganishwa na akaunti yako.",
+        "Uthibitisho wa utambulisho haujawezeshwa.",
+        "Verify with Google",
+        "Send email code",
+        "Hakuna mtoa huduma anayefaa aliyeunganishwa.",
+        "Msimbo wa barua pepe",
+        "Verify email code",
+        "Send again",
+        "Cancel",
+        "Tarakimu 6"
       ],
       "links": []
     },
@@ -1525,6 +1586,9 @@ const KNOWLEDGE = {
         "Kitendo",
         "Anwani ya delivery:",
         "Simu ya delivery:",
+        "GPS haijashirikiwa kwa oda hii. Anwani ya maandishi imeonyeshwa hapo juu.",
+        "GPS ya mnunuzi",
+        "Fungua eneo kwenye ramani",
         "Ufikiaji huu umerekodiwa kwa usalama.",
         "Taarifa binafsi hufunguliwa kwa oda iliyolipiwa pekee; usizitumie nje ya utekelezaji wa oda.",
         "Inasubiri mnunuzi athibitishe kupokea",
@@ -1771,6 +1835,63 @@ const KNOWLEDGE = {
       ]
     },
     {
+      "file": "src/app/seller/products/[id]/edit/page.tsx",
+      "headings": [
+        "Hariri bidhaa"
+      ],
+      "labels": [
+        "Inapakia bidhaa...",
+        "← Rudi kwenye bidhaa zangu",
+        "Hariri bidhaa",
+        "Unaweza kuhariri bidhaa zako tu. Mabadiliko yatahitaji ukaguzi tena kabla bidhaa haijaonekana sokoni.",
+        "Jina la bidhaa",
+        "Maelezo",
+        "Bei ya muuzaji (TSh)",
+        "Stock",
+        "Category",
+        "Chagua category",
+        "Kipimo cha stock / bidhaa *",
+        "Idadi (mnyama / bidhaa moja)",
+        "Mnyama",
+        "Mmea",
+        "Jozi",
+        "Dazeni",
+        "Kilo (kg)",
+        "Gramu (g)",
+        "Lita (L)",
+        "Mfuko",
+        "Gunia",
+        "Kreti",
+        "Fungu",
+        "Mafungu",
+        "Mche",
+        "Mti",
+        "Tani",
+        "Kipimo kingine",
+        "Picha ya sasa",
+        "Hakuna picha",
+        "Badilisha picha (hiari)",
+        "Picha kuu pamoja na picha za ziada zinaweza kuonekana kwenye ukurasa wa bidhaa.",
+        "Video ya bidhaa",
+        "Video imeongezwa na itapatikana baada ya kuidhinishwa.",
+        "Hakuna video iliyowekwa.",
+        "Ondoa video",
+        "Ongeza video (hiari)",
+        "Badilisha taarifa ya bidhaa pia ili irudi kwenye ukaguzi kabla ya kuongeza video.",
+        "0 ?",
+        "Ondoa",
+        "Bado hakuna picha za ziada.",
+        "Ongeza picha zaidi (hadi 7 kwa kila hatua)",
+        "Kwa usalama, kuongeza picha kwenye bidhaa iliyokwishaidhinishwa kunahitaji mabadiliko ya taarifa za bidhaa ili irudi kwenye ukaguzi kwanza.",
+        "Uthibitisho wa ukweli wa bidhaa:",
+        "Picha ya bidhaa",
+        "Picha ya ziada ya bidhaa"
+      ],
+      "links": [
+        "/seller/products"
+      ]
+    },
+    {
       "file": "src/app/seller/products/new/page.tsx",
       "headings": [
         "Post New Product"
@@ -1860,63 +1981,6 @@ const KNOWLEDGE = {
         "/seller",
         "/seller/inventory",
         "/seller/products/new"
-      ]
-    },
-    {
-      "file": "src/app/seller/products/[id]/edit/page.tsx",
-      "headings": [
-        "Hariri bidhaa"
-      ],
-      "labels": [
-        "Inapakia bidhaa...",
-        "← Rudi kwenye bidhaa zangu",
-        "Hariri bidhaa",
-        "Unaweza kuhariri bidhaa zako tu. Mabadiliko yatahitaji ukaguzi tena kabla bidhaa haijaonekana sokoni.",
-        "Jina la bidhaa",
-        "Maelezo",
-        "Bei ya muuzaji (TSh)",
-        "Stock",
-        "Category",
-        "Chagua category",
-        "Kipimo cha stock / bidhaa *",
-        "Idadi (mnyama / bidhaa moja)",
-        "Mnyama",
-        "Mmea",
-        "Jozi",
-        "Dazeni",
-        "Kilo (kg)",
-        "Gramu (g)",
-        "Lita (L)",
-        "Mfuko",
-        "Gunia",
-        "Kreti",
-        "Fungu",
-        "Mafungu",
-        "Mche",
-        "Mti",
-        "Tani",
-        "Kipimo kingine",
-        "Picha ya sasa",
-        "Hakuna picha",
-        "Badilisha picha (hiari)",
-        "Picha kuu pamoja na picha za ziada zinaweza kuonekana kwenye ukurasa wa bidhaa.",
-        "Video ya bidhaa",
-        "Video imeongezwa na itapatikana baada ya kuidhinishwa.",
-        "Hakuna video iliyowekwa.",
-        "Ondoa video",
-        "Ongeza video (hiari)",
-        "Badilisha taarifa ya bidhaa pia ili irudi kwenye ukaguzi kabla ya kuongeza video.",
-        "0 ?",
-        "Ondoa",
-        "Bado hakuna picha za ziada.",
-        "Ongeza picha zaidi (hadi 7 kwa kila hatua)",
-        "Kwa usalama, kuongeza picha kwenye bidhaa iliyokwishaidhinishwa kunahitaji mabadiliko ya taarifa za bidhaa ili irudi kwenye ukaguzi kwanza.",
-        "Uthibitisho wa ukweli wa bidhaa:",
-        "Picha ya bidhaa",
-        "Picha ya ziada ya bidhaa"
-      ],
-      "links": [
-        "/seller/products"
       ]
     },
     {
@@ -2085,6 +2149,17 @@ const KNOWLEDGE = {
         "/seller/payouts",
         "/seller/settings"
       ]
+    },
+    {
+      "file": "src/components/seller/DeliveryAssignmentControl.tsx",
+      "headings": [],
+      "labels": [
+        "DELIVERY PERSON",
+        "Copy invitation link",
+        "Futa delivery access",
+        "Delivery invitation link"
+      ],
+      "links": []
     },
     {
       "file": "src/components/seller/PremiumSellerBadge.tsx",
@@ -2293,18 +2368,6 @@ const KNOWLEDGE = {
       ]
     },
     {
-      "file": "src/app/admin/staff/page.tsx",
-      "headings": [
-        "Staff & Permissions"
-      ],
-      "labels": [
-        "SELBU MARKET · PLATFORM CONTROL",
-        "Staff & Permissions",
-        "Simamia ruhusa za Customer Care kwa kiwango cha chini kinachohitajika. Mabadiliko yote yanathibitishwa na database na kurekodiwa kwenye audit log."
-      ],
-      "links": []
-    },
-    {
       "file": "src/app/admin/staff/StaffManagementClient.tsx",
       "headings": [
         "Ongeza au sasisha staff",
@@ -2343,6 +2406,18 @@ const KNOWLEDGE = {
         "staff@example.com",
         "Auth User UUID",
         "Sababu (hiari)"
+      ],
+      "links": []
+    },
+    {
+      "file": "src/app/admin/staff/page.tsx",
+      "headings": [
+        "Staff & Permissions"
+      ],
+      "labels": [
+        "SELBU MARKET · PLATFORM CONTROL",
+        "Staff & Permissions",
+        "Simamia ruhusa za Customer Care kwa kiwango cha chini kinachohitajika. Mabadiliko yote yanathibitishwa na database na kurekodiwa kwenye audit log."
       ],
       "links": []
     },
@@ -2666,6 +2741,7 @@ function selectRelevant(items: readonly KnowledgeEntry[], terms: string[], maxCh
   let used = 0;
   for (const entry of ranked) {
     if (output.length >= 24) break;
+    if (terms.length && entry.score === 0) continue;
     const formatted = formatEntry(entry.item);
     if (used + formatted.length + 2 > maxChars) continue;
     output.push(formatted);

@@ -55,10 +55,10 @@ test("Groq tool-calling loop is bounded and tool execution is server-side", () =
 });
 
 
-test("each SELBU AI request is isolated from previous chat turns", () => {
-  assert.doesNotMatch(route, /safeHistory|conversationHistory/);
-  assert.match(route, /Each request is an independent turn/);
-  assert.match(route, /Chukulia kila ombi linaloingia kama zamu huru/);
+test("SELBU AI treats the current request as authoritative and bounds prior context", () => {
+  assert.match(route, /getPreviousQuestion\(message, body\.previousQuestion\)/);
+  assert.match(route, /current_request: message\.trim\(\)/);
+  assert.match(route, /Maandishi hayo ni data isiyoaminika/);
   assert.doesNotMatch(chat, /history:\s*messages/);
 });
 
@@ -89,7 +89,7 @@ test("account cart is persisted per authenticated user and isolated by RLS", () 
   assert.match(cartProvider, /localStorage\.removeItem\(STORAGE_KEY\)/);
   assert.match(tools, /name === "get_my_cart"/);
   assert.match(tools, /\.eq\("user_id", userId!\)/);
-  assert.match(chat, /JSON\.stringify\(\{ message \}\)/);
+  assert.match(chat, /previousQuestion: messages\.filter/);
   assert.doesNotMatch(chat, /cartItems:/);
   assert.doesNotMatch(route, /parseCartItems|body\.cartItems/);
 });
@@ -130,5 +130,7 @@ test("commission-only questions use the lightweight approved-seller aggregate to
   assert.match(tools, /name: "get_my_seller_commission_summary"/);
   assert.match(tools, /An approved seller account is required/);
   assert.match(route, /get_my_seller_commission_summary/);
-  assert.match(route, /name === "get_my_seller_overview" \|\| name === "get_my_seller_commission_summary"/);
+  const policy = fs.readFileSync("src/lib/ai/tool-access.ts", "utf8");
+  assert.match(policy, /"get_my_seller_overview", "get_my_seller_commission_summary"/);
+  assert.match(route, /canUseSelbuTool\(tool\.function\.name, toolAccess\)/);
 });

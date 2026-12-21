@@ -105,7 +105,7 @@ export default function SellerPaymentMethodsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let cancelled = false;

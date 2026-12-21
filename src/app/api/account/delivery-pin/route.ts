@@ -1,3 +1,4 @@
+import { googlePinVerificationAvailable, linkedGoogleSubject } from "@/lib/google-pin-reauth";
 import { validPinConfirmation } from "@/lib/delivery-pin-input";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
@@ -58,7 +59,7 @@ export async function GET() {
   if (error || !status) return NextResponse.json({ error: "Hali ya PIN haipatikani." }, { status: 503, headers });
   return NextResponse.json({
     success: true, status, verificationAvailable: verificationAvailable(),
-    providers: { google: hasLinkedProvider(auth.user, "google"),
+    providers: { google: googlePinVerificationAvailable() && Boolean(linkedGoogleSubject(auth.user)),
       email: hasLinkedProvider(auth.user, "email") && Boolean(auth.user.email && auth.user.email_confirmed_at) },
   }, { headers });
 }

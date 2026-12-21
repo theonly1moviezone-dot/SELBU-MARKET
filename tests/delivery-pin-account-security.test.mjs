@@ -34,8 +34,8 @@ test("reset requires a consumed server-only grant bound to the verified user", (
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.buyer_reset_delivery_pin_verified_v1\(uuid,text,text\) TO service_role/);
   assert.match(api, /verifyOtp/);
   assert.match(api, /data\.user\?\.id !== user\.id/);
-  assert.match(callback, /exchangeCodeForSession/);
-  assert.match(callback, /data\.user\.id !== auth\.user\.id/);
+  assert.match(callback, /finishGooglePinVerification/);
+  assert.match(callback, /issuePinResetGrant\(auth\.user\.id\)/);
   assert.match(verification, /randomBytes\(32\)/);
   assert.match(verification, /httpOnly: true/);
 });

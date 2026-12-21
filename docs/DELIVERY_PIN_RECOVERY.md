@@ -5,7 +5,7 @@ The account security page supports first-time PIN creation, old-PIN changes and 
 ## Configuration
 
 - Set the server-only `SUPABASE_SERVICE_ROLE_KEY` to the project service-role key. Never expose it through a `NEXT_PUBLIC_` variable. Without it, recovery is unavailable and fails closed.
-- Enable Google in Supabase Auth and allow the exact site URL ending in `/api/account/delivery-pin/google/callback`. Recovery uses a separate PKCE verifier and requires the returned user to match the signed-in user and have a linked Google identity.
+- Enable Google in Supabase Auth. Configure a Google OAuth web client with the exact application callback URI ending in `/api/account/delivery-pin/google/callback` and set server-only `GOOGLE_PIN_RECOVERY_CLIENT_ID` and `GOOGLE_PIN_RECOVERY_CLIENT_SECRET`. Enable Google's security bundle for `auth_time`. Recovery verifies the signed ID token, linked Google subject, nonce, audience and recent authentication time. Google may reuse an older session, which is rejected until the user authenticates recently.
 - For email recovery, enable email authentication and configure the Supabase email template to deliver the six-digit `{{ .Token }}` code. The account must have a confirmed linked email identity. Supabase verifies the code and the returned user must match the current account.
 - Apply the additive migration through the normal reviewed database release process. No production migration is run by the application or CI.
 

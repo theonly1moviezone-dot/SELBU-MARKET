@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import { createClient, type User } from "@supabase/supabase-js";
 
 const grantCookie = "selbu-delivery-pin-grant";
-const verifierCookie = "selbu-pin-google-code-verifier";
 const cookieOptions = {
   httpOnly: true, secure: process.env.NODE_ENV === "production",
   sameSite: "lax" as const, path: "/", maxAge: 300,
@@ -21,22 +20,6 @@ export function verificationAvailable() {
 export function isolatedAuth() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-}
-
-export async function googleVerificationClient() {
-  const jar = await cookies();
-  // A separate PKCE verifier keeps recovery separate from ordinary sign-in.
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-    auth: {
-      flowType: "pkce", persistSession: true, autoRefreshToken: false,
-      detectSessionInUrl: false, storageKey: "selbu-pin-google",
-      storage: {
-        getItem: (key) => key === verifierCookie ? jar.get(verifierCookie)?.value ?? null : null,
-        setItem: (key, value) => { if (key === verifierCookie) jar.set(verifierCookie, value, cookieOptions); },
-        removeItem: (key) => { if (key === verifierCookie) jar.delete(verifierCookie); },
-      },
-    },
   });
 }
 

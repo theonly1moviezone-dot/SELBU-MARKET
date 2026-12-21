@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { SELBU_FEATURES } from "@/lib/feature-flags";
 import { fetchSellerOrderItems, isSellerSaleItem, type SellerOrderItem } from "@/lib/seller-dashboard";
 import SellerCancellationRequests from "@/components/seller/SellerCancellationRequests";
 import SellerItemRefundRequests from "@/components/seller/SellerItemRefundRequests";
@@ -251,7 +252,10 @@ export default function SellerOrdersPage() {
                       </td>
 
                       <td className="px-3 py-4 text-[#292622]">
-                        {item.product_name}
+                        <div className="font-semibold">{item.product_name}</div>
+                        {SELBU_FEATURES.orderChat && <Link href={`/orders/chat/${item.id}`} className="mt-2 inline-flex text-xs font-bold text-[#9a6500] hover:underline">
+                          Fungua chat ya oda
+                        </Link>}
                       </td>
 
                       <td className="px-3 py-4">

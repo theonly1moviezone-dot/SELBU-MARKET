@@ -1,3 +1,4 @@
+import { validPinConfirmation } from "@/lib/delivery-pin-input";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
@@ -37,16 +38,22 @@ export async function POST(request: Request) {
 
   const payload = body as Record<string, unknown>;
   if (payload.action === "set_pin") {
-    if (typeof payload.pin !== "string" || !/^\d{6}$/.test(payload.pin)) {
+    if (!validPinConfirmation(payload.pin, payload.confirmPin)) {
       return NextResponse.json({ error: "PIN lazima iwe na tarakimu sita." }, { status: 400 });
     }
 
     const { data, error } = await supabase.rpc("buyer_set_delivery_confirmation_pin_v1", {
       p_pin: payload.pin,
+      p_confirm_pin: payload.confirmPin,
       p_current_pin: typeof payload.currentPin === "string" ? payload.currentPin : null,
     });
     if (error || !data || data.success !== true) {
-      return NextResponse.json({ error: "Imeshindikana kuhifadhi PIN. Hakiki PIN yako ya sasa au jaribu tena." }, { status: 400 });
+      const messages: Record<string, string> = {
+        current_pin_invalid: "PIN ya sasa si sahihi.",
+        temporarily_locked: "PIN imefungwa kwa muda. Jaribu baadaye.",
+        pin_reused: "Tumia PIN ambayo hujawahi kutumia.",
+      };
+      return NextResponse.json({ error: messages[data?.code] || "Imeshindikana kuhifadhi PIN." }, { status: 400 });
     }
     return NextResponse.json({ success: true, data });
   }

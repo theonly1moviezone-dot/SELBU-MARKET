@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "integration/selbu-market-completion-2026-12-15": false
+    }
+  }
+}

@@ -10,8 +10,8 @@ const sellerOrders = fs.readFileSync("src/app/seller/orders/page.tsx", "utf8");
 
 test("buyer can set or update a separate order confirmation PIN through the authenticated server route", () => {
   assert.match(manager, /action: "set_pin"/);
-  assert.match(manager, /currentPin: currentPin \|\| null/);
-  assert.match(manager, /newPin !== confirmPin/);
+  assert.match(manager, /currentPin: status\?\.is_set \? oldPin : null/);
+  assert.match(manager, /validPinConfirmation\(newPin, confirmPin\)/);
   assert.match(manager, /cache: "no-store"/);
   assert.doesNotMatch(manager, /localStorage|sessionStorage|indexedDB/i);
   assert.match(addresses, /OrderConfirmationPinManager/);

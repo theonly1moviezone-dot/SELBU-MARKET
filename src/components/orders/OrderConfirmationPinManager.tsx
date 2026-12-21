@@ -22,19 +22,19 @@ export default function OrderConfirmationPinManager() {
 
   useEffect(() => {
     let active = true;
-    const url = new URL(window.location.href);
-    const reset = url.searchParams.get("pinReset");
-    if (reset) {
-      url.searchParams.delete("pinReset");
-      window.history.replaceState(null, "", url);
-      if (reset === "verified") setMode("verified");
-      else setError("Uthibitisho wa Google haukufanikiwa.");
-    }
     fetch("/api/account/delivery-pin", { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error();
         if (active) {
+          const url = new URL(window.location.href);
+          const reset = url.searchParams.get("pinReset");
+          if (reset) {
+            url.searchParams.delete("pinReset");
+            window.history.replaceState(null, "", url);
+            if (reset === "verified") setMode("verified");
+            else setError("Uthibitisho wa Google haukufanikiwa.");
+          }
           setStatus(result.status);
           setProviders(result.providers);
           setAvailable(result.verificationAvailable === true);

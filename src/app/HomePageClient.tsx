@@ -1088,6 +1088,87 @@ export default function Home() {
       {/* PREMIUM SHOWCASE — below the existing offers promotion */}
       <PremiumShowcase />
 
+      {/* SELBU VALUE PATHS — buyer, seller and service discovery */}
+      <section
+        aria-labelledby="selbu-value-heading"
+        className="bg-[#fffaf4] px-5 py-16 sm:px-8 lg:px-12 lg:py-20"
+      >
+        <div className="mx-auto max-w-[1240px]">
+          <div className="mx-auto mb-9 max-w-[720px] text-center">
+            <p className="text-[12px] font-extrabold tracking-[0.16em] text-[#9a6100]">
+              ✦ {sw ? "FURSA ZAIDI NDANI YA SELBU" : "MORE WAYS TO USE SELBU"} ✦
+            </p>
+            <h2
+              id="selbu-value-heading"
+              className="mt-3 font-serif text-3xl font-bold leading-tight tracking-[-0.035em] text-[#211e1a] sm:text-4xl"
+            >
+              {sw ? "Soko moja, fursa nyingi." : "One marketplace, more opportunities."}
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-[#62594f] sm:text-base">
+              {sw
+                ? "Tafuta unachohitaji, uza bidhaa zako au pata mtoa huduma kupitia SELBU MARKET."
+                : "Find what you need, sell your products or discover a service provider through SELBU MARKET."}
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <Link
+              href="/shop"
+              className="group rounded-2xl border border-[#ead8c3] bg-white p-6 shadow-[0_8px_28px_rgba(70,48,25,0.06)] transition duration-300 hover:-translate-y-1 hover:border-[#d28a08] hover:shadow-[0_18px_38px_rgba(70,48,25,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a66b0a] focus-visible:ring-offset-2"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1d8] text-2xl" aria-hidden="true">⌕</span>
+              <h3 className="mt-5 text-lg font-extrabold text-[#211e1a]">
+                {sw ? "Nunua kwa urahisi" : "Shop with ease"}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#62594f]">
+                {sw
+                  ? "Gundua bidhaa, tafuta unachohitaji na linganisha machaguo yanayopatikana."
+                  : "Discover products, search for what you need and compare available options."}
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#8b5700]">
+                {sw ? "Gundua bidhaa" : "Explore products"} <ArrowIcon />
+              </span>
+            </Link>
+
+            <Link
+              href="/sell"
+              className="group rounded-2xl border border-[#ead8c3] bg-white p-6 shadow-[0_8px_28px_rgba(70,48,25,0.06)] transition duration-300 hover:-translate-y-1 hover:border-[#d28a08] hover:shadow-[0_18px_38px_rgba(70,48,25,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a66b0a] focus-visible:ring-offset-2"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1d8] text-2xl" aria-hidden="true">↗</span>
+              <h3 className="mt-5 text-lg font-extrabold text-[#211e1a]">
+                {sw ? "Uza kupitia SELBU" : "Sell on SELBU"}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#62594f]">
+                {sw
+                  ? "Fungua akaunti ya muuzaji, wasilisha maombi na weka bidhaa zako baada ya kuidhinishwa."
+                  : "Create a seller account, submit your application and list products after approval."}
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#8b5700]">
+                {sw ? "Anza kuuza" : "Start selling"} <ArrowIcon />
+              </span>
+            </Link>
+
+            <Link
+              href="/services"
+              className="group rounded-2xl border border-[#ead8c3] bg-white p-6 shadow-[0_8px_28px_rgba(70,48,25,0.06)] transition duration-300 hover:-translate-y-1 hover:border-[#d28a08] hover:shadow-[0_18px_38px_rgba(70,48,25,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a66b0a] focus-visible:ring-offset-2"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1d8] text-2xl" aria-hidden="true">✦</span>
+              <h3 className="mt-5 text-lg font-extrabold text-[#211e1a]">
+                {sw ? "Pata huduma" : "Find services"}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#62594f]">
+                {sw
+                  ? "Tembelea sehemu ya huduma na chunguza watoa huduma waliowekwa kwenye jukwaa."
+                  : "Visit the services area and explore providers listed on the platform."}
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#8b5700]">
+                {sw ? "Angalia huduma" : "Explore services"} <ArrowIcon />
+              </span>
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* SELLER SECTION */}
       <section className="bg-[#f5e7d7] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
         <div className="mx-auto max-w-[1100px] text-center">

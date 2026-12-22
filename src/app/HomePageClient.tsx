@@ -670,16 +670,16 @@ export default function Home() {
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.84) 0%, rgba(248,232,216,0.72) 34%, rgba(248,232,216,0.42) 68%, rgba(248,232,216,0.18) 100%)",
+              "linear-gradient(90deg, rgba(248,232,216,0.88) 0%, rgba(248,232,216,0.78) 34%, rgba(248,232,216,0.38) 64%, rgba(248,232,216,0.06) 100%)",
           }}
         />
-        <div className="mx-auto flex min-h-[560px] w-full max-w-[1500px] items-center px-4 py-10 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
-          <div className="relative z-10 w-full max-w-[590px] rounded-[1.4rem] border border-white/80 bg-[#fffaf4]/95 p-5 shadow-[0_16px_42px_rgba(45,31,18,0.18)] backdrop-blur-sm sm:max-w-[680px] sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
+        <div className="mx-auto flex min-h-[540px] w-full max-w-[1500px] items-center px-5 py-12 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
+          <div className="relative z-10 w-full max-w-[590px] bg-transparent p-0 sm:max-w-[680px]">
             <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>
 
-            <h1 className="max-w-full break-words font-serif text-[clamp(2.05rem,8vw,3.55rem)] font-black leading-[1.04] tracking-[-0.05em] text-[#100f0e] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
+            <h1 className="max-w-full break-words font-serif text-[clamp(2.65rem,8vw,3.55rem)] font-black leading-[1.02] tracking-[-0.05em] text-[#100f0e] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
               {sw ? (
                 <>
                   <span className="block">Nunua na Uza</span>
@@ -693,18 +693,18 @@ export default function Home() {
               )}
             </h1>
 
-            <p className="mt-4 max-w-[430px] text-[14px] leading-6 text-[#292622] sm:mt-5 sm:text-[18px] sm:leading-8">
+            <p className="mt-4 max-w-[430px] text-[15px] leading-7 text-[#292622] sm:mt-5 sm:text-[18px] sm:leading-8">
               {sw
                 ? "Pata bidhaa unazohitaji, linganisha bei na nunua kwa urahisi."
                 : "Find the products you need, compare prices and shop with ease."}
             </p>
 
             {/* Keep the primary actions in front of the image, never underneath it. */}
-            <div className="mt-6 flex w-full flex-col gap-3 min-[430px]:flex-row min-[430px]:flex-wrap sm:mt-7">
+            <div className="mt-6 flex w-full flex-col gap-3 min-[360px]:flex-row sm:mt-7">
               <a
                 href="#products"
                 style={whiteButtonText}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#211e1a] px-6 text-[12px] font-bold !text-white shadow-lg transition hover:bg-[#e79508] min-[430px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#211e1a] px-3 text-[11px] min-[360px]:flex-1 min-[360px]:px-2 min-[430px]:gap-3 min-[430px]:px-5 min-[430px]:text-[12px] font-bold !text-white shadow-lg transition hover:bg-[#e79508] min-[430px]:w-auto"
               >
                 <span style={whiteButtonText}>{sw ? "NUNUA SASA" : "BUY NOW"}</span>
                 <ArrowIcon />
@@ -712,7 +712,7 @@ export default function Home() {
 
               <a
                 href="/sell"
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-[#292622] bg-white px-6 text-[12px] font-bold text-[#211e1a] shadow-sm transition hover:bg-[#fffaf4] min-[430px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#292622] bg-white/90 px-3 text-[11px] min-[360px]:flex-1 min-[360px]:px-2 min-[430px]:gap-3 min-[430px]:px-5 min-[430px]:text-[12px] font-bold text-[#211e1a] shadow-sm transition hover:bg-[#fffaf4] min-[430px]:w-auto"
               >
                 {sw ? "UZA BIDHAA" : "SELL PRODUCT"}
                 <ArrowIcon />

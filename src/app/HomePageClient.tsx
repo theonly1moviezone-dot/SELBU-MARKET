@@ -664,26 +664,34 @@ export default function Home() {
           ))}
         </div>
 
-        {/* ORIGINAL WARM BACKGROUND OVERLAY */}
+        {/* RESPONSIVE CONTRAST LAYERS: preserve the slideshow while keeping copy readable on bright and dark images. */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10"
+          className="absolute inset-0 -z-10 sm:hidden"
           style={{
             background:
-              "linear-gradient(90deg, rgba(255,244,229,0.98) 0%, rgba(255,244,229,0.94) 32%, rgba(255,244,229,0.78) 58%, rgba(255,244,229,0.34) 82%, rgba(255,244,229,0.10) 100%)",
+              "linear-gradient(180deg, rgba(255,246,234,0.94) 0%, rgba(255,246,234,0.90) 48%, rgba(255,246,234,0.82) 100%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 hidden sm:block"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(255,244,229,0.99) 0%, rgba(255,244,229,0.96) 36%, rgba(255,244,229,0.84) 61%, rgba(255,244,229,0.48) 84%, rgba(255,244,229,0.24) 100%)",
           }}
         />
         <div className="mx-auto flex min-h-[540px] w-full max-w-[1500px] items-center px-5 py-12 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
           <div className="relative z-10 w-full max-w-[590px] bg-transparent p-0 sm:max-w-[680px]">
-            <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#754600] [text-shadow:0_1px_1px_rgba(255,250,242,0.95)] sm:text-xs">
+            <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#684000] [text-shadow:0_1px_1px_rgba(255,250,242,1),0_2px_8px_rgba(255,250,242,0.9)] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>
 
-            <h1 className="max-w-full break-words font-serif text-[clamp(2.65rem,8vw,3.55rem)] font-black leading-[1.02] tracking-[-0.05em] text-[#17130e] [text-shadow:0_2px_2px_rgba(255,250,242,0.96),0_5px_18px_rgba(255,250,242,0.62)] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
+            <h1 className="max-w-full break-words font-serif text-[clamp(2.65rem,8vw,3.55rem)] font-black leading-[1.02] tracking-[-0.05em] text-[#15110c] [text-shadow:0_2px_3px_rgba(255,250,242,1),0_5px_22px_rgba(255,250,242,0.9)] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
               {sw ? (
                 <>
                   <span className="block">Nunua na Uza</span>
-                  <span className="block italic text-[#925700] [text-shadow:0_2px_2px_rgba(255,250,242,0.98),0_5px_18px_rgba(255,250,242,0.68)]">kwa Urahisi.</span>
+                  <span className="block italic text-[#805000] [text-shadow:0_2px_3px_rgba(255,250,242,1),0_5px_22px_rgba(255,250,242,0.92)]">kwa Urahisi.</span>
                 </>
               ) : (
                 <>
@@ -693,7 +701,7 @@ export default function Home() {
               )}
             </h1>
 
-            <p className="mt-4 max-w-[430px] text-[15px] leading-7 text-[#211b14] [text-shadow:0_1px_2px_rgba(255,250,242,0.98),0_3px_12px_rgba(255,250,242,0.72)] sm:mt-5 sm:text-[18px] sm:leading-8">
+            <p className="mt-4 max-w-[430px] text-[15px] leading-7 text-[#1d1913] [text-shadow:0_1px_2px_rgba(255,250,242,1),0_3px_14px_rgba(255,250,242,0.94)] sm:mt-5 sm:text-[18px] sm:leading-8">
               {sw
                 ? "Pata bidhaa unazohitaji, linganisha bei na nunua kwa urahisi."
                 : "Find the products you need, compare prices and shop with ease."}

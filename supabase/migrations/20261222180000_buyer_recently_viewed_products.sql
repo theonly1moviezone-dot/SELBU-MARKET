@@ -1,33 +1,64 @@
-²×hº×.¶Ø^•«-ãM4¡ş:Û†òµëWİšY]ÙYÜ›ÙXİ×İ\Ù\—İšY]ÙYÚYˆÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈ
-\Ù\—ÚYšY]ÙYØ]TĞÊNÂSTˆP“HX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈSP“H“ÕÈU‘SÑPÕT’UNÂSTˆP“HX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈ“ÔÑH“ÕÈU‘SÑPÕT’UNÂ”‘U“ÒÑHSÓˆP“HX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈ”“ÓHP“PË[›ÛÂ‘ÔS•ÑSPÕS”ÑT•TUKSUHÓˆP“HX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈÈ]][XØ]YÂ‘“ÔÓPÖHQˆVTÕÈ^Y\—Ü™XÙ[WİšY]ÙYÜÙ[XİÛİÛˆÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÎÂÔ‘PUHÓPÖH^Y\—Ü™XÙ[WİšY]ÙYÜÙ[XİÛİÛˆÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÂˆ“ÔˆÑSPÕÈ]][XØ]YTÒS‘È
-]]ZY
+-- Account-scoped recently viewed products. Guests are deliberately not tracked.
+CREATE TABLE IF NOT EXISTS public.buyer_recently_viewed_products (
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id bigint NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  viewed_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT buyer_recently_viewed_products_pkey PRIMARY KEY (user_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS buyer_recently_viewed_products_user_viewed_idx
+  ON public.buyer_recently_viewed_products (user_id, viewed_at DESC);
+ALTER TABLE public.buyer_recently_viewed_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.buyer_recently_viewed_products FORCE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.buyer_recently_viewed_products FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.buyer_recently_viewed_products TO authenticated;
+DROP POLICY IF EXISTS buyer_recently_viewed_select_own ON public.buyer_recently_viewed_products;
+CREATE POLICY buyer_recently_viewed_select_own ON public.buyer_recently_viewed_products
+  FOR SELECT TO authenticated USING (auth.uid() = user_id);
+DROP POLICY IF EXISTS buyer_recently_viewed_insert_visible_product ON public.buyer_recently_viewed_products;
+CREATE POLICY buyer_recently_viewed_insert_visible_product ON public.buyer_recently_viewed_products
+  FOR INSERT TO authenticated WITH CHECK (
+    auth.uid() = user_id AND EXISTS (
+      SELECT 1 FROM public.products p WHERE p.id = product_id
+        AND p.is_active IS TRUE AND p.status = 'active'
+        AND p.moderation_status = 'approved' AND COALESCE(p.stock, 0) > 0
+    )
+  );
+DROP POLICY IF EXISTS buyer_recently_viewed_update_visible_product ON public.buyer_recently_viewed_products;
+CREATE POLICY buyer_recently_viewed_update_visible_product ON public.buyer_recently_viewed_products
+  FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (
+    auth.uid() = user_id AND EXISTS (
+      SELECT 1 FROM public.products p WHERE p.id = product_id
+        AND p.is_active IS TRUE AND p.status = 'active'
+        AND p.moderation_status = 'approved' AND COALESCE(p.stock, 0) > 0
+    )
+  );
+DROP POLICY IF EXISTS buyer_recently_viewed_delete_own ON public.buyer_recently_viewed_products;
+CREATE POLICY buyer_recently_viewed_delete_own ON public.buyer_recently_viewed_products
+  FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
-HH\Ù\—ÚY
-NÂ‘“ÔÓPÖHQˆVTÕÈ^Y\—Ü™XÙ[WİšY]ÙYÚ[œÙ\İš\ÚX›WÜ›ÙXİÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÎÂÔ‘PUHÓPÖH^Y\—Ü™XÙ[WİšY]ÙYÚ[œÙ\İš\ÚX›WÜ›ÙXİÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÂˆ“ÔˆS”ÑT•È]][XØ]YÒUÒPÒÈ
-ˆ]]ZY
+-- Bound retained history per buyer to reduce unnecessary behavioral data.
+CREATE OR REPLACE FUNCTION public.prune_buyer_recently_viewed_products_v1()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  DELETE FROM public.buyer_recently_viewed_products h
+  WHERE h.user_id = NEW.user_id
+    AND h.product_id NOT IN (
+      SELECT recent.product_id
+      FROM public.buyer_recently_viewed_products recent
+      WHERE recent.user_id = NEW.user_id
+      ORDER BY recent.viewed_at DESC, recent.product_id DESC
+      LIMIT 50
+    );
+  RETURN NEW;
+END;
+$function$;
 
-HH\Ù\—ÚYS‘VTÕÈ
-ˆÑSPÕH”“ÓHX›XËœ›ÙXİÈÒT‘HšYH›ÙXİÚYˆS‘š\×ØXİ]™HTÈ•QHS‘œİ]\ÈH	ØXİ]™IÂˆS‘›[Ù\˜][Û—Üİ]\ÈH	Ø\›İ™Y	ÈS‘ÓĞSTĞÑJœİØÚË
-Hˆˆ
-Bˆ
-NÂ‘“ÔÓPÖHQˆVTÕÈ^Y\—Ü™XÙ[WİšY]ÙYİ\]Wİš\ÚX›WÜ›ÙXİÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÎÂÔ‘PUHÓPÖH^Y\—Ü™XÙ[WİšY]ÙYİ\]Wİš\ÚX›WÜ›ÙXİÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÂˆ“ÔˆTUHÈ]][XØ]YTÒS‘È
-]]ZY
-
-HH\Ù\—ÚY
-HÒUÒPÒÈ
-ˆ]]ZY
-
-HH\Ù\—ÚYS‘VTÕÈ
-ˆÑSPÕH”“ÓHX›XËœ›ÙXİÈÒT‘HšYH›ÙXİÚYˆS‘š\×ØXİ]™HTÈ•QHS‘œİ]\ÈH	ØXİ]™IÂˆS‘›[Ù\˜][Û—Üİ]\ÈH	Ø\›İ™Y	ÈS‘ÓĞSTĞÑJœİØÚË
-Hˆˆ
-Bˆ
-NÂ‘“ÔÓPÖHQˆVTÕÈ^Y\—Ü™XÙ[WİšY]ÙYÙ[]WÛİÛˆÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÎÂÔ‘PUHÓPÖH^Y\—Ü™XÙ[WİšY]ÙYÙ[]WÛİÛˆÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÂˆ“ÔˆSUHÈ]][XØ]YTÒS‘È
-]]ZY
-
-HH\Ù\—ÚY
-NÂ‚‹KH›İ[™™]Z[™Y\İÜH\ˆ^Y\ˆÈ™YXÙH[›™XÙ\ÜØ\H™Z]š[Ü˜[]K‚Ô‘PUHÔˆ‘TPÑH•SÕSÓˆX›XËœ[™WØ^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİ×İŒJ
-B”‘UT“”ÈšYÙÙ\‚“S‘ÕPQÑHÜÜ[”ÑPÕT’UHQ’S‘T‚”ÑUÙX\˜ÚÜ]È	Ü×ØØ][ÙÉË	ÜX›XÉË	Ü×İ[\	ÂTÈ	[˜İ[Û‰‘QÒS‚ˆSUH”“ÓHX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈˆÒT‘H\Ù\—ÚYH‘UË\Ù\—ÚYˆS‘œ›ÙXİÚY“ÕSˆ
-ˆÑSPÕ™XÙ[œ›ÙXİÚYˆ”“ÓHX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈ™XÙ[ˆÒT‘H™XÙ[\Ù\—ÚYH‘UË\Ù\—ÚYˆÔ‘Tˆ–H™XÙ[šY]ÙYØ]TĞË™XÙ[œ›ÙXİÚYTĞÂˆSRULˆ
-NÂˆ‘UT“ˆ‘UÎÂ‘S‘Â‰[˜İ[Û‰Â‚”‘U“ÒÑHSÓˆ•SÕSÓˆX›XËœ[™WØ^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİ×İŒJ
-H”“ÓHP“PË[›Û‹]][XØ]YÂ‘“Ô’QÑÑTˆQˆVTÕÈ^Y\—Ü™XÙ[WİšY]ÙYÜ[™WØY\—İÜš]HÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÎÂÔ‘PUH’QÑÑTˆ^Y\—Ü™XÙ[WİšY]ÙYÜ[™WØY\—İÜš]BQ•TˆS”ÑT•ÔˆTUHÑˆšY]ÙYØ]ÓˆX›XË˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÂ‘“ÔˆPPÒ“ÕÈVPÕUH•SÕSÓˆX›XËœ[™WØ^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİ×İŒJ
-NÂ
+REVOKE ALL ON FUNCTION public.prune_buyer_recently_viewed_products_v1() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS buyer_recently_viewed_prune_after_write ON public.buyer_recently_viewed_products;
+CREATE TRIGGER buyer_recently_viewed_prune_after_write
+AFTER INSERT OR UPDATE OF viewed_at ON public.buyer_recently_viewed_products
+FOR EACH ROW EXECUTE FUNCTION public.prune_buyer_recently_viewed_products_v1();

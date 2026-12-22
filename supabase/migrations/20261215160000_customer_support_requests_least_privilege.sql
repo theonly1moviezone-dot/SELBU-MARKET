@@ -2,6 +2,8 @@
 -- customer-facing Support contract. Staff mutations remain behind the
 -- separately authorized SECURITY DEFINER Customer Care RPCs.
 REVOKE ALL PRIVILEGES ON TABLE public.customer_support_requests FROM PUBLIC, anon, authenticated;
+ALTER TABLE public.customer_support_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.customer_support_requests FORCE ROW LEVEL SECURITY;
 DO $$
 DECLARE v_column record;
 BEGIN

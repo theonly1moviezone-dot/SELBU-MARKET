@@ -1,35 +1,22 @@
-²×hº×.¶Ø^•«-ãM4¡ş7ï¦òµë\ÈšY]ÙYØ]ˆİš[™ÈNÂ\H›ÙXİHÈYˆ[X™\È˜[YNˆİš[™ÎÈØ]YÛÜNˆİš[™È[NÂ™^ÜY˜][[˜İ[Ûˆ™XÙ[UšY]ÙYYÙJ
-HÂˆÛÛœİÈ\Ù\‹ØY[™Îˆ]]ØY[™ÈHH\ÙP]]
-
-NÈÛÛœİÈ[™İXYÙHHH\ÙS[™İXYÙJ
-NÈÛÛœİİÈH[™İXYÙHOOHœİÈÂˆÛÛœİÚ][\ËÙ]][\×HH\ÙTİ]O\œ˜^OÜ›ÙXİ”›ÙXİÈšY]ÙY]œİš[™ßOŠ×JNÈÛÛœİÛØY[™ËÙ]ØY[™×HH\ÙTİ]JYJNÈÛÛœİÙ\œ›Ü‹Ù]\œ›Ü—HH\ÙTİ]JˆŠNÂˆ\ÙQY™™Xİ
-
-
-HOˆÈ]Xİ]™O]YNÈ\Ş[˜È[˜İ[ÛˆØY
-
-^ÈYŠ]]ØY[™Ê\™]\›ÈYŠ]\Ù\Š^ÜÙ]][\Ê×JNÜÙ]ØY[™Ê˜[ÙJNÜ™]\›ßHÙ]ØY[™ÊYJNÜÙ]\œ›ÜŠˆŠNÂˆÛÛœİX]ØZ]İ\X˜\ÙK™œ›ÛJ˜^Y\—Ü™XÙ[WİšY]ÙYÜ›ÙXİÈŠKœÙ[Xİ
-œ›ÙXİÚYšY]ÙYØ]ŠK™\J\Ù\—ÚY‹\Ù\‹šY
-K›Ü™\ŠšY]ÙYØ]‹Ø\ØÙ[™[™Î™˜[Ù_JK›[Z]
-
-NÂˆYŠ™\œ›ÜŠ^ÚYŠXİ]™J^ÜÙ]\œ›ÜŠİÏÈ’[Y\Ú[™ZØ[˜Hİ\ZÚXH\İÜšXHXZÛËˆˆ•ÙHÛİ[‰İØY[İ\ˆ\İÜKˆŠNÜÙ]ØY[™Ê˜[ÙJNß\™]\›ßBˆÛÛœİ›İÜÏJ™]OÏÖ×JH\È›İÖ×NÈYŠ\›İÜË›[™İ
-^ÚYŠXİ]™J^ÜÙ]][\Ê×JNÜÙ]ØY[™Ê˜[ÙJNß\™]\›ßBˆÛÛœİX]ØZ]İ\X˜\ÙK™œ›ÛJœ›ÙXİÈŠKœÙ[Xİ
-šY˜[YKØ]YÛÜHŠKš[ŠšY‹›İÜË›X\
-Oœ›ÙXİÚY
-JK™\Jš\×ØXİ]™H‹YJK™\Jœİ]\È‹˜Xİ]™HŠK™\J›[Ù\˜][Û—Üİ]\È‹˜\›İ™YŠK™İ
-œİØÚÈ‹
-Kš\Ê˜\˜Ú]™YØ]‹[
-NÂˆYŠ™\œ›ÜŠ^ÚYŠXİ]™J^ÜÙ]\œ›ÜŠİÏÈ’[Y\Ú[™ZØ[˜Hİ\ZÚXHšYXKˆˆ•ÙHÛİ[‰İØY›ÙXİËˆŠNÜÙ]ØY[™Ê˜[ÙJNß\™]\›ßBˆÛÛœİX\[™]ÈX\
-
-
-™]OÏÖ×JH\È›ÙXİ×JK›X\
-O–ŞšYJJNÈÛÛœİÜ™\™Y\›İÜË™›]X\
-OØÛÛœİ›ÙXİ[X\™Ù]
-œ›ÙXİÚY
-NÜ™]\›ˆ›ÙXİÖŞÜ›ÙXİšY]ÙY]šY]ÙYØ]WN–×NßJNÈYŠXİ]™J^ÜÙ]][\ÊÜ™\™Y
-NÜÙ]ØY[™Ê˜[ÙJNßBˆH›ÚYØY
-
-NÈ™]\›ˆ
-
-OOØXİ]™OY˜[ÙNßNÈKİ\Ù\‹]]ØY[™Ëİ×JNÂˆ™]\›ˆXZ[ˆÛ\ÜÓ˜[YOH›Z[‹Z\ØÜ™Y[ˆ™ËVÈÙ™™˜YHMKN^VÈÌLŒŒ—H]ˆÛ\ÜÓ˜[YOH›^X]]ÈX^]ËM^[šÈ™YH‹ØXØÛİ[ˆÛ\ÜÓ˜[YOH^\ÛH›ÛX›Û^VÈØM˜LH¸¡¤ÜİÏÈZØ][HX[™İHˆ“^HXØÛİ[ŸOÓ[šÏHÛ\ÜÓ˜[YOH›]MH^LŞ›ÛX›XÚÈÜİÏÈšYXH[^›İ^˜[XHˆ”™XÙ[HšY]ÙYŸOÚOÛ\ÜÓ˜[YOH›]Lˆ^\ÛH^VÈÍÍÍÌMHÜİÏÈ’\İÜšXHZHšHXHZØ][HXZÛÈZÙYKˆˆ•\È\İÜH\Èš]˜]HÈ[İ\ˆXØÛİ[ˆŸOÜ‚ˆÛØY[™ÏÏÛ\ÜÓ˜[YOH›]NÜİÏÈ’[˜\ZÚXK‹‹ˆˆ“ØY[™Ë‹‹ˆŸOÜ™\œ›ÜÏ›ÛOH˜[\ˆÛ\ÜÓ˜[YOH›]N›İ[™Y^™Ë\™YMLM^\™YMÌÙ\œ›ÜŸOÜˆ]\Ù\ÏÛ\ÜÓ˜[YOH›]NÜİÏÈ’[™ÚXHİ[Û˜H\İÜšXHXZÛËˆˆ”ÚYÛˆ[ˆÈšY]È[İ\ˆ\İÜKˆŸH[šÈ™YH‹ÛÙÚ[ˆˆÛ\ÜÓ˜[YOH™›ÛX›ÛÜİÏÈ’[™ÚXHˆ”ÚYÛˆ[ˆŸOÓ[šÏÜˆZ][\Ë›[™İÏÛ\ÜÓ˜[YOH›]N›İ[™Y^›Ü™\ˆ™Ë]Ú]HMˆÜİÏÈ˜YÈZİ[˜HšYXH[^›İ^˜[XKˆˆ“›È™XÙ[HšY]ÙY›ÙXİÈY]ˆŸOÜ[Û\ÜÓ˜[YOH›]NÜšYØ\LÈÛN™ÜšYXÛÛËLˆÎ™ÜšYXÛÛËLÈÚ][\Ë›X\
-OHÙ^O^Şœ›ÙXİšYHÛ\ÜÓ˜[YOHœ›İ[™Y^›Ü™\ˆ›Ü™\‹VÈÙNYLYH™Ë]Ú]HM[šÈ™Y^ØÜ›ÙXİËÉŞœ›ÙXİšYXHÛ\ÜÓ˜[YOH™›ÛX›Ûİ™\^VÈØM˜LHŞœ›ÙXİ›˜[Y_OÓ[šÏÛ\ÜÓ˜[YOH›]LH^^È^VÈÎNMÍWHŞœ›ÙXİ˜Ø]YÛÜOÏÈšYXHŸH0­ÈÛ™]È]JšY]ÙY]
-KÓØØ[Tİš[™ÊİÏÈœİËUˆˆ™[‹UˆŠ_OÜÛOŠ_Oİ[ŸOÙ]ÛXZ[ÂŸB
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/components/shared/AuthProvider";
+import { useLanguage } from "@/components/LanguageProvider";
+type Row = { product_id: number; viewed_at: string };
+type Product = { id: number; name: string; category: string | null };
+export default function RecentlyViewedPage() {
+ const { user, loading: authLoading } = useAuth(); const { language } = useLanguage(); const sw = language === "sw";
+ const [items,setItems] = useState<Array<{product:Product; viewedAt:string}>>([]); const [loading,setLoading] = useState(true); const [error,setError] = useState("");
+ useEffect(() => { let active=true; async function load(){ if(authLoading)return; if(!user){setItems([]);setLoading(false);return;} setLoading(true);setError("");
+  const h=await supabase.from("buyer_recently_viewed_products").select("product_id,viewed_at").eq("user_id",user.id).order("viewed_at",{ascending:false}).limit(24);
+  if(h.error){if(active){setError(sw?"Imeshindikana kupakia historia yako.":"We couldn't load your history.");setLoading(false);}return;}
+  const rows=(h.data??[]) as Row[]; if(!rows.length){if(active){setItems([]);setLoading(false);}return;}
+  const p=await supabase.from("products").select("id,name,category").in("id",rows.map(x=>x.product_id)).eq("is_active",true).eq("status","active").eq("moderation_status","approved").gt("stock",0).is("archived_at",null);
+  if(p.error){if(active){setError(sw?"Imeshindikana kupakia bidhaa.":"We couldn't load products.");setLoading(false);}return;}
+  const map=new Map(((p.data??[]) as Product[]).map(x=>[x.id,x])); const ordered=rows.flatMap(x=>{const product=map.get(x.product_id);return product?[{product,viewedAt:x.viewed_at}]:[];}); if(active){setItems(ordered);setLoading(false);}
+ } void load(); return ()=>{active=false;}; },[user,authLoading,sw]);
+ return <main className="min-h-screen bg-[#fffaf4] px-4 py-8 text-[#292622]"><div className="mx-auto max-w-5xl"><Link href="/account" className="text-sm font-bold text-[#a66a00]">â† {sw?"Akaunti yangu":"My account"}</Link><h1 className="mt-5 text-3xl font-black">{sw?"Bidhaa ulizotazama":"Recently viewed"}</h1><p className="mt-2 text-sm text-[#777168]">{sw?"Historia hii ni ya akaunti yako pekee.":"This history is private to your account."}</p>
+ {loading?<p className="mt-8">{sw?"Inapakia...":"Loading..."}</p>:error?<p role="alert" className="mt-8 rounded-xl bg-red-50 p-4 text-red-700">{error}</p>:!user?<p className="mt-8">{sw?"Ingia kuona historia yako.":"Sign in to view your history."} <Link href="/login" className="font-bold">{sw?"Ingia":"Sign in"}</Link></p>:!items.length?<p className="mt-8 rounded-xl border bg-white p-6">{sw?"Bado hakuna bidhaa ulizotazama.":"No recently viewed products yet."}</p>:<ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(x=><li key={x.product.id} className="rounded-xl border border-[#e9e1d4] bg-white p-4"><Link href={`/products/${x.product.id}`} className="font-bold hover:text-[#a66a00]">{x.product.name}</Link><p className="mt-1 text-xs text-[#8a8175]">{x.product.category??"Bidhaa"} Â· {new Date(x.viewedAt).toLocaleString(sw?"sw-TZ":"en-TZ")}</p></li>)}</ul>}</div></main>;
+}

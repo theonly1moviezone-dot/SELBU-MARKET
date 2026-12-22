@@ -6,11 +6,11 @@ const route = fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8");
 const chat = fs.readFileSync("src/components/ai/SELBUChat.tsx", "utf8");
 const knowledgeBuilder = fs.readFileSync("scripts/build-ai-knowledge.mjs", "utf8");
 
-test("SELBU AI sends only the current question and isolates each request", () => {
-  assert.match(chat, /JSON\.stringify\(\{ message \}\)/);
+test("SELBU AI sends only the last user question for follow-ups", () => {
+  assert.match(chat, /previousQuestion: messages\.filter/);
   assert.doesNotMatch(chat, /history:\s*messages/);
-  assert.match(route, /Each request is an independent turn/);
-  assert.match(route, /\{ role: "user" as const, content: message\.trim\(\) \}/);
+  assert.match(route, /getPreviousQuestion\(message, body\.previousQuestion\)/);
+  assert.match(route, /current_request: message\.trim\(\)/);
   assert.doesNotMatch(route, /safeHistory|conversationHistory/);
 });
 
@@ -25,7 +25,7 @@ test("buyer private account queries are scoped to the authenticated user", () =>
 
 test("seller private context requires an active approved Seller role and is user-scoped", () => {
   const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
-  assert.match(route, /accessContext\.sellerRoleActive && accessContext\.sellerStatus === "approved"/);
+  assert.match(route, /accessContext\?\.sellerRoleActive === true &&\s*accessContext\.sellerStatus === "approved"/);
   assert.match(tools, /\.from\("products"\)[\s\S]*?\.eq\("seller_id", userId!/);
   assert.match(tools, /\.from\("seller_payout_eligibility"\)[\s\S]*?\.eq\("seller_id", userId!/);
   assert.match(tools, /\.from\("order_items"\)[\s\S]*?\.eq\("seller_id", userId!/);
@@ -74,7 +74,7 @@ test("canonical product categories are directly available to SELBU AI", () => {
 test("prior visible chat messages are not submitted as trusted model context", () => {
   assert.doesNotMatch(chat, /history:\s*messages/);
   assert.doesNotMatch(route, /Client-provided assistant turns can be forged/);
-  assert.match(route, /Each request is an independent turn/);
+  assert.match(route, /current_request: message\.trim\(\)/);
 });
 test("category questions are answered deterministically from canonical configuration", () => {
   assert.ok(route.includes("isProductCategoryQuestion(message)"));
@@ -134,14 +134,16 @@ test("SELBU AI resolves account identity with one reusable Supabase server clien
 test("platform administrators and Customer Care staff receive no private SELBU AI account retrieval", () => {
   assert.match(route, /accessContext\?\.staffRole \|\| accessContext\?\.isPlatformSuperAdmin/);
   assert.match(route, /isPrivilegedStaffSession/);
-  assert.match(route, /canReadPrivateAccountData && !isPrivilegedStaffSession/);
+  assert.match(route, /canReadPrivateAccountData = Boolean\(accessContext && authenticatedUser && !isPrivilegedStaffSession\)/);
 });
 
 test("SELBU AI only exposes private tools permitted by the verified account roles", () => {
   assert.match(route, /const availableTools = SELBU_AGENT_TOOLS\.filter/);
-  assert.match(route, /if \(!canReadPrivateAccountData \|\| !accessContext\) return false/);
-  assert.match(route, /buyerToolNames\.has\(name\)[\s\S]*?return accessContext\.buyerRoleActive/);
-  assert.match(route, /accessContext\.sellerRoleActive && accessContext\.sellerStatus === "approved"/);
+  const policy = fs.readFileSync("src/lib/ai/tool-access.ts", "utf8");
+  assert.match(route, /canUseSelbuTool\(tool\.function\.name, toolAccess\)/);
+  assert.match(policy, /if \(!access\.privateAccess\) return false/);
+  assert.match(policy, /BUYER_TOOLS\.has\(name\)\) return access\.buyerEnabled/);
+  assert.match(route, /accessContext\.sellerStatus === "approved"/);
   assert.match(route, /tools: availableTools/);
 });
 
@@ -169,7 +171,7 @@ test("account cart online writes and offline replay share a per-product queue an
 
 test("account cart retrieval requires an active Buyer role at both AI boundaries", () => {
   const tools = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
-  assert.match(route, /buyerToolNames = new Set\(\["get_my_cart", "get_my_orders"/);
+  assert.match(route, /buyerEnabled: canReadPrivateAccountData && accessContext\?\.buyerRoleActive === true/);
   assert.match(tools, /buyerOnlyTools = \["get_my_cart", "get_my_orders"/);
   assert.match(tools, /buyerOnlyTools\.includes\(name\) && !buyerEnabled/);
 });
@@ -177,7 +179,7 @@ test("account cart retrieval requires an active Buyer role at both AI boundaries
 test("Platform Super Admin receives Seller Dashboard UI knowledge without private seller tools", () => {
   assert.match(route, /isPlatformSuperAdmin\s*\?\s*"seller"/);
   assert.match(route, /STAFF\/ADMIN PRIVACY BOUNDARY/);
-  assert.match(route, /!canReadPrivateAccountData \|\| !accessContext/);
+  assert.match(route, /privateAccess: canReadPrivateAccountData/);
   assert.match(route, /availableTools = SELBU_AGENT_TOOLS\.filter/);
 });
 

@@ -24,6 +24,7 @@ import {
 import { useAuth } from "@/components/shared/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import AccountModeButton from "@/components/account/AccountModeButton";
+import BrandLogo from "@/components/BrandLogo";
 
 type SellerApplication = {
   business_name: string;
@@ -406,9 +407,9 @@ export default function AccountClient() {
           <Link
             href="/"
             aria-label="SELBU MARKET home"
-            className="text-xl font-black tracking-tight"
+            className="inline-flex min-w-0 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e79508]"
           >
-            <span className="text-[#e79508]">SELBU</span> MARKET
+            <BrandLogo size="small" showTagline={false} />
           </Link>
 
           <nav className="flex items-center gap-2">

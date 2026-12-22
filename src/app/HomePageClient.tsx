@@ -29,6 +29,23 @@ const categoryImages: Record<string, string> = {
   "Other": "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=700&q=85",
 };
 
+const heroSlides = [
+  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1617038220319-276d3cfab638?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=2000&q=90&fit=crop&auto=format",
+  "/hero-slides/07-slide-image.jpg",
+  "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1551797802-f2dd1ec0033e?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1542838132-92c53300491e?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1485955900006-10f4d324d411?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1552053831-71594a27632d?w=2000&q=90&fit=crop&auto=format",
+  "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=2000&q=90&fit=crop&auto=format"
+];
+
 type Product = {
   id: number;
   name: string;
@@ -136,13 +153,13 @@ export default function Home() {
   const router = useRouter();
   const sw = language === "sw";
 
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const slideTimer = window.setInterval(() => {
-      setHeroSlideIndex((current) => (current + 1) % 8);
-    }, 4500);
+      setActiveHeroSlide((current) => (current + 1) % heroSlides.length);
+    }, 5000);
+
     return () => window.clearInterval(slideTimer);
   }, []);
 
@@ -617,47 +634,56 @@ export default function Home() {
         className="relative isolate w-full overflow-hidden bg-[#f2dfca]"
         aria-label={sw ? "Karibu SELBU MARKET" : "Welcome to SELBU MARKET"}
       >
-        {/* Background slides. The left-side cream fade keeps the message readable. */}
+        {/* ORIGINAL SELBU MARKET SLIDESHOW */}
         <div className="absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
-          {[
-            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=2000&q=88&fit=crop",
-            "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=2000&q=88&fit=crop",
-          ].map((image, index) => (
+          {heroSlides.map((image, index) => (
             <div
               key={image}
-              className={`absolute inset-0 bg-cover bg-center transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none ${heroSlideIndex === index ? "opacity-100" : "opacity-0"}`}
-              style={{ backgroundImage: `url("${image}")` }}
+              aria-hidden={activeHeroSlide !== index}
+              className="absolute inset-0 bg-cover bg-center transition-opacity duration-1000 ease-in-out"
+              style={{
+                backgroundImage: `url('${image}')`,
+                backgroundPosition: [
+                  "center 46%",
+                  "center 44%",
+                  "center 48%",
+                  "center 50%",
+                  "center 46%",
+                  "center 48%",
+                  "center 45%",
+                  "center 48%",
+                  "center 46%",
+                  "center 48%",
+                  "center 46%",
+                  "center 48%",
+                  "center 46%",
+                ][index] ?? "72% 46%",
+                opacity: activeHeroSlide === index ? 1 : 0,
+              }}
             />
           ))}
         </div>
 
-        {/* Fade the photo from left to right so the copy stays clear while the photo remains vivid on the right. */}
+        {/* ORIGINAL WARM BACKGROUND OVERLAY */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10"
           style={{
             background:
-              "linear-gradient(90deg, rgba(248,232,216,0.98) 0%, rgba(248,232,216,0.94) 34%, rgba(248,232,216,0.76) 56%, rgba(248,232,216,0.18) 82%, rgba(248,232,216,0.04) 100%)",
+              "linear-gradient(90deg, rgba(255,244,229,0.98) 0%, rgba(255,244,229,0.94) 32%, rgba(255,244,229,0.78) 58%, rgba(255,244,229,0.34) 82%, rgba(255,244,229,0.10) 100%)",
           }}
         />
-
-        <div className="mx-auto flex min-h-[440px] w-full max-w-[1500px] items-center px-5 py-14 sm:min-h-[500px] sm:px-10 sm:py-16 lg:min-h-[460px] lg:px-14">
-          <div className="relative z-10 w-full max-w-[650px]">
-            <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#a66b0a] sm:text-xs">
+        <div className="mx-auto flex min-h-[540px] w-full max-w-[1500px] items-center px-5 py-12 sm:min-h-[540px] sm:px-10 sm:py-16 lg:min-h-[500px] lg:px-14">
+          <div className="relative z-10 w-full max-w-[590px] bg-transparent p-0 sm:max-w-[680px]">
+            <p className="mb-4 text-[10px] font-bold tracking-[0.2em] text-[#754600] [text-shadow:0_1px_1px_rgba(255,250,242,0.95)] sm:text-xs">
               {sw ? "KARIBU SELBU MARKET" : "WELCOME TO SELBU MARKET"}
             </p>
 
-            <h1 className="max-w-full break-words font-serif text-[clamp(2.25rem,10vw,5.5rem)] font-black leading-[1.04] tracking-[-0.055em] text-[#100f0e] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
+            <h1 className="max-w-full break-words font-serif text-[clamp(2.65rem,8vw,3.55rem)] font-black leading-[1.02] tracking-[-0.05em] text-[#17130e] [text-shadow:0_2px_2px_rgba(255,250,242,0.96),0_5px_18px_rgba(255,250,242,0.62)] sm:text-[68px] sm:leading-[0.98] lg:text-[78px] xl:text-[88px]">
               {sw ? (
                 <>
                   <span className="block">Nunua na Uza</span>
-                  <span className="block italic text-[#c17b00]">kwa Urahisi.</span>
+                  <span className="block italic text-[#925700] [text-shadow:0_2px_2px_rgba(255,250,242,0.98),0_5px_18px_rgba(255,250,242,0.68)]">kwa Urahisi.</span>
                 </>
               ) : (
                 <>
@@ -667,18 +693,18 @@ export default function Home() {
               )}
             </h1>
 
-            <p className="mt-5 max-w-[460px] text-[14px] leading-7 text-[#292622] sm:text-[18px] sm:leading-8">
+            <p className="mt-4 max-w-[430px] text-[15px] leading-7 text-[#211b14] [text-shadow:0_1px_2px_rgba(255,250,242,0.98),0_3px_12px_rgba(255,250,242,0.72)] sm:mt-5 sm:text-[18px] sm:leading-8">
               {sw
                 ? "Pata bidhaa unazohitaji, linganisha bei na nunua kwa urahisi."
                 : "Find the products you need, compare prices and shop with ease."}
             </p>
 
             {/* Keep the primary actions in front of the image, never underneath it. */}
-            <div className="mt-7 flex w-full flex-col gap-3 min-[380px]:flex-row min-[380px]:flex-wrap">
+            <div className="mt-6 flex w-full flex-col gap-3 min-[360px]:flex-row sm:mt-7">
               <a
                 href="#products"
                 style={whiteButtonText}
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full bg-[#211e1a] px-6 text-[12px] font-bold !text-white shadow-lg transition hover:bg-[#e79508] min-[380px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#211e1a] px-3 text-[11px] min-[360px]:flex-1 min-[360px]:px-2 min-[430px]:gap-3 min-[430px]:px-5 min-[430px]:text-[12px] font-bold !text-white shadow-lg transition hover:bg-[#e79508] min-[430px]:w-auto"
               >
                 <span style={whiteButtonText}>{sw ? "NUNUA SASA" : "BUY NOW"}</span>
                 <ArrowIcon />
@@ -686,7 +712,7 @@ export default function Home() {
 
               <a
                 href="/sell"
-                className="inline-flex min-h-[50px] w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-[#292622] bg-[#fffaf4]/85 px-6 text-[12px] font-bold text-[#211e1a] shadow-sm transition hover:bg-white min-[380px]:w-auto"
+                className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-[#292622] bg-white/90 px-3 text-[11px] min-[360px]:flex-1 min-[360px]:px-2 min-[430px]:gap-3 min-[430px]:px-5 min-[430px]:text-[12px] font-bold text-[#211e1a] shadow-sm transition hover:bg-[#fffaf4] min-[430px]:w-auto"
               >
                 {sw ? "UZA BIDHAA" : "SELL PRODUCT"}
                 <ArrowIcon />
@@ -694,7 +720,48 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+              {/* ORIGINAL SLIDESHOW CONTROLS */}
+        <div className="absolute bottom-4 right-5 z-20 flex items-center gap-2 sm:bottom-6 sm:right-10 lg:right-14">
+          <button
+            type="button"
+            aria-label={sw ? "Picha iliyopita" : "Previous slide"}
+            onClick={() =>
+              setActiveHeroSlide((current) =>
+                (current - 1 + heroSlides.length) % heroSlides.length
+              )
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#a66b0a]/40 bg-white/50 text-lg text-[#292622] backdrop-blur-sm transition hover:bg-white"
+          >
+            ‹
+          </button>
+
+          {heroSlides.map((image, index) => (
+            <button
+              key={image}
+              type="button"
+              aria-label={`${sw ? "Picha" : "Slide"} ${index + 1}`}
+              aria-current={activeHeroSlide === index ? "true" : undefined}
+              onClick={() => setActiveHeroSlide(index)}
+              className={`h-2 rounded-full transition-all ${
+                activeHeroSlide === index
+                  ? "w-6 bg-[#c17b00]"
+                  : "w-2 bg-[#a66b0a]/40 hover:bg-[#a66b0a]"
+              }`}
+            />
+          ))}
+
+          <button
+            type="button"
+            aria-label={sw ? "Picha inayofuata" : "Next slide"}
+            onClick={() =>
+              setActiveHeroSlide((current) => (current + 1) % heroSlides.length)
+            }
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#a66b0a]/40 bg-white/50 text-lg text-[#292622] backdrop-blur-sm transition hover:bg-white"
+          >
+            ›
+          </button>
+        </div>
+</section>
 
       {/* RESPONSIVE SEARCH BAR */}
       <section className="relative z-10 w-full bg-[#fffaf4] px-4 py-6 sm:px-8 sm:py-8">
@@ -766,22 +833,22 @@ export default function Home() {
             <a
               href={`/shop?category=${encodeURIComponent(category.value)}`}
               key={category.value}
-              className="group flex min-h-[160px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="group flex min-h-[168px] items-center gap-3 overflow-hidden rounded-2xl border border-[#ead8c3] bg-[#f8e9d9] p-2 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#e79508] hover:shadow-[0_16px_34px_rgba(80,53,25,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c17b00] focus-visible:ring-offset-2"
             >
-              <div className="h-[140px] w-[48%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3]">
+              <div className="h-[148px] w-[46%] shrink-0 overflow-hidden rounded-xl bg-[#e9d7c3] sm:w-[48%]">
                 <div
-                  className="h-full w-full bg-cover bg-center transition duration-500 group-hover:scale-110"
+                  className="h-full w-full bg-cover bg-center transition duration-700 group-hover:scale-110"
                   style={{ backgroundImage: `url('${categoryImages[category.value]}')` }}
                   role="img"
                   aria-label={category.swahili}
                 />
               </div>
 
-              <div className="flex min-w-0 flex-1 flex-col justify-center pr-2">
-                <h3 className="text-[15px] font-semibold text-[#171614] sm:text-[16px]">
+              <div className="flex min-w-0 flex-1 flex-col justify-center rounded-lg bg-white/55 px-2 py-2 sm:bg-transparent sm:px-0 sm:py-0">
+                <h3 className="break-words text-[16px] font-extrabold leading-[1.25] tracking-[-0.02em] text-[#171614] [overflow-wrap:anywhere] sm:text-[18px]">
                   {category.swahili}
                 </h3>
-                <p className="mt-1 text-[12px] text-[#5d554c]">
+                <p className="mt-1 break-words text-[12px] font-medium leading-5 text-[#40372f] [overflow-wrap:anywhere] sm:text-[13px]">
                   {category.label}
                 </p>
                 <span className="mt-4 flex h-9 w-9 items-center justify-center self-end rounded-full bg-[#e8b879] text-[19px] text-[#292622] transition group-hover:bg-[#e79508] group-hover:text-white">
@@ -974,7 +1041,7 @@ export default function Home() {
       {/* OFFERS */}
       <section
         id="offers"
-        className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20"
+        className="mx-auto w-full max-w-[1500px] px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20"
       >
         <div className="grid overflow-hidden rounded-2xl bg-[#f5e4d1] md:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
@@ -1055,18 +1122,18 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="bg-[#25221f] text-white">
-        <div className="mx-auto max-w-[1500px] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-          <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="mx-auto w-full max-w-[1500px] px-5 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-x-12">
             <div>
-              <p className="text-2xl font-black tracking-[-0.06em] text-white">
-                <span className="text-[#e79508]">SELBU</span> MARKET
-              </p>
+              <Link href="/" aria-label="SELBU MARKET home" className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e8b879]">
+                <BrandLogo size="medium" showTagline={false} tone="light" />
+              </Link>
 
-              <p className="mt-2 text-[10px] font-medium tracking-[0.2em] text-[#e8b879]">
+              <p className="mt-3 text-sm font-extrabold tracking-[0.14em] text-[#e8b879] sm:text-[15px]">
                 BUY • SELL • SHOP
               </p>
 
-              <p className="mt-5 max-w-[280px] text-[12px] leading-7 text-white">
+              <p className="mt-5 max-w-[340px] text-[15px] leading-7 text-white/90 sm:text-base sm:leading-8">
                 {sw
                   ? "Jukwaa la kununua na kuuza bidhaa mbalimbali kwa urahisi."
                   : "Your marketplace for buying and selling different products with ease."}
@@ -1074,11 +1141,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "UNUNUZI" : "SHOP"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <a href="#products" className="hover:text-[#e8b879]">
                   {sw ? "Bidhaa zote" : "All products"}
                 </a>
@@ -1095,11 +1162,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "AKAUNTI YANGU" : "MY ACCOUNT"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <Link href="/account" className="hover:text-[#e8b879]">
                   {sw ? "Akaunti yangu" : "My account"}
                 </Link>
@@ -1113,11 +1180,11 @@ export default function Home() {
             </div>
 
             <div>
-              <h4 className="mb-5 text-[11px] font-bold tracking-[0.15em] text-white">
+              <h4 className="mb-4 text-sm font-extrabold tracking-[0.1em] text-[#f5c36a] sm:mb-5 sm:text-[15px]">
                 {sw ? "UZA NASI" : "SELL WITH US"}
               </h4>
 
-              <div className="flex flex-col gap-3 text-[11px] text-white">
+              <div className="flex flex-col gap-4 text-[15px] font-medium leading-7 text-white/90 sm:gap-[18px] sm:text-base sm:leading-7">
                 <a href="/sell" className="hover:text-[#e8b879]">
                   {sw ? "Uza bidhaa yako" : "Sell your product"}
                 </a>
@@ -1131,13 +1198,13 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="mt-16 flex flex-col justify-between gap-4 border-t border-white/20 pt-7 text-[10px] text-white sm:flex-row">
+          <div className="mt-14 flex flex-col justify-between gap-5 border-t border-white/20 pt-7 text-sm leading-7 text-white/90 sm:flex-row sm:items-center">
             <p>
               © {new Date().getFullYear()} SELBU MARKET.{" "}
               {sw ? "Haki zote zimehifadhiwa." : "All rights reserved."}
             </p>
 
-            <div className="flex flex-wrap gap-6">
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
               <a href="/privacy" className="hover:text-[#e8b879]">
                 {sw ? "Sera ya faragha" : "Privacy policy"}
               </a>

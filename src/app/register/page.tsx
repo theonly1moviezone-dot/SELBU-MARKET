@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +14,9 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const safeNextPath = useRef<string | null>(null);
+  const getSafeNext = () => safeNextPath.current;
+  const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,6 +30,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -37,12 +41,15 @@ export default function RegisterPage() {
 
   useEffect(() => {
     let active = true;
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : null;
+    safeNextPath.current = safeNext;
 
     async function loadSettings() {
       try {
         const { data: authData } = await supabase.auth.getUser();
         if (active && authData.user) {
-          router.replace("/auth/continue");
+          router.replace(safeNext || "/auth/continue");
           return;
         }
         const data = await getAuthProviderSettings();
@@ -98,7 +105,7 @@ export default function RegisterPage() {
             full_name: fullName.trim(),
             account_type: accountType,
           },
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: getAuthRedirectUrl(),
         },
       });
 
@@ -116,7 +123,7 @@ export default function RegisterPage() {
           }
         }
 
-        router.push(accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue");
+        router.push(getSafeNext() || (accountType === "seller" || accountType === "both" ? "/sell" : "/auth/continue"));
         router.refresh();
       } else {
         setMessage(
@@ -149,6 +156,7 @@ export default function RegisterPage() {
       );
 
       redirectUrl.searchParams.set("account_type", accountType);
+      if (getSafeNext()) redirectUrl.searchParams.set("next", getSafeNext()!);
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -171,7 +179,7 @@ export default function RegisterPage() {
     }
   }
 
-  function handleAppleRegister() {
+  async function handleAppleRegister() {
     setMessage("");
     setErrorMessage("");
 
@@ -182,9 +190,23 @@ export default function RegisterPage() {
       return;
     }
 
-    setMessage(
-      "Muunganisho wa Apple bado unahitaji kukamilishwa kabla ya usajili."
-    );
+    setAppleLoading(true);
+    try {
+      const redirectUrl = new URL("/auth/callback", window.location.origin);
+      redirectUrl.searchParams.set("account_type", accountType);
+      if (getSafeNext()) redirectUrl.searchParams.set("next", getSafeNext()!);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "apple",
+        options: {
+          redirectTo: redirectUrl.toString(),
+          scopes: "name email",
+        },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Imeshindikana kujisajili kwa Apple. Tafadhali jaribu tena.");
+      setAppleLoading(false);
+    }
   }
 
   function handlePhoneRegister() {
@@ -555,7 +577,7 @@ export default function RegisterPage() {
                       <path d="M17.05 12.54c-.02-2.17 1.77-3.21 1.85-3.26-1.01-1.48-2.58-1.68-3.13-1.7-1.33-.14-2.6.79-3.28.79-.68 0-1.72-.77-2.83-.75-1.46.02-2.81.85-3.56 2.15-1.52 2.63-.39 6.52 1.09 8.65.72 1.04 1.57 2.21 2.69 2.17 1.08-.04 1.49-.7 2.8-.7 1.3 0 1.67.7 2.82.68 1.17-.02 1.91-1.06 2.63-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.27-.87-2.29-3.47ZM14.9 6.17c.59-.72.99-1.72.88-2.72-.85.03-1.88.57-2.49 1.29-.55.64-1.03 1.66-.9 2.63.95.07 1.92-.48 2.51-1.2Z" />
                     </svg>
 
-                    Continue with Apple
+                    {appleLoading ? "Inaunganisha na Apple..." : "Continue with Apple"}
                   </button>
 
                   <button

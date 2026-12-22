@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { parseToolArguments } from "./tool-arguments";
 
 type ToolResult = {
   ok: boolean;
@@ -24,14 +25,6 @@ const PAGE_ROUTES: Record<string, string> = {
   customer_care: "/account/support",
 };
 
-function parseObject(value: string): Record<string, unknown> {
-  const parsed: unknown = JSON.parse(value);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Invalid tool arguments");
-  }
-  return parsed as Record<string, unknown>;
-}
-
 function asText(value: unknown, max = 80): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -49,10 +42,8 @@ export async function executeSelbuAgentTool(
   sellerApproved: boolean,
   buyerEnabled: boolean,
 ): Promise<ToolResult> {
-  let args: Record<string, unknown>;
-  try {
-    args = parseObject(rawArguments || "{}");
-  } catch {
+  const args = parseToolArguments(name, rawArguments);
+  if (!args) {
     return { ok: false, error: "Invalid tool arguments." };
   }
 

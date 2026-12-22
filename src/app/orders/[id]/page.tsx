@@ -10,6 +10,7 @@ import OrderCancellationPanel from "@/components/orders/OrderCancellationPanel";
 import OrderReceiptLink from "@/components/orders/OrderReceiptLink";
 import OrderItemRefundPanel from "@/components/orders/OrderItemRefundPanel";
 import { Copy, Check } from "lucide-react";
+import { enqueueDeliveryIntent, listDeliveryIntents, removeDeliveryIntent, updateDeliveryIntent, withDeliverySyncLock, type DeliveryIntent } from "@/lib/offline-delivery-confirmation";
 
 type OrderItem = {
   id: string;
@@ -97,6 +98,9 @@ export default function OrderDetailsPage() {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [clockNow, setClockNow] = useState(() => Date.now());
+  const [isOnline, setIsOnline] = useState(true);
+  const [offlineIntents, setOfflineIntents] = useState<DeliveryIntent[]>([]);
+  const [sharingLocationId, setSharingLocationId] = useState<string | null>(null);
 
   useEffect(() => {
     if (order?.status !== "pending" || !order.payment_expires_at) return;
@@ -192,47 +196,166 @@ export default function OrderDetailsPage() {
     };
   }, [user, authLoading, loadOrder]);
 
+  useEffect(() => {
+    const refreshOfflineState = async () => {
+      setIsOnline(navigator.onLine);
+      try { setOfflineIntents(await listDeliveryIntents()); } catch { /* IndexedDB unavailable; online confirmation remains usable. */ }
+    };
+    const onOnline = () => { void refreshOfflineState(); };
+    const onOffline = () => { setIsOnline(false); };
+    void refreshOfflineState();
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  const queueOfflineConfirmation = async (itemId: string) => {
+    try {
+      const intent = await enqueueDeliveryIntent(itemId);
+      setOfflineIntents(await listDeliveryIntents());
+      setActionMessage(intent.state === "waiting_for_network"
+        ? "Ombi la uthibitisho limehifadhiwa kwenye kifaa. Halijathibitishwa na SELBU; subiri mtandao kisha weka PIN."
+        : "Ombi limehifadhiwa. Halijathibitishwa na SELBU.");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Imeshindikana kuhifadhi ombi la offline.");
+    }
+  };
+
+  const syncOfflineConfirmation = async (intent: DeliveryIntent) => {
+    const pin = window.prompt("Mtandao umerudi. Weka PIN yako ili SELBU ithibitishe kupokea bidhaa.");
+    if (!pin) {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "PIN haijaingizwa." });
+      setOfflineIntents(await listDeliveryIntents());
+      return;
+    }
+    if (!/^[0-9]{6}$/.test(pin)) {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "PIN si sahihi." });
+      setActionError("PIN lazima iwe na tarakimu sita.");
+      setOfflineIntents(await listDeliveryIntents());
+      return;
+    }
+    await updateDeliveryIntent(intent.orderItemId, { state: "synchronizing", attempts: intent.attempts + 1 });
+    setOfflineIntents(await listDeliveryIntents());
+    try {
+      const response = await fetch("/api/orders/delivery-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm_delivery", orderItemId: intent.orderItemId, pin, idempotencyKey: intent.idempotencyKey }),
+      });
+      const result = await response.json();
+      if (response.status === 401) {
+        await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Session expired." });
+        setActionError("Session imeisha. Ingia tena, kisha jaribu kusawazisha ombi.");
+      } else if (response.ok && result.serverVerified === true && result.data?.success === true) {
+        await removeDeliveryIntent(intent.orderItemId);
+        setActionMessage("SELBU imethibitisha ombi la offline baada ya kuhakiki PIN na oda.");
+        await loadOrder(false);
+      } else if (response.status >= 500) {
+        await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Server temporarily unavailable." });
+        setActionError("Server haipatikani kwa sasa. Ombi limehifadhiwa kwa jaribio jingine.");
+      } else {
+        await updateDeliveryIntent(intent.orderItemId, { state: "rejected", lastError: result.error || "Request rejected." });
+        setActionError(result.error || "Ombi limekataliwa na server. Angalia hali ya oda au PIN.");
+      }
+    } catch {
+      await updateDeliveryIntent(intent.orderItemId, { state: "retry_required", lastError: "Network unavailable." });
+      setActionError("Mtandao umekatika. Ombi limehifadhiwa; jaribu tena ukiwa online.");
+    }
+    setOfflineIntents(await listDeliveryIntents());
+  };
+
+  const retryOfflineConfirmations = async () => {
+    if (!navigator.onLine) return;
+    await withDeliverySyncLock(async () => {
+      const pending = await listDeliveryIntents();
+      for (const intent of pending) {
+        if (intent.state === "rejected") continue;
+        await syncOfflineConfirmation(intent);
+      }
+    });
+    setOfflineIntents(await listDeliveryIntents());
+  };
+
+  const shareDeliveryLocation = (itemId: string) => {
+    if (!navigator.geolocation) {
+      setActionError("Kivinjari hiki hakiungi mkono GPS. Tumia anwani uliyoihifadhi.");
+      return;
+    }
+    setSharingLocationId(itemId);
+    setActionError("");
+    setActionMessage("");
+    navigator.geolocation.getCurrentPosition(async (position) => {
+      try {
+        const { error: locationError } = await supabase.rpc("buyer_set_delivery_live_location_v1", {
+          p_order_item_id: itemId,
+          p_latitude: position.coords.latitude,
+          p_longitude: position.coords.longitude,
+          p_accuracy_m: position.coords.accuracy,
+        });
+        if (locationError) throw locationError;
+        setActionMessage("GPS yako imeshirikiwa kwa seller wa oda hii pekee. Unaweza kusimamisha kushiriki wakati wowote.");
+      } catch (cause) {
+        setActionError(cause instanceof Error ? cause.message : "Imeshindikana kushiriki GPS. Hakikisha oda inaruhusu location sharing.");
+      } finally {
+        setSharingLocationId(null);
+      }
+    }, (geoError) => {
+      setActionError(geoError.code === geoError.PERMISSION_DENIED
+        ? "Hujaruhusu GPS. Unaweza kutumia anwani ya kawaida."
+        : "GPS haipatikani kwa sasa. Jaribu tena au tumia anwani ya kawaida.");
+      setSharingLocationId(null);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+
+  const stopDeliveryLocationSharing = async (itemId: string) => {
+    setActionError("");
+    setActionMessage("");
+    try {
+      const { error: stopError } = await supabase.rpc("buyer_stop_delivery_live_location_v1", { p_order_item_id: itemId });
+      if (stopError) throw stopError;
+      setActionMessage("Kushiriki GPS kumesimamishwa kwa oda hii.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Imeshindikana kusimamisha GPS.");
+    }
+  };
+
   const confirmDelivery = async (itemId: string) => {
     if (confirmingItemId) return;
-
-    const confirmed = window.confirm(
-      "Je, una uhakika kuwa umepokea bidhaa hii? Baada ya kuthibitisha, hali ya bidhaa itabadilika kuwa Imepokelewa."
-    );
-
+    const confirmed = window.confirm("Je, umepokea bidhaa hii? Uthibitisho utatumwa kwa SELBU na kuhakikiwa na mfumo.");
     if (!confirmed) return;
+    if (!navigator.onLine) { await queueOfflineConfirmation(itemId); return; }
+    const pin = window.prompt("Weka PIN yako ya uthibitisho yenye tarakimu sita.");
+    if (!pin) return;
+    if (!/^[0-9]{6}$/.test(pin)) {
+      setActionError("PIN lazima iwe na tarakimu sita.");
+      return;
+    }
 
     setConfirmingItemId(itemId);
     setActionMessage("");
     setActionError("");
-
     try {
-      const { data, error: rpcError } = await supabase.rpc(
-        "buyer_confirm_order_item_delivery",
-        {
-          p_order_item_id: itemId,
-        }
-      );
-
-      if (rpcError) {
-        throw rpcError;
+      const response = await fetch("/api/orders/delivery-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "confirm_delivery",
+          orderItemId: itemId,
+          pin,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.serverVerified !== true || result.data?.success !== true) {
+        throw new Error(result.error || "Uthibitisho haujathibitishwa na server.");
       }
-
-      if (!data || data.success !== true) {
-        throw new Error("Imeshindikana kuthibitisha kupokea bidhaa.");
-      }
-
-      setActionMessage(
-        "Umefanikiwa kuthibitisha kuwa umepokea bidhaa."
-      );
-
+      setActionMessage("SELBU imethibitisha kupokea bidhaa. Rekodi ya oda imesasishwa.");
       await loadOrder(false);
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Hitilafu imetokea. Tafadhali jaribu tena.";
-
-      setActionError(message);
+      setActionError(err instanceof Error ? err.message : "Hitilafu imetokea. Jaribu tena.");
     } finally {
       setConfirmingItemId(null);
     }
@@ -408,6 +531,16 @@ export default function OrderDetailsPage() {
           </div>
         </section>
 
+        {offlineIntents.length > 0 && (
+          <section className="rounded-xl border border-amber-200 bg-amber-50 p-4" aria-live="polite">
+            <p className="font-bold text-amber-950">Uthibitisho unaosubiri kusawazishwa</p>
+            <p className="mt-1 text-sm text-amber-900">{isOnline ? "Mtandao upo. Weka PIN ili server ihakiki maombi." : "Huna mtandao. Maombi yamehifadhiwa kwenye kifaa pekee."} Hayajahesabiwa kama bidhaa zilizopokelewa.</p>
+            <ul className="mt-2 space-y-1 text-xs text-amber-900">
+              {offlineIntents.map((intent) => <li key={intent.orderItemId}>{intent.orderItemId.slice(0, 8)}… — {intent.state} ({intent.attempts} majaribio)</li>)}
+            </ul>
+            <button type="button" disabled={!isOnline} onClick={() => void retryOfflineConfirmations()} className="mt-3 rounded-lg bg-[#292622] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Jaribu kusawazisha</button>
+          </section>
+        )}
         <section className="mb-5 flex flex-wrap items-center gap-3">
           <OrderReceiptLink orderId={order.id} />
         </section>
@@ -517,13 +650,27 @@ export default function OrderDetailsPage() {
                   )}
                 </div>
 
+                {order && ["paid", "processing", "shipped"].includes(order.status) && ["processing", "shipped"].includes(item.status) && (
+                  <div className="rounded-xl border border-[#e9e1d4] bg-white p-4">
+                    <h4 className="font-semibold text-[#292622]">Mahali pa kupokea bidhaa (GPS)</h4>
+                    <p className="mt-1 text-xs leading-5 text-[#777168]">Ukishiriki GPS, seller wa bidhaa hii pekee ataweza kuona eneo kwa ajili ya delivery. SELBU haitafuatilia mwendo wako mfululizo.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => shareDeliveryLocation(item.id)} disabled={sharingLocationId === item.id} className="rounded-lg bg-[#e79508] px-4 py-2 text-xs font-bold text-white disabled:opacity-60">
+                        {sharingLocationId === item.id ? "Inapata GPS..." : "Shiriki GPS"}
+                      </button>
+                      <button type="button" onClick={() => void stopDeliveryLocationSharing(item.id)} className="rounded-lg border border-[#e9e1d4] px-4 py-2 text-xs font-bold text-[#625d55]">
+                        Simamisha kushiriki
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* BUYER DELIVERY CONFIRMATION */}
                 {item.status === "shipped" && (
                   <div className="rounded-xl border border-[#f0d9a8] bg-[#fffaf0] p-4">
                     <h4 className="font-semibold">
                       Umepokea bidhaa yako?
                     </h4>
-
                     <p className="mt-2 text-sm text-[#625d55]">
                       Ikiwa bidhaa imekufikia na umeipokea,
                       thibitisha hapa.

@@ -25,9 +25,12 @@ test("Groq streamed tool calls are reassembled by tool index before server execu
 });
 
 test("streamed tool execution preserves the server-side Buyer/Seller access boundary", () => {
-  assert.match(route, /canReadPrivateAccountData && !isPrivilegedStaffSession \? authenticatedUser\?\.id/);
-  assert.match(route, /accessContext\?\.sellerRoleActive === true && accessContext\?\.sellerStatus === "approved"/);
+  assert.match(route, /toolAccess\.privateAccess \? authenticatedUser\?\.id/);
+  assert.match(route, /privateAccess: canReadPrivateAccountData/);
+  assert.match(route, /accessContext\?\.sellerRoleActive === true &&\s*accessContext\.sellerStatus === "approved"/);
   assert.match(route, /accessContext\?\.buyerRoleActive === true/);
+  assert.match(route, /toolAccess\.sellerApproved/);
+  assert.match(route, /toolAccess\.buyerEnabled/);
   assert.match(route, /for \(let round = 0; round < 3; round \+= 1\)/);
   assert.match(route, /for \(const call of generated\.toolCalls\)/);
   assert.doesNotMatch(route, /Promise\.all\(generated\.toolCalls/);
@@ -50,9 +53,9 @@ test("chat UI incrementally renders SSE deltas and validates internal navigation
   assert.match(chat, /!route\.startsWith\("\/\/"\)/);
 });
 
-test("chat UI retains JSON response compatibility and does not send prior chat history", () => {
+test("chat UI retains JSON compatibility and sends only the last user question", () => {
   assert.match(chat, /Keep compatibility with deterministic JSON answers and older deployments/);
-  assert.match(chat, /JSON\.stringify\(\{ message \}\)/);
+  assert.match(chat, /previousQuestion: messages\.filter\(\(item\) => item\.role === "user"\)\.at\(-1\)\?\.content/);
   assert.doesNotMatch(chat, /history:\s*messages/);
   assert.match(chat, /Anza mazungumzo mapya/);
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireMarketplaceAdmin } from "@/lib/access-control";
+import { connection } from "next/server";
+import { requirePlatformSuperAdmin } from "@/lib/access-control";
 
 const baseModules = [
   {
@@ -20,11 +21,8 @@ const baseModules = [
 ];
 
 export default async function PlatformAdminHomePage() {
-  const access = await requireMarketplaceAdmin();
-  const modules = [
-    ...baseModules,
-    ...(access.isPlatformSuperAdmin ? [{ href: "/admin/staff", title: "Staff & Permissions", description: "Simamia Customer Care staff na ruhusa zao." }] : []),
-  ];
+  await connection();
+  await requirePlatformSuperAdmin();
 
   return (
     <main className="min-h-screen bg-[#fffaf4] px-4 py-10 text-[#292622] sm:px-6">
@@ -39,7 +37,9 @@ export default async function PlatformAdminHomePage() {
         </header>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          {modules.map((module) => (
+          {baseModules.concat([
+            { href: "/admin/staff", title: "Staff & Permissions", description: "Simamia Customer Care staff na ruhusa zao." },
+          ]).map((module) => (
             <Link key={module.href} href={module.href}
               className="group rounded-2xl border border-[#e9e1d4] bg-white p-6 transition hover:-translate-y-0.5 hover:border-[#e79508] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e79508]">
               <h2 className="text-lg font-black group-hover:text-[#bd7807]">{module.title}</h2>

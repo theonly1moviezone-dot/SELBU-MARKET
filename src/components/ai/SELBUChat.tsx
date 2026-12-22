@@ -89,7 +89,10 @@ export default function SELBUChat() {
           "Content-Type": "application/json",
           Accept: "text/event-stream, application/json",
         },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({
+          message,
+          previousQuestion: messages.filter((item) => item.role === "user").at(-1)?.content,
+        }),
       });
 
       if (!response.ok) {

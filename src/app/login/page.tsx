@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BrandLogo from "@/components/BrandLogo";
@@ -14,11 +14,16 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
+  const safeNextPath = useRef<string | null>(null);
+  const [registrationNext, setRegistrationNext] = useState<string | null>(null);
+  const getSafeNext = () => safeNextPath.current;
+  const getAuthRedirectUrl = () => { const url = new URL("/auth/callback", window.location.origin); const next = getSafeNext(); if (next) url.searchParams.set("next", next); return url.toString(); };
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
@@ -29,12 +34,16 @@ export default function LoginPage() {
 
   useEffect(() => {
     let active = true;
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !/[\\\\\u0000-\u001f]/.test(requestedNext) ? requestedNext : null;
+    safeNextPath.current = safeNext;
+    queueMicrotask(() => { if (active) setRegistrationNext(safeNext); });
 
     async function loadSettings() {
       try {
         const { data: authData } = await supabase.auth.getUser();
         if (active && authData.user) {
-          router.replace("/auth/continue");
+          router.replace(safeNext || "/auth/continue");
           return;
         }
         const data = await getAuthProviderSettings();
@@ -68,7 +77,7 @@ export default function LoginPage() {
       if (error) throw error;
 
       if (data.user) {
-        router.push("/auth/continue");
+        router.push(getSafeNext() || "/auth/continue");
         router.refresh();
       }
     } catch (err) {
@@ -91,7 +100,7 @@ export default function LoginPage() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: getAuthRedirectUrl(),
         },
       });
 
@@ -106,7 +115,7 @@ export default function LoginPage() {
     }
   }
 
-  function handleAppleLogin() {
+  async function handleAppleLogin() {
     setError("");
     setInfo("");
 
@@ -115,7 +124,20 @@ export default function LoginPage() {
       return;
     }
 
-    setInfo("Huduma ya Apple inahitaji kukamilisha muunganisho wake kabla ya kuingia.");
+    setAppleLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "apple",
+        options: {
+          redirectTo: getAuthRedirectUrl(),
+          scopes: "name email",
+        },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Imeshindikana kuingia kwa Apple. Tafadhali jaribu tena.");
+      setAppleLoading(false);
+    }
   }
 
   function handlePhoneLogin() {
@@ -290,7 +312,7 @@ export default function LoginPage() {
                     <path d="M17.05 12.54c-.02-2.17 1.77-3.21 1.85-3.26-1.01-1.48-2.58-1.68-3.13-1.7-1.33-.14-2.6.79-3.28.79-.68 0-1.72-.77-2.83-.75-1.46.02-2.81.85-3.56 2.15-1.52 2.63-.39 6.52 1.09 8.65.72 1.04 1.57 2.21 2.69 2.17 1.08-.04 1.49-.7 2.8-.7 1.3 0 1.67.7 2.82.68 1.17-.02 1.91-1.06 2.63-2.11.83-1.21 1.17-2.39 1.19-2.45-.03-.01-2.27-.87-2.29-3.47ZM14.9 6.17c.59-.72.99-1.72.88-2.72-.85.03-1.88.57-2.49 1.29-.55.64-1.03 1.66-.9 2.63.95.07 1.92-.48 2.51-1.2Z" />
                   </svg>
 
-                  Continue with Apple
+                  {appleLoading ? "Inaunganisha na Apple..." : "Continue with Apple"}
                 </button>
 
                 <button
@@ -338,7 +360,7 @@ export default function LoginPage() {
           <div className="mt-6 text-center text-sm text-[#777168]">
             Huna akaunti bado?{" "}
             <Link
-              href="/register"
+              href={registrationNext ? "/register?next=" + encodeURIComponent(registrationNext) : "/register"}
               className="font-bold text-[#e79508] hover:underline"
             >
               Jisajili hapa

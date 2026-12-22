@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import PaymentProviderLogo from "@/components/payment/PaymentProviderLogo";
 import { BANK_PROVIDERS, MOBILE_MONEY_PROVIDERS } from "@/lib/payment-providers";
 import { supabase } from "@/lib/supabase";
@@ -56,6 +57,7 @@ function Field({ label, value, onChange, placeholder, type = "text", hint }: {
 }
 
 export default function SellerPaymentMethodsPage() {
+  const router = useRouter();
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<MethodType | null>(null);
@@ -79,7 +81,7 @@ export default function SellerPaymentMethodsPage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!authData.user) {
-        window.location.assign("/login");
+        router.replace("/login");
         return;
       }
       // Seller layout enforces approved-seller access on the server.
@@ -103,7 +105,7 @@ export default function SellerPaymentMethodsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let cancelled = false;

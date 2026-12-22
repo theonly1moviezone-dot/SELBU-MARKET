@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const sql=fs.readFileSync("supabase/migrations/20261216100000_secure_delivery_assignments.sql","utf8");
+const stage=fs.readFileSync("src/app/api/delivery/invitations/stage/route.ts","utf8");
+const accept=fs.readFileSync("src/app/api/delivery/invitations/accept/route.ts","utf8");
+const delivery=fs.readFileSync("src/app/delivery/page.tsx","utf8");
+const acceptPage=fs.readFileSync("src/app/delivery/accept/page.tsx","utf8");
+const seller=fs.readFileSync("src/app/seller/orders/page.tsx","utf8");
+const buyer=fs.readFileSync("src/app/orders/[id]/page.tsx","utf8");
+test("server generates high-entropy tokens and persists only SHA-256 hashes",()=>{assert.match(sql,/extensions\.gen_random_bytes\(32\)/);assert.match(sql,/extensions\.digest/);assert.match(sql,/invitation_token_hash/);assert.match(sql,/invitation_token',v_token/);});
+test("invitations are order-bound, expire, revoke, rate-limit and cannot replay",()=>{assert.match(sql,/invitation_expires_at<=pg_catalog\.now\(\)/);assert.match(sql,/status='revoked'/);assert.match(sql,/invitation_token_hash=NULL/);assert.match(sql,/delivery_invitation_attempts/);});
+test("delivery dashboard is restricted to the authenticated assigned user",()=>{assert.match(sql,/a\.delivery_person_id=auth\.uid\(\)/);assert.match(sql,/delivery_person_id=v_user/);assert.match(sql,/REVOKE ALL ON public\.delivery_assignments FROM PUBLIC,anon,authenticated/);assert.match(delivery,/api\/delivery\/tasks/);});
+test("bearer token is staged in a short-lived HttpOnly cookie and stripped from fragment",()=>{assert.match(stage,/httpOnly:true/);assert.match(stage,/maxAge:900/);assert.match(acceptPage,/history\.replaceState/);assert.match(accept,/selbu_delivery_invitation/);});
+test("courier handover never marks order delivered; buyer confirms with own PIN",()=>{assert.match(sql,/does not modify the order, financial review, wallet or payout/i);assert.match(buyer,/confirm_delivery/);assert.match(seller,/DeliveryAssignmentControl/);});
+test("legacy caller-controlled tracking token creation and public resolver are revoked",()=>{assert.match(sql,/REVOKE ALL ON FUNCTION public\.create_delivery_tracking_token_v1/);assert.match(sql,/REVOKE ALL ON FUNCTION public\.resolve_public_delivery_tracking_v1/);});

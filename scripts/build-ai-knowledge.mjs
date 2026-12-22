@@ -113,10 +113,9 @@ function roleFor(file) {
 const files = [
   ...walk(path.join(ROOT, "src/app")),
   ...walk(path.join(ROOT, "src/components")),
-];
+].sort();
 
 const knowledge = {
-  generatedAt: new Date().toISOString(),
   public: [],
   buyer: [],
   seller: [],
@@ -216,6 +215,7 @@ function selectRelevant(items: readonly KnowledgeEntry[], terms: string[], maxCh
   let used = 0;
   for (const entry of ranked) {
     if (output.length >= 24) break;
+    if (terms.length && entry.score === 0) continue;
     const formatted = formatEntry(entry.item);
     if (used + formatted.length + 2 > maxChars) continue;
     output.push(formatted);

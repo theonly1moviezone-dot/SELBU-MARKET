@@ -30,6 +30,42 @@ type Product = {
 
 const PAGE_SIZE = 24;
 
+const CATEGORY_VISUALS: Record<string, { banner: string }> = {
+  "Electronics": {
+    banner: "/category-showcase/electronics-banner.jpg",
+  },
+  "Phones & Tablets": {
+    banner: "/category-showcase/phones-tablets-banner.jpg",
+  },
+  "Fashion": {
+    banner: "/category-showcase/fashion-banner.jpg",
+  },
+  "Shoes": {
+    banner: "/category-showcase/shoes-banner.jpg",
+  },
+  "Bags & Accessories": {
+    banner: "/category-showcase/bags-accessories-banner.jpg",
+  },
+  "Home & Furniture": {
+    banner: "/category-showcase/home-furniture-banner.jpg",
+  },
+  "Beauty & Health": {
+    banner: "/category-showcase/beauty-health-banner.jpg",
+  },
+  "Sports & Fitness": {
+    banner: "/category-showcase/sports-fitness-banner.jpg",
+  },
+  "Animals & Plants": {
+    banner: "/category-showcase/animals-plants-banner.jpg",
+  },
+  "Food & Drinks": {
+    banner: "/category-showcase/food-drinks-banner.jpg",
+  },
+  "Other": {
+    banner: "/category-showcase/other-banner.jpg",
+  },
+};
+
 function money(price: number) {
   return `TSh ${Number(price).toLocaleString("en-TZ", { maximumFractionDigits: 0 })}`;
 }
@@ -170,7 +206,32 @@ function ShopContent() {
           ))}
         </div>
 
-        {category && <h2 className="mt-7 text-xl font-black">{getCategoryLabel(category)} <span className="text-sm font-medium text-[#8a8175]">— Bidhaa zinazopatikana</span></h2>}
+        {category && CATEGORY_VISUALS[category] && (
+         <section className="relative isolate mt-7 min-h-[220px] overflow-hidden rounded-3xl border border-[#e9e1d4] bg-[#292622]">
+           <Image
+             src={CATEGORY_VISUALS[category].banner}
+             alt={getCategoryLabel(category)}
+             fill
+             priority
+             sizes="(max-width: 768px) 100vw, 1200px"
+             className="object-cover"
+           />
+           <div className="absolute inset-0 bg-gradient-to-r from-[#21180e]/90 via-[#21180e]/65 to-[#21180e]/10" />
+           <div className="relative z-10 flex min-h-[220px] items-center justify-between gap-3 px-5 py-6 sm:px-9">
+             <div className="max-w-xl text-white">
+               <p className="text-xs font-black uppercase tracking-[0.18em] text-[#ffc45c]">
+                 SELBU MARKET CATEGORY
+               </p>
+               <h2 className="mt-3 text-2xl font-black sm:text-4xl">
+                 {getCategoryLabel(category)}
+               </h2>
+               <p className="mt-3 text-sm text-white/85">
+                 Gundua bidhaa mbalimbali katika category hii.
+               </p>
+             </div>
+           </div>
+         </section>
+       )}
 
         {loading ? (
           <div className="flex justify-center py-20 text-sm text-[#746b61]"><LoaderCircle className="mr-2 animate-spin" size={18} /> Inapakia bidhaa...</div>

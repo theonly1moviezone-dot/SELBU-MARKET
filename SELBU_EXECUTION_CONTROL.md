@@ -165,3 +165,6 @@ Additional security workstream:
 - The new migration is **not** applied to Production. No Production schema or data was changed.
 
 - 2026-12-23 follow-up: exact-commit `611f0a2` validation finished with 161/161 tests, ESLint, TypeScript and production build all passing. Vercel Preview `dpl_HWujaF713iKt54sDS8ou8GqT63Kq` reached READY. GitHub Actions responsive Chromium E2E remains in progress; migration replay remains blocked by missing baseline.
+
+- Preview smoke checks on the READY deployment for commit `611f0a2`: `/`, `/terms`, `/privacy`, `/shop`, `/services`, `/login`, `/register`, `/help`, `/account/recently-viewed` and `/seller/settings/payment-methods` all returned HTTP 200. This is route availability evidence, not authenticated workflow E2E.
+- CI run `51254058523` completed/cancelled after a newer commit superseded it; unit tests, ESLint, TypeScript and production build steps had succeeded, responsive E2E was cancelled during its isolated build, and migration replay failed at the missing-baseline guard. New latest-commit CI run: `51254331595` (pending at last check).

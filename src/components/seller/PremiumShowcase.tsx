@@ -65,7 +65,7 @@ export default function PremiumShowcase() {
       const pricingMap = new Map<number, number>();
       if (showcaseRows.length > 0) {
         const { data: priceRows, error: priceError } = await publicSupabase.rpc(
-          "get_selbu_product_customer_prices",
+          "get_selbu_public_product_customer_prices",
           { p_product_ids: showcaseRows.map((product) => product.product_id) }
         );
         if (priceError) {

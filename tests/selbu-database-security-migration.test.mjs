@@ -86,3 +86,19 @@ test("browser shop and SELBU AI use only the public customer-price search wrappe
   assert.doesNotMatch(agent, /rpc\("search_selbu_marketplace_products"/);
   assert.doesNotMatch(shop, /product\.(?:price|offer_price|original_price)\b/);
 });
+
+
+test("public Premium Showcase does not expose the legacy seller-price column", () => {
+  const showcaseMigration = fs.readFileSync(
+    "supabase/migrations/20261223133000_public_premium_showcase_customer_pricing.sql",
+    "utf8"
+  );
+  const component = fs.readFileSync("src/components/seller/PremiumShowcase.tsx", "utf8");
+  assert.match(showcaseMigration, /RETURNS TABLE \([\s\S]*?customer_price numeric,[\s\S]*?original_customer_price numeric/s);
+  assert.match(showcaseMigration, /REVOKE ALL ON FUNCTION public\.get_premium_showcase_products\(integer\)[\s\S]*?FROM PUBLIC, anon, authenticated/s);
+  assert.match(showcaseMigration, /GRANT EXECUTE ON FUNCTION public\.get_premium_showcase_products\(integer\)[\s\S]*?TO service_role/s);
+  assert.match(showcaseMigration, /GRANT EXECUTE ON FUNCTION public\.get_selbu_public_premium_showcase_products\(integer\)[\s\S]*?TO anon, authenticated, service_role/s);
+  assert.match(component, /get_selbu_public_premium_showcase_products/);
+  assert.doesNotMatch(component, /get_premium_showcase_products/);
+  assert.doesNotMatch(component, /product\.price\b/);
+});

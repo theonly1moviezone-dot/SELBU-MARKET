@@ -24,7 +24,30 @@ test("internal trigger and event-trigger functions are not exposed as browser RP
   }
 });
 
-test("public marketplace reads and the RLS admin helper are explicitly preserved", () => {
+test("public marketplace search and showcase RPCs remain public while seller-price helpers are restricted", () => {
   assert.match(migration, /public product\/search\/pricing helpers and selbu_is_marketplace_admin\(\) remain/i);
-  assert.doesNotMatch(migration, /REVOKE ALL ON FUNCTION public\.(?:search_selbu_marketplace_products|get_premium_showcase_products|get_selbu_product_customer_prices|selbu_is_marketplace_admin)/);
+  assert.doesNotMatch(migration, /REVOKE ALL ON FUNCTION public\.(?:search_selbu_marketplace_products|get_premium_showcase_products|selbu_is_marketplace_admin)/);
+});
+
+test("public product pricing RPC returns customer prices only and locks the seller-price helper", () => {
+  const publicPricing = fs.readFileSync(
+    "supabase/migrations/20261223051126_public_product_customer_prices.sql",
+    "utf8"
+  );
+  assert.match(publicPricing, /RETURNS TABLE \(\s*product_id bigint,\s*customer_price numeric,\s*original_customer_price numeric/s);
+  assert.match(publicPricing, /REVOKE ALL ON FUNCTION public\.get_selbu_product_customer_prices\(bigint\)\s+FROM PUBLIC, anon, authenticated/s);
+  assert.match(publicPricing, /GRANT EXECUTE ON FUNCTION public\.get_selbu_product_customer_prices\(bigint\)\s+TO service_role/s);
+  assert.match(publicPricing, /GRANT EXECUTE ON FUNCTION public\.get_selbu_public_product_customer_prices\(bigint\)\s+TO anon, authenticated, service_role/s);
+});
+
+test("public pricing callers use the narrow customer-price RPC", () => {
+  for (const path of [
+    "src/lib/seo-server.ts",
+    "src/components/seller/PremiumShowcase.tsx",
+    "src/lib/ai/agent-tools.ts",
+  ]) {
+    const source = fs.readFileSync(path, "utf8");
+    assert.match(source, /get_selbu_public_product_customer_prices/);
+    assert.doesNotMatch(source, /get_selbu_product_customer_prices/);
+  }
 });

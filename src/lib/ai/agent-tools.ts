@@ -72,7 +72,7 @@ export async function executeSelbuAgentTool(
 
     // IMPORTANT: this is the RPC name actually created by migration
     // 20261205100000_customer_pricing_search_rpcs.sql (no "_v2" suffix).
-    const { data, error } = await supabase.rpc("search_selbu_marketplace_products", {
+    const { data, error } = await supabase.rpc("search_selbu_public_marketplace_products_v1", {
       p_category: category || null,
       p_search: query || null,
       p_min_customer_price: null,

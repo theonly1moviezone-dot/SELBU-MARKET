@@ -25,11 +25,16 @@ test("private account tools require a signed-in identity and scope records to th
   assert.match(tools, /if \(!sellerApproved\) return \{ ok: false/);
 });
 
-test("product search calls the existing database RPC and returns verified customer pricing", () => {
-  const migration = fs.readFileSync("supabase/legacy-migrations/20261205100000_customer_pricing_search_rpcs.sql", "utf8");
-  assert.match(tools, /search_selbu_marketplace_products"/);
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.search_selbu_marketplace_products\(/);
-  assert.doesNotMatch(tools, /search_selbu_marketplace_products_v2/);
+test("SELBU AI product search uses the customer-only public RPC contract", () => {
+  const migration = fs.readFileSync(
+    "supabase/migrations/20261223120000_public_search_pricing_and_ai_rate_limit_hardening.sql",
+    "utf8"
+  );
+  assert.match(tools, /search_selbu_public_marketplace_products_v1/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.search_selbu_public_marketplace_products_v1\(/);
+  assert.match(migration, /customer_price numeric/);
+  assert.match(migration, /original_customer_price numeric/);
+  assert.doesNotMatch(migration, /RETURNS TABLE \([\s\S]*?effective_seller_price|RETURNS TABLE \([\s\S]*?seller_price/);
   assert.match(tools, /p_limit: 8/);
   assert.match(tools, /customer_price/);
   assert.doesNotMatch(tools, /\.or\(filters\.join/);

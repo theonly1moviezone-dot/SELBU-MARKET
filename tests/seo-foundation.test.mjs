@@ -29,7 +29,7 @@ test("product SEO only reads active, approved, in-stock public products", async 
   }
   assert.match(source, /NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
-  assert.match(source, /get_selbu_product_customer_prices/);
+  assert.match(source, /get_selbu_public_product_customer_prices/);
   assert.doesNotMatch(source, /effective_seller_price/);
 });
 

@@ -11,13 +11,11 @@ import PremiumSellerBadge from "@/components/seller/PremiumSellerBadge";
 type PremiumShowcaseProduct = {
   product_id: number;
   product_name: string;
-  price: number | string;
   category: string | null;
   image_url: string | null;
   stock: number;
   seller_name: string | null;
   membership_expires_at: string;
-  customer_price?: number | null;
 };
 
 function money(value: number | string | null | undefined) {
@@ -51,10 +49,8 @@ export default function PremiumShowcase() {
       // Public session-free client prevents expired customer JWT
       // from breaking this public Premium Showcase request.
       const { data, error } = await publicSupabase.rpc(
-        "get_premium_showcase_products",
-        {
-          p_limit: 12,
-        }
+        "get_selbu_public_premium_showcase_products",
+        { p_limit: 12 }
       );
 
       if (error) {
@@ -62,26 +58,8 @@ export default function PremiumShowcase() {
       }
 
       const showcaseRows = (data ?? []) as PremiumShowcaseProduct[];
-      const pricingMap = new Map<number, number>();
-      if (showcaseRows.length > 0) {
-        const { data: priceRows, error: priceError } = await publicSupabase.rpc(
-          "get_selbu_public_product_customer_prices",
-          { p_product_ids: showcaseRows.map((product) => product.product_id) }
-        );
-        if (priceError) {
-          console.error("PREMIUM SHOWCASE CUSTOMER PRICE ERROR", priceError.message);
-        } else {
-          for (const row of priceRows ?? []) {
-            pricingMap.set(Number(row.product_id), Number(row.customer_price));
-          }
-        }
-      }
-
       if (requestId === requestIdRef.current) {
-        setProducts(showcaseRows.map((product) => ({
-          ...product,
-          customer_price: pricingMap.get(product.product_id) ?? null,
-        })));
+        setProducts(showcaseRows);
         setLoadError(false);
       }
     } catch (error) {

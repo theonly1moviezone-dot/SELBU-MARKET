@@ -254,3 +254,37 @@ Additional security workstream:
 - CI run 51294370182 for f3e5d02 is pending; no pass is claimed. The latest GitHub CI lookup returned the run but its jobs were not yet available.
 - Production was rechecked read-only after implementation and still has the legacy get_premium_showcase_products and get_selbu_product_customer_prices executable by anon/authenticated. This is expected because no Production migration has been applied. The new narrow wrappers do not yet exist in Production. Therefore the exposure is IMPLEMENTED in branch source but NOT VERIFIED or remediated in Production.
 - No Production DDL, customer data changes, financial actions, or deployment were performed. Phase 1 and Phase 2 remain IN PROGRESS; PR #26 remains untouched.
+
+## 14. Execution Order 007 — remote implementation and CI evidence (2026-12-23)
+
+**Repository and execution environment**
+- GitHub branch ref was read directly from the Git refs API. Verified branch HEAD at the start of Order 007: `be95e47fb8fbead881db7791afade8ef48f8b15e`.
+- GitHub Actions is an available disposable Linux checkout and test environment; workflow run `51294451525` checked out exactly `be95e47fb8fbead881db7791afade8ef48f8b15e` on `work/selbu-2027-execution-phase1`.
+- A read-only inventory of the linked Vercel project's named sandboxes returned none. No new billable sandbox was created. GitHub Contents API supports remote branch edits; no Windows working tree was accessed and no local working-tree status can be claimed.
+- PR #26 was re-read: OPEN, DRAFT, UNMERGED. No PR mutation was performed.
+
+**Actual implementation changes in Order 007**
+- `0718a8724f16fd7ae567025f84b9870cd8b61294` — added the customer-facing `customer_price` and `original_customer_price` fields to the `PremiumShowcaseProduct` TypeScript type. This addresses the exact TypeScript error reported by CI at PremiumShowcase.tsx line 341.
+- `ba781a24d208940a01c9f8b57ec86db40db7ba0d` — corrected the public-pricing caller regression test. The generic product-pricing RPC assertion now covers SEO and AI callers; Premium Showcase is separately asserted to use `get_selbu_public_premium_showcase_products` and not the legacy RPC.
+- Both changes were applied with GitHub's contents API using the fetched current blob SHA for each file. No force push, reset, clean, stash, or file deletion was used.
+
+**CI evidence for the pre-fix revision**
+- Workflow run `51294451525`, head SHA `be95e47fb8fbead881db7791afade8ef48f8b15e`, conclusion FAILURE.
+- Quality job `158453679872`: unit tests 164 passed / 1 failed; ESLint passed; TypeScript failed with TS2339 because `PremiumShowcaseProduct.customer_price` was missing; production build compiled then failed at the same TypeScript check.
+- The single unit-test failure was `public pricing callers use the narrow customer-price RPC`: its assertion incorrectly expected Premium Showcase to call the generic public product-pricing RPC, although the component uses the separate public Premium Showcase RPC.
+- Browser E2E job `158453679193`: build failed at the same TS2339 error; browser test step was skipped. No E2E pass is claimed.
+- Migration replay job `158453679846`: failed at the required baseline-presence guard because `supabase/migrations/20261209110000_selbu_market_schema_baseline.sql` is absent. Supabase start and migration replay were skipped. No replay pass is claimed.
+- After the two corrective commits, a direct branch-ref read returned `ba781a24d208940a01c9f8b57ec86db40db7ba0d` as the new branch HEAD. The workflow-run lookup for this new SHA returned no runs at the time checked; therefore the corrective changes are IMPLEMENTED — NOT YET VERIFIED by CI. No tests were executed locally in this chat environment.
+
+**Security and implementation status**
+- Public product search and Premium Showcase customer-only RPC wrappers remain implemented in branch source, but are not Production-remediated: no Production migration was applied.
+- Guest AI rate limiting remains process-local and trusts forwarded-IP headers in the current route. No durable distributed atomic rate-limit store or trusted-proxy guarantee was found in the repository dependencies or connected tools during this execution. Vercel Edge Config is available as a key-value facility but is not by itself an atomic counter/TTL limiter; no unsuitable substitute was introduced.
+- No live database DDL, production deployment, payment, refund, payout, or customer-data operation was performed.
+- No new financial integrity safeguards were implemented or verified in this order.
+
+**Phase gates and next task**
+- Phase 1: IN PROGRESS. Mandatory acceptance inventory and full CI verification remain open; no closure is claimed.
+- Phase 2: IN PROGRESS. Public pricing hardening is implemented in branch source but requires passing tests, migration replay, and separately authorized Production rollout; distributed guest rate limiting, RPC ACL/ownership verification, and order/financial adversarial tests remain open.
+- Phase 3: NOT STARTED.
+- Next task: obtain a passing CI run on `ba781a24d208940a01c9f8b57ec86db40db7ba0d`; then continue with an atomic distributed guest limiter only after selecting a supported, authenticated backend and defining trusted client-IP provenance. Continue the migration baseline/replay work only from a legitimate schema-only export and disposable database.
+

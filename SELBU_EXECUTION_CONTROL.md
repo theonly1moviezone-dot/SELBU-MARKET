@@ -288,3 +288,45 @@ Additional security workstream:
 - Phase 3: NOT STARTED.
 - Next task: obtain a passing CI run on `ba781a24d208940a01c9f8b57ec86db40db7ba0d`; then continue with an atomic distributed guest limiter only after selecting a supported, authenticated backend and defining trusted client-IP provenance. Continue the migration baseline/replay work only from a legitimate schema-only export and disposable database.
 
+## 15. Execution Order 008 — CI reconciliation and security recheck (2026-12-23)
+
+**Exact branch / PR evidence**
+- GitHub Actions run `51312526678` checked out exact branch `work/selbu-2027-execution-phase1` at `6600e98efb3ba7a8c7f4deeb3bc34165a64eae01` (verified from run metadata and checkout log).
+- At the end of this reconciliation, branch HEAD remains `6600e98efb3ba7a8c7f4deeb3bc34165a64eae01`.
+- PR #26 rechecked: state OPEN, draft=true, merged=false. No PR state change.
+- The historical HEAD values in earlier sections are point-in-time snapshots, not the current branch tip.
+
+**Run 51312526678 outcomes**
+- Overall conclusion: FAILURE because the database-migrations job failed its mandatory baseline-presence guard.
+- Quality job `158515280170`: SUCCESS. Unit tests 165 passed / 0 failed; ESLint passed; TypeScript passed; Next.js production build passed. Dependency audit report step completed successfully (it is an informational report step, not a zero-vulnerability assertion).
+- Browser E2E job `158515280627`: SUCCESS. Chromium responsive/public-auth UI tests ran and passed; Playwright artifacts uploaded (artifact ID `17653911776`). This is not authenticated buyer/seller transaction E2E.
+- Database job `158515279618`: FAILURE at step 3, exact error: required reviewed schema-only baseline `supabase/migrations/20261209110000_selbu_market_schema_baseline.sql` is missing. Node setup, dependency install, Supabase CLI verification, disposable Supabase startup and migration replay were skipped. Cleanup ran. This is a blocked migration replay, not a database migration failure after execution.
+- No cancelled jobs were returned. No test result is inferred from skipped steps.
+
+**New live Production read-only evidence (no writes)**
+- Supabase `list_migrations` still returns 11 migration history entries.
+- Direct catalog query confirmed live Production grants have not received the branch hardening: `get_selbu_product_customer_prices(bigint[])` remains SECURITY DEFINER, owner postgres, `search_path=""`, with anon_exec=true and auth_exec=true; `get_premium_showcase_products(integer)` remains SECURITY DEFINER, owner postgres, `search_path=public, pg_temp`, anon_exec=true and auth_exec=true; `selbu_ai_rate_limit_v1(integer,integer)` remains SECURITY DEFINER, owner postgres, `search_path=""`, anon_exec=true and auth_exec=true.
+- Live `selbu_ai_rate_limit_v1` body uses `coalesce(auth.uid()::text, 'anonymous')` as actor. Thus all unauthenticated direct callers share one database bucket. Its atomic upsert/window reset is account-safe for authenticated users but is not a per-guest distributed limiter.
+- The branch migration `20261223120000_public_search_pricing_and_ai_rate_limit_hardening.sql` revokes anon/PUBLIC access to the legacy search RPCs and the old AI rate-limit function and adds public search wrappers. The branch migration `20261223051126_public_product_customer_prices.sql` restricts the seller-price helper to service_role and exposes a narrow customer-only wrapper. These are branch-source changes only; Production ACLs remain exposed until a separately approved migration is applied.
+- The live pricing function grants evidence means pricing RPC confidentiality is NOT fixed in Production. No Production DDL was executed.
+
+**Distributed guest limiter design gate**
+- Branch `src/app/api/ai/chat/route.ts` still uses a process-local Map for guests and reads `x-forwarded-for` / `x-real-ip`. This is not distributed and does not establish trusted proxy provenance.
+- Existing database RPC uses one shared anonymous bucket. Do not simply pass a client-supplied IP into a SECURITY DEFINER RPC or expose a caller-chosen key; that would allow quota spoofing/eviction.
+- No rate-limit-specific table other than `public.selbu_ai_rate_limits` was found in the inspected live schema. No distributed guest limiter was implemented or claimed complete in Order 008. Correct next design requires a server-only authenticated RPC caller with a trusted edge-provided client address (or a keyed server HMAC), an atomic upsert and bounded retention; service-role credentials must remain server-only. Verify Vercel/Supabase proxy header provenance before relying on an IP header.
+
+**Database baseline**
+- Repository runbook `supabase/LOCAL_DATABASE_SETUP.md` and helper `scripts/export-selbu-schema-baseline.ps1` describe a schema-only CLI export from project `ecnpqfythyiynptxjjuz`; the helper writes the expected baseline and refuses overwrite. The CI checkout has no baseline.
+- Supabase SQL connector supports read-only catalog inspection, but does not provide a schema dump artifact or write an exported SQL file into GitHub. No existing baseline artifact was found in the branch tree. No schema was fabricated.
+- Production migration history and repository active migration files remain unreconciled. Replay remains blocked until a genuine reviewed schema-only baseline is obtained and committed.
+
+**Order and financial security**
+- Existing source/tests and live catalog evidence were inspected, but Order 008 did not execute disposable buyer/seller integration workflows or concurrency/financial adversarial tests. No new order, payment, refund, wallet, or payout code was changed. No money movement or Production write occurred.
+- Phase 1 remains IN PROGRESS; Phase 2 remains IN PROGRESS. No phase acceptance criterion is newly closed by this Order 008 reconciliation. Phase 3 NOT STARTED.
+
+**Next engineering task**
+1. Implement guest limiting only after trusted client-IP provenance and a server-only atomic backend caller are established; add multi-instance/concurrency tests.
+2. Recheck all pricing caller paths and migration SQL in a disposable database once the genuine schema baseline exists.
+3. Obtain the schema-only export through the documented authorized Supabase CLI workflow, review it, and allow the CI disposable replay job to run.
+4. Add authenticated order/payment/delivery/refund/wallet/payout integration tests against disposable fixtures; keep all real money movement disabled.
+

@@ -74,3 +74,12 @@ test("language provider does not blank the page while restoring browser preferen
   assert.doesNotMatch(source, /if \(!ready\) return null/);
   assert.match(source, /document\.documentElement\.lang = language/);
 });
+
+test("footer terms link resolves to a public, canonical terms page", async () => {
+  const [home, terms] = await Promise.all([read("../src/app/HomePageClient.tsx"), read("../src/app/terms/page.tsx")]);
+  assert.match(home, /href="\\/terms"/);
+  assert.match(terms, /alternates: \\{ canonical: "\\/terms" \\}/);
+  assert.match(terms, /Masharti ya Matumizi/);
+  assert.match(terms, /sections\\.map/);
+  assert.match(terms, /href="\\/help"/);
+});

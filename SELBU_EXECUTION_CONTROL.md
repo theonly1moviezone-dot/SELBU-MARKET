@@ -2,10 +2,10 @@
 
 > **Authoritative project status:** live repository, CI, Preview and Supabase evidence only. This file is the single execution ledger; phase reports elsewhere are supporting evidence, not competing status sources.
 >
-> **Last reconciled:** 2026-12-23  
+> **Last reconciled:** 2026-12-23 (updated after public-pricing security remediation)  
 > **Repository:** `theonly1moviezone-dot/SELBU-MARKET`  
 > **Working branch:** `work/selbu-2027-execution-phase1`  
-> **Remote branch HEAD at reconciliation:** `198657bc30e7657310e3312625e812266a5cb5eb`  
+> **Remote branch HEAD at latest validation:** `611f0a2bd515759a82df06cf24dc305997ef6fa1`  
 > **Local workspace HEAD:** `2c103e75791d6157814f6cc77d5bab715d2aa8c3` (behind remote by five commits and ahead by one local commit before uncommitted edits; do not reset or force-push)  
 > **Production Supabase project:** `ecnpqfythyiynptxjjuz` — read-only inspection only.
 
@@ -96,7 +96,11 @@ Additional security workstream:
 
 ### Security Advisor
 - `rls_enabled_no_policy`: 16 tables. This may be intentional for server-only tables, but each table's grants, function access paths and owner/bypass behavior must be reviewed. Do not add permissive policies merely to silence the warning.
-- `anon_security_definer_function_executable`: 13 functions. Review each function body, intended public API status, input validation, output fields, ACL inheritance and call sites; revoke PUBLIC/anon execution where not intentionally public.
+- `anon_security_definer_function_executable`: 13 findings. Read-only source/ACL inspection shows this count includes an event-trigger function and trigger-only helpers that are not intended RPC endpoints, plus participant helpers whose anonymous EXECUTE privilege is unnecessarily present in Production. Two public pricing/catalogue helpers are intended public APIs, but their exact return fields require review.
+- **Confirmed seller-price disclosure:** `public.get_selbu_product_customer_prices(bigint[])` is a SECURITY DEFINER RPC callable by anon/authenticated and returns `effective_seller_price` and `original_seller_price` in addition to customer prices. Repository call sites only consume customer-facing fields. This is a concrete avoidable disclosure of seller-side price data, not merely an Advisor warning.
+- **Branch remediation implemented:** migration `20261223051126_public_product_customer_prices.sql` introduces `get_selbu_public_product_customer_prices` returning only product_id/customer_price/original_customer_price; revokes PUBLIC/anon/authenticated from the legacy helper and grants it to service_role; grants the narrow wrapper to anon/authenticated/service_role. SEO, Premium Showcase and SELBU AI/cart callers were switched to the narrow RPC. Regression tests cover the migration and callers.
+- **Database status:** this migration is committed to the working branch but has **not** been applied to Production or replayed in a disposable database. It remains IMPLEMENTED — NOT VERIFIED until baseline/replay and SQL runtime tests pass.
+- `rls_auto_enable()` is a PostgreSQL event-trigger function; its Advisor RPC-executable warning is not proof it can be invoked as an ordinary PostgREST function. Trigger-only functions likewise require ACL hygiene, but must not be called directly by clients.
 - Advisor also reports authenticated execution for a subset of SECURITY DEFINER functions in prior catalog snapshots. EXECUTE does not alone prove an exploit; inspect body and effective ACL.
 - Existing `docs/SECURITY_DEFINER_AUDIT.md` states 111 SECURITY DEFINER functions were observed, all with explicit search_path; complete function-level review is unfinished.
 - Leaked password protection was previously reported disabled; current setting must be rechecked in Auth configuration and enabled only through authorized project settings.
@@ -115,14 +119,14 @@ Additional security workstream:
 
 | Check | Latest known evidence | Status |
 |---|---|---|
-| Unit tests | Previous audited commit `0922100`: 158 passed; later Terms regression test work has changed the count | Re-run on exact remote HEAD `198657b` |
-| ESLint | Passed on `0922100` | Re-run on exact remote HEAD |
-| TypeScript | Passed on `0922100` | Re-run on exact remote HEAD |
-| Production build | Passed on `0922100` with non-production placeholder Supabase env | Re-run on exact remote HEAD |
+| Unit tests | Exact remote commit `611f0a2`: 161 passed, 0 failed | VERIFIED for unit suite |
+| ESLint | Exact remote commit `611f0a2`: passed | VERIFIED |
+| TypeScript | Exact remote commit `611f0a2`: passed standalone `npx tsc --noEmit`; build TypeScript stage still running at time of update | VERIFIED standalone |
+| Production build | Exact remote commit `611f0a2`: compiled successfully with placeholder Supabase env; full static generation/build result pending | IN PROGRESS |
 | Chromium responsive/public-auth E2E | Passed in GitHub Actions run `51247924519` for `0922100` | Not equivalent to authenticated buyer/seller workflow E2E |
-| Database replay | Stopped at baseline-presence guard before DB start | BLOCKED |
+| Database replay | GitHub Actions run `51254058523` failed at baseline-presence guard before DB start | BLOCKED |
 | Authenticated order/delivery/refund/payout E2E | Not evidenced | NOT VERIFIED |
-| Security Advisor | Live read-only snapshot 2026-12-23 | FINDINGS OPEN |
+| Security Advisor | Live read-only snapshot 2026-12-23; seller-side pricing RPC exposure identified and branch remediation added | FINDINGS OPEN; migration unverified |
 
 ## 6. Owner-only / external dependencies
 
@@ -135,15 +139,27 @@ Additional security workstream:
 ## 7. Current execution queue (strict order)
 
 1. Reconcile local workspace with remote without losing dirty/untracked files; do not reset, stash destructively or force-push.
-2. Run lint, typecheck, unit tests and a build that does not regenerate/overwrite the user's dirty AI knowledge file, against the exact remote commit where possible.
+2. Complete exact-remote validation for commit `611f0a2` and inspect the GitHub CI/Preview results.
 3. Recover complete phase/feature inventory from GitHub issues, branch/PR history and repository docs; add only evidence-backed requirements to this record.
 4. Finish Phase 1 foundation audit and role-by-role authorization/E2E; fix discovered defects in the working branch and verify them.
 5. Finish Phase 2 migration baseline/replay and marketplace business workflow integration tests; reconcile the 11 live migration records against 29 active files safely.
-6. Complete Customer Care Phase 0–5 and Security Definer 5A.2 as dependencies within the appropriate overall phase gate.
-7. Re-run security/performance advisors; resolve high-risk findings with policy-preserving migrations tested in disposable DB.
-8. Only after Phase 1 and Phase 2 acceptance gates close, proceed to the next evidenced marketplace phase.
+6. Validate the customer-only public pricing RPC migration in a disposable database, then continue reviewing every exposed SECURITY DEFINER function and 16 no-policy tables.
+7. Complete Customer Care Phase 0–5 and Security Definer 5A.2 as dependencies within the appropriate overall phase gate.
+8. Re-run security/performance advisors; resolve high-risk findings with policy-preserving migrations tested in disposable DB.
+9. Only after Phase 1 and Phase 2 acceptance gates close, proceed to the next evidenced marketplace phase.
 
 ## 8. Change log
 
 - 2026-12-23: Initial authoritative reconciliation record created from GitHub PR #26 metadata, working-branch snapshot, local workspace status, repository migrations/docs, live Supabase migration history/table listing and Security/Performance Advisor snapshots.
 - This record does not declare any phase 100% VERIFIED or CLOSED.
+
+
+## 9. Latest security remediation — seller-side price confidentiality
+
+- Production read-only function source confirmed the legacy public pricing RPC returns seller-side effective/original prices to both `anon` and `authenticated`, although all reviewed application call sites consume only customer-facing price fields.
+- A narrow customer-only RPC and privilege-hardening migration were added to the working branch. The three application call-site files and regression tests were updated.
+- Exact remote commit under validation: `611f0a2bd515759a82df06cf24dc305997ef6fa1`.
+- Exact-commit unit suite: 161 passed, 0 failed. ESLint passed. Standalone TypeScript passed. Production build compiled; final completion output is pending at this record revision.
+- GitHub Actions run `51254058523`: dependency audit and unit tests passed; ESLint passed; responsive Chromium and lint/typecheck/build jobs were still running when checked; disposable migration replay failed only because the reviewed baseline is absent.
+- Preview deployment `dpl_HWujaF713iKt54sDS8ou8GqT63Kq` was BUILDING at last check: https://selbu-market-i9rrlqp3o-patricksoso2021-1894.vercel.app.
+- The new migration is **not** applied to Production. No Production schema or data was changed.

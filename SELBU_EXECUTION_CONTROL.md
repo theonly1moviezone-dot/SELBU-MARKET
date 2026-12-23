@@ -197,3 +197,35 @@ Additional security workstream:
 - Public product search functions expose seller-side `price`/offer fields alongside customer-facing values; this is a further data-contract review item. Do not change the response contract until every public UI/API consumer is mapped and compatibility tests exist.
 - No Production DDL, data writes, migration-history changes, payment/refund/payout, or customer communications were performed in this update.
 - Next executable tasks: (1) inspect app call sites and migration definitions for `selbu_ai_rate_limit_v1` and public search RPCs; (2) review order/payment/refund/payout/delivery SECURITY DEFINER source bodies and callers; (3) reconcile migration history against schema object effects and the missing baseline without guessing; (4) continue independent Phase 1 route/role test inventory.
+
+
+## 11. Execution Order 003 — security remediation implementation (2026-12-23)
+
+**Implementation commits on the working branch**
+- `ce9e73174471dcc09dcee4a6b5ee4b002aae0af1` — added `supabase/migrations/20261223120000_public_search_pricing_and_ai_rate_limit_hardening.sql`.
+- `8b3f8f8c2baf8ec9854b6a54c9fe8359396aaf3a` — changed `src/app/api/ai/chat/route.ts`: guests no longer consume the shared database `anonymous` bucket; authenticated users continue to use account-scoped DB quota.
+- `1199330680b94be2b64cb2d274864e276d494da1` — changed `src/app/shop/ShopPageClient.tsx` to call the customer-only v2 search RPC and to render/use customer-facing prices only.
+- `72351b9cfe4b1234f9069f2cc0404f2efeda0f1c` — changed `src/lib/ai/agent-tools.ts` to call the customer-only v1 search RPC.
+- `ed0e5210daa2ea8fa52100ee5d9b1a8110b422b3` — added static regression tests for search result contracts, role grants, guest quota separation and browser/AI caller migration.
+
+**New migration behavior (IMPLEMENTED — NOT VERIFIED)**
+- Adds `search_selbu_public_marketplace_products_v1` and `_v2`, exposing listing metadata, quantity unit where applicable, `customer_price`, `original_customer_price`, and count only.
+- Revokes browser-role execution of the original search RPCs that return seller-side `price`, `offer_price`, and `original_price`; grants those internal RPCs to `service_role`.
+- Public wrapper functions are SECURITY DEFINER with empty search_path and explicit grants to anon/authenticated/service_role.
+- Revokes PUBLIC/anon execution of `selbu_ai_rate_limit_v1`; authenticated/service_role retain execution.
+- Guest API requests use the existing process-local IP-keyed limiter. This removes the global shared anonymous quota failure mode but is not a distributed/global limiter across serverless instances; production-grade distributed guest limiting remains a hardening requirement if no trusted edge rate-limit service is configured.
+- The browser shop now uses `customer_price` as the cart display amount and `original_customer_price` for discount comparison; checkout must continue to recalculate authoritative amounts server-side.
+
+**Verification state**
+- New GitHub Actions run for `ed0e521`: `51276418295`, status pending at the time of record update. No passing result is claimed yet.
+- Live Production ACL query was repeated read-only after the commits and still shows anon/authenticated execution on the legacy search, seller pricing, and AI rate-limit functions. This is expected until the new migration is safely replayed and separately authorized for application; do not describe Production as remediated.
+- No migration replay, Production DDL, Production data change, payment, refund, payout, or deployment action was performed.
+- Current branch changes are committed remotely; the local sandbox working tree was not available for inspection in this tool context. Earlier local dirty changes remain protected and must not be reset.
+- Phase 1 and Phase 2 remain IN PROGRESS. No phase closure is claimed.
+
+**Next executable queue**
+1. Inspect CI run `51276418295`; fix actual test/build failures before additional changes.
+2. Verify every repository caller of legacy search RPCs and cart price semantics; add server-side authoritative checkout price regression coverage.
+3. Inspect and test all order/payment/refund/delivery SECURITY DEFINER functions and concurrency-sensitive transitions.
+4. Continue migration-history reconciliation and disposable replay. Baseline remains missing; no guessed baseline or history repair.
+5. Continue Phase 1 acceptance inventory and independently executable UI/API/accessibility tasks; do not close Phase 1 until evidence gates pass.

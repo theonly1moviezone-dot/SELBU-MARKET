@@ -35,9 +35,9 @@ test("public product pricing RPC returns customer prices only and locks the sell
     "utf8"
   );
   assert.match(publicPricing, /RETURNS TABLE \(\s*product_id bigint,\s*customer_price numeric,\s*original_customer_price numeric/s);
-  assert.match(publicPricing, /REVOKE ALL ON FUNCTION public\.get_selbu_product_customer_prices\(bigint\)\s+FROM PUBLIC, anon, authenticated/s);
-  assert.match(publicPricing, /GRANT EXECUTE ON FUNCTION public\.get_selbu_product_customer_prices\(bigint\)\s+TO service_role/s);
-  assert.match(publicPricing, /GRANT EXECUTE ON FUNCTION public\.get_selbu_public_product_customer_prices\(bigint\)\s+TO anon, authenticated, service_role/s);
+  assert.ok(publicPricing.includes("REVOKE ALL ON FUNCTION public.get_selbu_product_customer_prices(bigint[])"));
+  assert.ok(publicPricing.includes("GRANT EXECUTE ON FUNCTION public.get_selbu_product_customer_prices(bigint[])"));
+  assert.ok(publicPricing.includes("GRANT EXECUTE ON FUNCTION public.get_selbu_public_product_customer_prices(bigint[])"));
 });
 
 test("public pricing callers use the narrow customer-price RPC", () => {

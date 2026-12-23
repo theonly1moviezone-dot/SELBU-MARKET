@@ -32,7 +32,7 @@ export const getPublicProductSeo = cache(async (rawId: string): Promise<PublicPr
     .is("archived_at", null).maybeSingle();
   if (error || !data) return null;
   let customerPrice: number | null = null;
-  const { data: prices, error: priceError } = await client.rpc("get_selbu_product_customer_prices", { p_product_ids: [id] });
+  const { data: prices, error: priceError } = await client.rpc("get_selbu_public_product_customer_prices", { p_product_ids: [id] });
   if (!priceError && Array.isArray(prices)) {
     const row = prices.find((item: { product_id?: number }) => Number(item.product_id) === id) as { customer_price?: number | string } | undefined;
     const parsed = Number(row?.customer_price);

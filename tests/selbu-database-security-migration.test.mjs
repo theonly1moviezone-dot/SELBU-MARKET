@@ -51,3 +51,38 @@ test("public pricing callers use the narrow customer-price RPC", () => {
     assert.doesNotMatch(source, /get_selbu_product_customer_prices/);
   }
 });
+
+
+test("public marketplace search wrappers never return seller-side price fields", () => {
+  const publicSearch = fs.readFileSync(
+    "supabase/migrations/20261223120000_public_search_pricing_and_ai_rate_limit_hardening.sql",
+    "utf8"
+  );
+  assert.match(publicSearch, /RETURNS TABLE \([\s\S]*?customer_price numeric,[\s\S]*?original_customer_price numeric,[\s\S]*?total_count bigint/s);
+  assert.match(publicSearch, /REVOKE ALL ON FUNCTION public\.search_selbu_marketplace_products\(/);
+  assert.match(publicSearch, /REVOKE ALL ON FUNCTION public\.search_selbu_marketplace_products_v2\(/);
+  assert.match(publicSearch, /GRANT EXECUTE ON FUNCTION public\.search_selbu_public_marketplace_products_v1\([\s\S]*?TO anon, authenticated, service_role/s);
+  assert.match(publicSearch, /GRANT EXECUTE ON FUNCTION public\.search_selbu_public_marketplace_products_v2\([\s\S]*?TO anon, authenticated, service_role/s);
+});
+
+test("anonymous clients cannot directly consume the shared SELBU AI database quota", () => {
+  const hardening = fs.readFileSync(
+    "supabase/migrations/20261223120000_public_search_pricing_and_ai_rate_limit_hardening.sql",
+    "utf8"
+  );
+  assert.match(hardening, /REVOKE ALL ON FUNCTION public\.selbu_ai_rate_limit_v1\(integer,integer\)[\s\S]*?FROM PUBLIC, anon/s);
+  assert.match(hardening, /GRANT EXECUTE ON FUNCTION public\.selbu_ai_rate_limit_v1\(integer,integer\)[\s\S]*?TO authenticated, service_role/s);
+  const route = fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8");
+  assert.match(route, /if \(!authenticatedUser\) \{[\s\S]*?checkLocalAiRateLimit\(request, null, aiRateLimit, aiRateWindowSeconds\)/s);
+  assert.match(route, /else \{[\s\S]*?supabase\.rpc\([\s\S]*?"selbu_ai_rate_limit_v1"/s);
+});
+
+test("browser shop and SELBU AI use only the public customer-price search wrappers", () => {
+  const shop = fs.readFileSync("src/app/shop/ShopPageClient.tsx", "utf8");
+  const agent = fs.readFileSync("src/lib/ai/agent-tools.ts", "utf8");
+  assert.match(shop, /search_selbu_public_marketplace_products_v2/);
+  assert.match(agent, /search_selbu_public_marketplace_products_v1/);
+  assert.doesNotMatch(shop, /search_selbu_marketplace_products_v2/);
+  assert.doesNotMatch(agent, /rpc\("search_selbu_marketplace_products"/);
+  assert.doesNotMatch(shop, /product\.(?:price|offer_price|original_price)\b/);
+});

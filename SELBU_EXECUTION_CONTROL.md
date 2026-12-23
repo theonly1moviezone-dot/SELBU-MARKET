@@ -170,3 +170,30 @@ Additional security workstream:
 - CI run `51254058523` completed/cancelled after a newer commit superseded it; unit tests, ESLint, TypeScript and production build steps had succeeded, responsive E2E was cancelled during its isolated build, and migration replay failed at the missing-baseline guard. New latest-commit CI run: `51254331595` (pending at last check).
 
 - 2026-12-23 follow-up on the 16 RLS/no-policy tables: direct ACL query confirmed browser-role SELECT/INSERT/UPDATE/DELETE privileges are false for every listed table. Treat this Advisor warning as an intentional server-only access pattern pending review of privileged RPC callers, not as evidence of direct browser table exposure.
+
+
+## 10. Continuous execution update — live migration and RPC ACL recheck (2026-12-23)
+
+- Latest observed working-branch commit: `198657bc30e7657310e3312625e812266a5cb5eb` (`Correct terms route regression test regex`). This is newer than the previously recorded `611f0a2`; earlier 611f0a2 validation is not assumed to cover this later commit.
+- Latest GitHub Actions push run for 198657b: `51252270463`. Lint/TypeScript/production-build job PASSED, including unit tests and dependency vulnerability report; Chromium responsive/public-auth browser E2E job PASSED; database replay job FAILED at step 3, the reviewed schema-only baseline presence check. The disposable DB was not started and no migration replay occurred.
+- Vercel status context for 198657b: success (preview status only; not a production release).
+- Supabase `list_migrations` rechecked: exact 11 rows are versions/names:
+  `20261209141001 seller_payout_payment_methods`,
+  `20261209141054 seller_payout_provider_validation`,
+  `20261209141342 seller_payout_additional_banks`,
+  `20261209141606 seller_payout_provider_change_validation`,
+  `20261210135857 seller_payout_methods_available_to_all_approved_sellers`,
+  `20261211141030 20261209130000_multi_role_account_architecture`,
+  `20261211141034 20261209140000_seller_reactivation_workflow`,
+  `20261211141039 20261209150000_unified_account_access_context`,
+  `20261211170350 account_synced_cart`,
+  `20261215110243 buyer_delivery_confirmation_pin`,
+  `20261215111351 secure_delivery_pin_replacement`.
+- This proves that the live history table is not a one-to-one filename mirror of the 29 active repository files. It does not, by itself, prove the live schema state for each migration. The five first versions align with seller payout migrations; the next three retain old migration names in their `name` field under later version timestamps; cart and delivery records follow. A full SQL object-level comparison against migration effects is still required before trusting/reconciling history.
+- Live catalog recheck enumerated SECURITY DEFINER functions and ACLs. Every returned function had an explicit `search_path` setting, but several paths include `public`/extensions and require continued qualified-name review.
+- Confirmed anonymous EXECUTE on ordinary SECURITY DEFINER RPCs includes: `get_premium_product_badge_status(bigint[])`, `get_premium_showcase_products(integer)`, `get_selbu_commission_quote_v1(numeric)`, legacy `get_selbu_product_customer_prices(bigint[])`, `is_order_buyer(uuid)`, `is_order_seller(uuid)`, `search_selbu_marketplace_products(...)`, `search_selbu_marketplace_products_v2(...)`, `selbu_ai_rate_limit_v1(integer,integer)`, and `selbu_is_marketplace_admin()`. Trigger/event-trigger functions with broad default ACLs are excluded from this callable-RPC list because their return types are not ordinary PostgREST RPC signatures.
+- `get_selbu_product_customer_prices` remains a confirmed seller-price exposure in live Production until the narrow wrapper migration is separately authorized and applied. The branch migration is not proof of production remediation.
+- `selbu_ai_rate_limit_v1` is currently executable by anon and authenticated. Its source uses a single `anonymous` actor key for all unauthenticated requests and mutates a shared rate-limit bucket; direct anonymous invocation can consume the shared anonymous quota. Review route call sites and revoke direct anon EXECUTE in a tested branch migration if the public client does not need it.
+- Public product search functions expose seller-side `price`/offer fields alongside customer-facing values; this is a further data-contract review item. Do not change the response contract until every public UI/API consumer is mapped and compatibility tests exist.
+- No Production DDL, data writes, migration-history changes, payment/refund/payout, or customer communications were performed in this update.
+- Next executable tasks: (1) inspect app call sites and migration definitions for `selbu_ai_rate_limit_v1` and public search RPCs; (2) review order/payment/refund/payout/delivery SECURITY DEFINER source bodies and callers; (3) reconcile migration history against schema object effects and the missing baseline without guessing; (4) continue independent Phase 1 route/role test inventory.

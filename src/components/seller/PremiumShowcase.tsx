@@ -16,6 +16,8 @@ type PremiumShowcaseProduct = {
   stock: number;
   seller_name: string | null;
   membership_expires_at: string;
+  customer_price: number | string;
+  original_customer_price: number | string | null;
 };
 
 function money(value: number | string | null | undefined) {

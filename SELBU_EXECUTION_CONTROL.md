@@ -229,3 +229,17 @@ Additional security workstream:
 3. Inspect and test all order/payment/refund/delivery SECURITY DEFINER functions and concurrency-sensitive transitions.
 4. Continue migration-history reconciliation and disposable replay. Baseline remains missing; no guessed baseline or history repair.
 5. Continue Phase 1 acceptance inventory and independently executable UI/API/accessibility tasks; do not close Phase 1 until evidence gates pass.
+
+
+## 12. Execution Order 003 — regression correction and current verification boundary (2026-12-23)
+
+- Working branch verified present: work/selbu-2027-execution-phase1. Latest change made during this execution: b61fd48ecbaf55a4e9d3c80a1ed7ea2c7de58b80 — Align SELBU AI search regression with public pricing RPC.
+- Corrected a stale test in tests/selbu-ai-agent-tools.test.mjs: it asserted that the AI still called the legacy seller-price search RPC, contradicting the already implemented migration to search_selbu_public_marketplace_products_v1. The regression now asserts the public wrapper, customer-only result contract, and absence of seller-price result fields. This is a test-maintenance fix; no runtime feature change.
+- Previously recorded CI run 51276418295 for commit ed0e521 is cancelled, not passing. A fresh run for b61fd48 was not returned by the GitHub workflow-run lookup, so no CI pass is claimed for the corrected test.
+- Re-read the public-search migration: wrappers are SECURITY DEFINER with empty search_path, public execute is granted only to the wrappers, and original seller-price-bearing search functions are restricted to service_role. Implemented in branch source only; live Production ACL remains unchanged pending authorized migration application.
+- Guest AI rate limiting now avoids the single shared database anonymous bucket, but currently relies on a process-local IP-keyed map. This is only partial abuse control: it is not globally consistent across serverless instances and is not a verified distributed limiter. A trusted distributed rate-limit provider/edge control is required for robust global enforcement.
+- PremiumShowcase reads the public showcase RPC and then obtains displayed prices through the customer-only pricing RPC; its TypeScript row type still includes a legacy price property from the showcase response. Confirm the database function's exposed columns and ACL before claiming all public seller-price exposure is closed. Outstanding audit item.
+- The corrected test has not yet been executed in CI or an available clean local checkout in this tool session.
+- No disposable PostgreSQL instance or Supabase CLI session is available in the current tool context. No schema baseline was generated, no replay performed, and no migration-history reconciliation was fabricated.
+- Current state remains: Phase 1 and Phase 2 IN PROGRESS; pricing/search/AI changes IMPLEMENTED — NOT VERIFIED; no Production DDL or financial operations. PR #26 remains protected and unmodified.
+- Next queue: (1) validate SQL function return schemas and ACLs for public display RPCs including Premium Showcase; (2) add/execute SQL-level role boundary tests for narrow pricing/search wrappers; (3) implement durable guest rate-limit integration only if a trusted connected service is available; (4) continue transaction-level order/refund/payout audit and add integration coverage; (5) complete schema baseline export/replay when secure CLI authentication and disposable database are available.

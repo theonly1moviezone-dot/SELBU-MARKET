@@ -149,7 +149,7 @@ export async function executeSelbuAgentTool(
     const prices = new Map<number, number>();
     for (let offset = 0; offset < availableIds.length; offset += 30) {
       const { data: priceRows, error: priceError } = await supabase.rpc(
-        "get_selbu_product_customer_prices",
+        "get_selbu_public_product_customer_prices",
         { p_product_ids: availableIds.slice(offset, offset + 30) }
       );
       if (priceError) return { ok: false, error: "Current cart prices could not be verified." };

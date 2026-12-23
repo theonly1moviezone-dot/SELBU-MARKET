@@ -292,24 +292,37 @@ export async function POST(request: Request) {
 
     const aiRateLimit = authenticatedUser ? 30 : 15;
     const aiRateWindowSeconds = 60;
-    const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
-      "selbu_ai_rate_limit_v1",
-      { p_limit: aiRateLimit, p_window_seconds: aiRateWindowSeconds }
-    );
-
-    if (rateLimitError) {
-      console.error("SELBU AI RATE LIMIT RPC FAILED:", { code: rateLimitError.code });
-      return NextResponse.json(
-        { error: "SELBU AI haipatikani kwa sasa. Jaribu tena baadaye." },
-        { status: 503, headers: { "Retry-After": "60" } }
+    // Guest requests must not share one database "anonymous" bucket: otherwise
+    // any unauthenticated caller could exhaust the quota for every guest.
+    // Apply a per-origin-IP process-local limit to guests and retain the
+    // durable account-scoped database quota for authenticated users.
+    if (!authenticatedUser) {
+      if (!checkLocalAiRateLimit(request, null, aiRateLimit, aiRateWindowSeconds)) {
+        return NextResponse.json(
+          { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
+          { status: 429, headers: { "Retry-After": String(aiRateWindowSeconds) } }
+        );
+      }
+    } else {
+      const { data: rateLimit, error: rateLimitError } = await supabase.rpc(
+        "selbu_ai_rate_limit_v1",
+        { p_limit: aiRateLimit, p_window_seconds: aiRateWindowSeconds }
       );
-    }
 
-    if (!rateLimit?.allowed) {
-      return NextResponse.json(
-        { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
-        { status: 429, headers: { "Retry-After": "60" } }
-      );
+      if (rateLimitError) {
+        console.error("SELBU AI RATE LIMIT RPC FAILED:", { code: rateLimitError.code });
+        return NextResponse.json(
+          { error: "SELBU AI haipatikani kwa sasa. Jaribu tena baadaye." },
+          { status: 503, headers: { "Retry-After": "60" } }
+        );
+      }
+
+      if (!rateLimit?.allowed) {
+        return NextResponse.json(
+          { error: "Umetuma maombi mengi kwa muda mfupi. Subiri kidogo kisha ujaribu tena." },
+          { status: 429, headers: { "Retry-After": String(aiRateWindowSeconds) } }
+        );
+      }
     }
     const searchTerms = extractSearchTerms(message);
 

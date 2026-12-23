@@ -122,7 +122,7 @@ Additional security workstream:
 | Unit tests | Exact remote commit `611f0a2`: 161 passed, 0 failed | VERIFIED for unit suite |
 | ESLint | Exact remote commit `611f0a2`: passed | VERIFIED |
 | TypeScript | Exact remote commit `611f0a2`: passed standalone `npx tsc --noEmit`; build TypeScript stage still running at time of update | VERIFIED standalone |
-| Production build | Exact remote commit `611f0a2`: compiled successfully with placeholder Supabase env; full static generation/build result pending | IN PROGRESS |
+| Production build | Exact remote commit `611f0a2`: full Next.js production build passed with placeholder Supabase env | VERIFIED |
 | Chromium responsive/public-auth E2E | Passed in GitHub Actions run `51247924519` for `0922100` | Not equivalent to authenticated buyer/seller workflow E2E |
 | Database replay | GitHub Actions run `51254058523` failed at baseline-presence guard before DB start | BLOCKED |
 | Authenticated order/delivery/refund/payout E2E | Not evidenced | NOT VERIFIED |
@@ -159,7 +159,9 @@ Additional security workstream:
 - Production read-only function source confirmed the legacy public pricing RPC returns seller-side effective/original prices to both `anon` and `authenticated`, although all reviewed application call sites consume only customer-facing price fields.
 - A narrow customer-only RPC and privilege-hardening migration were added to the working branch. The three application call-site files and regression tests were updated.
 - Exact remote commit under validation: `611f0a2bd515759a82df06cf24dc305997ef6fa1`.
-- Exact-commit unit suite: 161 passed, 0 failed. ESLint passed. Standalone TypeScript passed. Production build compiled; final completion output is pending at this record revision.
-- GitHub Actions run `51254058523`: dependency audit and unit tests passed; ESLint passed; responsive Chromium and lint/typecheck/build jobs were still running when checked; disposable migration replay failed only because the reviewed baseline is absent.
-- Preview deployment `dpl_HWujaF713iKt54sDS8ou8GqT63Kq` was BUILDING at last check: https://selbu-market-i9rrlqp3o-patricksoso2021-1894.vercel.app.
+- Exact-commit unit suite: 161 passed, 0 failed. ESLint passed. Standalone TypeScript passed. Full Next.js production build passed with non-production placeholder Supabase URL/publishable key.
+- GitHub Actions run `51254058523`: dependency audit and unit tests passed; ESLint passed; lint, TypeScript and production build jobs passed; responsive Chromium job was still running when checked; disposable migration replay failed only because the reviewed baseline is absent.
+- Preview deployment `dpl_HWujaF713iKt54sDS8ou8GqT63Kq` is READY: https://selbu-market-i9rrlqp3o-patricksoso2021-1894.vercel.app.
 - The new migration is **not** applied to Production. No Production schema or data was changed.
+
+- 2026-12-23 follow-up: exact-commit `611f0a2` validation finished with 161/161 tests, ESLint, TypeScript and production build all passing. Vercel Preview `dpl_HWujaF713iKt54sDS8ou8GqT63Kq` reached READY. GitHub Actions responsive Chromium E2E remains in progress; migration replay remains blocked by missing baseline.

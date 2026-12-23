@@ -43,13 +43,16 @@ test("public product pricing RPC returns customer prices only and locks the sell
 test("public pricing callers use the narrow customer-price RPC", () => {
   for (const path of [
     "src/lib/seo-server.ts",
-    "src/components/seller/PremiumShowcase.tsx",
     "src/lib/ai/agent-tools.ts",
   ]) {
     const source = fs.readFileSync(path, "utf8");
     assert.match(source, /get_selbu_public_product_customer_prices/);
     assert.doesNotMatch(source, /get_selbu_product_customer_prices/);
   }
+
+  const showcase = fs.readFileSync("src/components/seller/PremiumShowcase.tsx", "utf8");
+  assert.match(showcase, /get_selbu_public_premium_showcase_products/);
+  assert.doesNotMatch(showcase, /get_premium_showcase_products/);
 });
 
 
